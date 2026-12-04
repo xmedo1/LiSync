@@ -1,0 +1,17 @@
+[package]
+name = "lisync-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "lisync"
+path = "src/main.rs"
+
+[dependencies]
+crossterm = "0.29.0"
+rodio = "0.23.0"
+thiserror = "2.0.21"
+
+[lints]
+workspace = true
