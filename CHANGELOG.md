@@ -7,13 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-04
+
 ### Added
 
-- Play an audio file from the command line: `lisync <file>`.
-- Pause and resume with Space, seek 5 s with ←/→, quit with q, Esc or Ctrl+C.
-- The current position is shown while playing.
 - Play an audio file from the command line: `lisync <audio file> <lyrics file>`.
 - Load lyrics from a text file; lines are trimmed and empty lines left out.
+- Pause and resume with Space, seek 5 s with ←/→, quit with q, Esc or Ctrl+C.
 - While playing, the position, the line to sync and the one after it are shown full-screen.
 - Press Enter when a line starts to give it the current time; the screen shows how many lines are synced.
 - Backspace takes the last time back and rewinds to the line before it.
+- Press s to save the synced lines as an `.lrc` file next to the audio file.
+
+### Fixed
+
+- File names that aren't valid UTF-8 no longer crash LiSync.
+
+[Unreleased]: https://github.com/xmedo1/LiSync/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/xmedo1/LiSync/releases/tag/v0.1.0
