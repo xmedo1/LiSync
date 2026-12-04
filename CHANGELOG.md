@@ -10,3 +10,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Play an audio file from the command line: `lisync <file>`.
+- Pause and resume with Space, seek 5 s with ←/→, quit with q, Esc or Ctrl+C.
+- The current position is shown while playing.

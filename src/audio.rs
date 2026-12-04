@@ -1,11 +1,13 @@
 use std::error::Error;
 use std::fs::File;
 use std::path::Path;
+use std::time::Duration;
 
-use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player};
+use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source};
 
 pub struct AudioPlayer {
     player: Player,
+    duration: Duration,
     _sink: MixerDeviceSink,
 }
 
@@ -13,14 +15,17 @@ impl AudioPlayer {
     pub fn open(path: &Path) -> Result<AudioPlayer, Box<dyn Error>> {
         let file = File::open(path)?;
         let source = Decoder::try_from(file)?;
+        let duration = source.total_duration().unwrap_or(Duration::MAX);
 
-        let sink = DeviceSinkBuilder::open_default_sink()?;
+        let mut sink = DeviceSinkBuilder::open_default_sink()?;
+        sink.log_on_drop(false);
         let player = Player::connect_new(sink.mixer());
         player.pause();
         player.append(source);
 
         Ok(AudioPlayer {
             player,
+            duration,
             _sink: sink,
         })
     }
@@ -29,7 +34,29 @@ impl AudioPlayer {
         self.player.play();
     }
 
-    pub fn wait_until_end(&self) {
-        self.player.sleep_until_end();
+    pub fn toggle_pause(&self) {
+        if self.player.is_paused() {
+            self.player.play();
+        } else {
+            self.player.pause();
+        }
+    }
+
+    pub fn position(&self) -> Duration {
+        self.player.get_pos()
+    }
+
+    pub fn seek(&self, position: Duration) -> Result<(), Box<dyn Error>> {
+        // The decoder fails when asked to seek past the end, so treat that as reaching the end
+        if position >= self.duration {
+            self.player.stop();
+            return Ok(());
+        }
+        self.player.try_seek(position)?;
+        Ok(())
+    }
+
+    pub fn is_finished(&self) -> bool {
+        self.player.empty()
     }
 }
