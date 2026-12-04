@@ -1,7 +1,3 @@
-mod audio;
-mod error;
-mod lyrics;
-
 use std::env;
 use std::error::Error;
 use std::io::{self, Write};
@@ -13,9 +9,10 @@ use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use crossterm::terminal::{self, ClearType, EnterAlternateScreen, LeaveAlternateScreen};
 use crossterm::{cursor, execute, queue};
 
-use audio::AudioPlayer;
-use lyrics::{Lyrics, format_time};
-
+use lisync_core::{
+    audio::AudioPlayer,
+    lyrics::{Lyrics, format_time},
+};
 const USAGE: &str = "usage: lisync <audio file> <lyrics file>";
 const HELP: &str = "Spacebar: play/pause | <- / ->: seek 5s | Enter: set time | Backspace: take it back | s: save | q: quit";
 const SEEK_STEP: Duration = Duration::from_secs(5);
