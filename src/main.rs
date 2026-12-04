@@ -17,7 +17,8 @@ use audio::AudioPlayer;
 use lyrics::Lyrics;
 
 const USAGE: &str = "usage: lisync <audio file> <lyrics file>";
-const HELP: &str = "Spacebar: play/pause | <- / ->: seek 5s | Enter: set time | q: quit";
+const HELP: &str =
+    "Spacebar: play/pause | <- / ->: seek 5s | Enter: set time | Backspace: take it back | q: quit";
 const SEEK_STEP: Duration = Duration::from_secs(5);
 
 fn main() -> ExitCode {
@@ -76,6 +77,13 @@ fn handle_keys(audio: &AudioPlayer, lyrics: &mut Lyrics) -> Result<(), Box<dyn E
             KeyCode::Enter => {
                 if lyrics.stamp(next, audio.position()) {
                     next += 1;
+                }
+            }
+            KeyCode::Backspace => {
+                if let Some(index) = lyrics.unstamp_last() {
+                    next = index;
+                    let start = lyrics.last_time_before(index).unwrap_or(Duration::ZERO);
+                    audio.seek(start)?;
                 }
             }
             KeyCode::Char('q') | KeyCode::Esc => break,
