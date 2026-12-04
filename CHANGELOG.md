@@ -12,3 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Play an audio file from the command line: `lisync <file>`.
 - Pause and resume with Space, seek 5 s with ←/→, quit with q, Esc or Ctrl+C.
 - The current position is shown while playing.
+- Play an audio file from the command line: `lisync <audio file> <lyrics file>`.
+- Load lyrics from a text file; lines are trimmed and empty lines left out.
+- While playing, the position, the line to sync and the one after it are shown full-screen.

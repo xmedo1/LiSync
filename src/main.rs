@@ -10,12 +10,14 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
-use crossterm::terminal;
+use crossterm::terminal::{self, ClearType, EnterAlternateScreen, LeaveAlternateScreen};
+use crossterm::{cursor, execute, queue};
 
 use audio::AudioPlayer;
 use lyrics::Lyrics;
 
 const USAGE: &str = "usage: lisync <audio file> <lyrics file>";
+const HELP: &str = "Spacebar: play/pause | <- / ->: seek 5s | q: quit";
 const SEEK_STEP: Duration = Duration::from_secs(5);
 
 fn main() -> ExitCode {
@@ -42,24 +44,19 @@ fn run() -> Result<(), Box<dyn Error>> {
     let lyrics = Lyrics::load(&lyrics_path)?;
     let audio = AudioPlayer::open(&audio_path)?;
 
-    for line in &lyrics.lines {
-        println!("{}", line.text);
-    }
-
-    println!("Spacebar: play/pause | <- / ->: seek 5s | q: quit");
-
     terminal::enable_raw_mode()?;
+    execute!(io::stdout(), EnterAlternateScreen, cursor::Hide)?;
     audio.play();
-    let result = handle_keys(&audio);
+    let result = handle_keys(&audio, &lyrics);
+    execute!(io::stdout(), cursor::Show, LeaveAlternateScreen)?;
     terminal::disable_raw_mode()?;
-    println!();
     result
 }
 
-fn handle_keys(audio: &AudioPlayer) -> Result<(), Box<dyn Error>> {
+fn handle_keys(audio: &AudioPlayer, lyrics: &Lyrics) -> Result<(), Box<dyn Error>> {
+    let next = 0;
     while !audio.is_finished() {
-        print!("\r{}", format_time(audio.position()));
-        io::stdout().flush()?;
+        draw(audio, lyrics, next)?;
 
         if !event::poll(Duration::from_millis(100))? {
             continue;
@@ -84,6 +81,23 @@ fn handle_keys(audio: &AudioPlayer) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+fn draw(audio: &AudioPlayer, lyrics: &Lyrics, next: usize) -> io::Result<()> {
+    let mut out = io::stdout();
+    queue!(out, cursor::MoveTo(0, 0), terminal::Clear(ClearType::All))?;
+    write!(out, "{HELP}\r\n\r\n")?;
+    write!(out, "{}\r\n\r\n", format_time(audio.position()))?;
+    write!(out, "> {}\r\n", line_text(lyrics, next))?;
+    write!(out, "  {}\r\n", line_text(lyrics, next + 1))?;
+    out.flush()
+}
+
+fn line_text(lyrics: &Lyrics, index: usize) -> &str {
+    match lyrics.lines.get(index) {
+        Some(line) => &line.text,
+        None => "",
+    }
+}
+
 fn format_time(time: Duration) -> String {
     let seconds = time.as_secs();
     let hundredths = time.subsec_millis() / 10;
@@ -101,5 +115,12 @@ mod tests {
         assert_eq!(format_time(Duration::from_millis(75_500)), "01:15.50");
         assert_eq!(format_time(Duration::from_millis(59_999)), "00:59.99");
         assert_eq!(format_time(Duration::from_secs(3600)), "60:00.00");
+    }
+
+    #[test]
+    fn line_text_is_empty_past_the_end() {
+        let lyrics = Lyrics::from_text("One\nTwo");
+        assert_eq!(line_text(&lyrics, 1), "Two");
+        assert_eq!(line_text(&lyrics, 2), "");
     }
 }
