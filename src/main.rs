@@ -1,5 +1,6 @@
 mod audio;
 mod error;
+mod lyrics;
 
 use std::env;
 use std::error::Error;
@@ -12,7 +13,9 @@ use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use crossterm::terminal;
 
 use audio::AudioPlayer;
+use lyrics::Lyrics;
 
+const USAGE: &str = "usage: lisync <audio file> <lyrics file>";
 const SEEK_STEP: Duration = Duration::from_secs(5);
 
 fn main() -> ExitCode {
@@ -26,12 +29,23 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<(), Box<dyn Error>> {
-    let path = match env::args_os().nth(1) {
+    let mut args = env::args_os().skip(1);
+    let audio_path = match args.next() {
         Some(path) => PathBuf::from(path),
-        None => return Err("usage: lisync <audio file>".into()),
+        None => return Err(USAGE.into()),
+    };
+    let lyrics_path = match args.next() {
+        Some(path) => PathBuf::from(path),
+        None => return Err(USAGE.into()),
     };
 
-    let audio = AudioPlayer::open(&path)?;
+    let lyrics = Lyrics::load(&lyrics_path)?;
+    let audio = AudioPlayer::open(&audio_path)?;
+
+    for line in &lyrics.lines {
+        println!("{}", line.text);
+    }
+
     println!("Spacebar: play/pause | <- / ->: seek 5s | q: quit");
 
     terminal::enable_raw_mode()?;

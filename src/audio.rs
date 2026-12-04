@@ -14,7 +14,7 @@ pub struct AudioPlayer {
 
 impl AudioPlayer {
     pub fn open(path: &Path) -> Result<AudioPlayer> {
-        let file = File::open(path).map_err(|source| Error::Open {
+        let file = File::open(path).map_err(|source| Error::Read {
             path: path.to_path_buf(),
             source,
         })?;
