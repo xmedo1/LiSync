@@ -17,7 +17,7 @@ use audio::AudioPlayer;
 use lyrics::Lyrics;
 
 const USAGE: &str = "usage: lisync <audio file> <lyrics file>";
-const HELP: &str = "Spacebar: play/pause | <- / ->: seek 5s | q: quit";
+const HELP: &str = "Spacebar: play/pause | <- / ->: seek 5s | Enter: set time | q: quit";
 const SEEK_STEP: Duration = Duration::from_secs(5);
 
 fn main() -> ExitCode {
@@ -41,20 +41,20 @@ fn run() -> Result<(), Box<dyn Error>> {
         None => return Err(USAGE.into()),
     };
 
-    let lyrics = Lyrics::load(&lyrics_path)?;
+    let mut lyrics = Lyrics::load(&lyrics_path)?;
     let audio = AudioPlayer::open(&audio_path)?;
 
     terminal::enable_raw_mode()?;
     execute!(io::stdout(), EnterAlternateScreen, cursor::Hide)?;
     audio.play();
-    let result = handle_keys(&audio, &lyrics);
+    let result = handle_keys(&audio, &mut lyrics);
     execute!(io::stdout(), cursor::Show, LeaveAlternateScreen)?;
     terminal::disable_raw_mode()?;
     result
 }
 
-fn handle_keys(audio: &AudioPlayer, lyrics: &Lyrics) -> Result<(), Box<dyn Error>> {
-    let next = 0;
+fn handle_keys(audio: &AudioPlayer, lyrics: &mut Lyrics) -> Result<(), Box<dyn Error>> {
+    let mut next = 0;
     while !audio.is_finished() {
         draw(audio, lyrics, next)?;
 
@@ -73,6 +73,11 @@ fn handle_keys(audio: &AudioPlayer, lyrics: &Lyrics) -> Result<(), Box<dyn Error
             KeyCode::Char(' ') => audio.toggle_pause(), // spacebar
             KeyCode::Left => audio.seek(audio.position().saturating_sub(SEEK_STEP))?,
             KeyCode::Right => audio.seek(audio.position() + SEEK_STEP)?,
+            KeyCode::Enter => {
+                if lyrics.stamp(next, audio.position()) {
+                    next += 1;
+                }
+            }
             KeyCode::Char('q') | KeyCode::Esc => break,
             KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => break,
             _ => {}
@@ -85,7 +90,13 @@ fn draw(audio: &AudioPlayer, lyrics: &Lyrics, next: usize) -> io::Result<()> {
     let mut out = io::stdout();
     queue!(out, cursor::MoveTo(0, 0), terminal::Clear(ClearType::All))?;
     write!(out, "{HELP}\r\n\r\n")?;
-    write!(out, "{}\r\n\r\n", format_time(audio.position()))?;
+    write!(
+        out,
+        "{}   synced {}/{}\r\n\r\n",
+        format_time(audio.position()),
+        lyrics.synced_count(),
+        lyrics.lines.len()
+    )?;
     write!(out, "> {}\r\n", line_text(lyrics, next))?;
     write!(out, "  {}\r\n", line_text(lyrics, next + 1))?;
     out.flush()

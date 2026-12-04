@@ -1,10 +1,12 @@
 use std::fs;
 use std::path::Path;
+use std::time::Duration;
 
 use crate::error::{Error, Result};
 
 pub struct Line {
     pub text: String,
+    pub time: Option<Duration>,
 }
 
 pub struct Lyrics {
@@ -21,6 +23,7 @@ impl Lyrics {
             }
             lines.push(Line {
                 text: line.to_string(),
+                time: None,
             });
         }
         Lyrics { lines }
@@ -32,6 +35,26 @@ impl Lyrics {
             source,
         })?;
         Ok(Lyrics::from_text(&text))
+    }
+
+    pub fn stamp(&mut self, index: usize, time: Duration) -> bool {
+        match self.lines.get_mut(index) {
+            Some(line) => {
+                line.time = Some(time);
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn synced_count(&self) -> usize {
+        let mut count = 0;
+        for line in &self.lines {
+            if line.time.is_some() {
+                count += 1;
+            }
+        }
+        count
     }
 }
 
@@ -63,5 +86,21 @@ mod tests {
     fn empty_text_has_no_lines() {
         assert!(Lyrics::from_text("").lines.is_empty());
         assert!(Lyrics::from_text("\n  \n").lines.is_empty());
+    }
+
+    #[test]
+    fn stamping_gives_the_line_its_time() {
+        let mut lyrics = Lyrics::from_text("One\nTwo");
+        assert!(lyrics.stamp(1, Duration::from_secs(5)));
+        assert_eq!(lyrics.lines[0].time, None);
+        assert_eq!(lyrics.lines[1].time, Some(Duration::from_secs(5)));
+        assert_eq!(lyrics.synced_count(), 1);
+    }
+
+    #[test]
+    fn stamping_past_the_end_changes_nothing() {
+        let mut lyrics = Lyrics::from_text("One");
+        assert!(!lyrics.stamp(1, Duration::from_secs(5)));
+        assert_eq!(lyrics.synced_count(), 0);
     }
 }

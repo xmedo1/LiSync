@@ -15,3 +15,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Play an audio file from the command line: `lisync <audio file> <lyrics file>`.
 - Load lyrics from a text file; lines are trimmed and empty lines left out.
 - While playing, the position, the line to sync and the one after it are shown full-screen.
+- Press Enter when a line starts to give it the current time; the screen shows how many lines are synced.
