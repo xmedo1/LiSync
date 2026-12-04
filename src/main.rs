@@ -1,9 +1,11 @@
 mod audio;
+mod error;
 
 use std::env;
 use std::error::Error;
 use std::io::{self, Write};
 use std::path::PathBuf;
+use std::process::ExitCode;
 use std::time::Duration;
 
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
@@ -13,7 +15,17 @@ use audio::AudioPlayer;
 
 const SEEK_STEP: Duration = Duration::from_secs(5);
 
-fn main() -> Result<(), Box<dyn Error>> {
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Error: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> Result<(), Box<dyn Error>> {
     let path = match env::args_os().nth(1) {
         Some(path) => PathBuf::from(path),
         None => return Err("usage: lisync <audio file>".into()),
@@ -24,13 +36,13 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     terminal::enable_raw_mode()?;
     audio.play();
-    let result = run(&audio);
+    let result = handle_keys(&audio);
     terminal::disable_raw_mode()?;
     println!();
     result
 }
 
-fn run(audio: &AudioPlayer) -> Result<(), Box<dyn Error>> {
+fn handle_keys(audio: &AudioPlayer) -> Result<(), Box<dyn Error>> {
     while !audio.is_finished() {
         print!("\r{}", format_time(audio.position()));
         io::stdout().flush()?;
