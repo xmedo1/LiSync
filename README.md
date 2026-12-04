@@ -49,9 +49,9 @@ MP3, FLAC, OGG, WAV and M4A files can be played.
 Before opening a pull request, run the same checks as CI:
 
 ```sh
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
 ```
 
 To run the formatting and clippy checks automatically before every commit:
