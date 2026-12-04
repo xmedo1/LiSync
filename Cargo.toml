@@ -5,6 +5,7 @@ edition = "2024"
 license = "GPL-3.0-or-later"
 
 [dependencies]
+crossterm = "0.29.0"
 rodio = "0.23.0"
 
 [lints.rust]
