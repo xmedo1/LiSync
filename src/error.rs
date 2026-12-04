@@ -11,6 +11,9 @@ pub enum Error {
     #[error("could not read {}: {source}", path.display())]
     Read { path: PathBuf, source: io::Error },
 
+    #[error("could not write {}: {source}", path.display())]
+    Write { path: PathBuf, source: io::Error },
+
     #[error("could not decode the audio: {0}")]
     Decode(#[from] DecoderError),
 

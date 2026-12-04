@@ -67,6 +67,23 @@ impl Lyrics {
         time
     }
 
+    pub fn to_lrc(&self) -> String {
+        let mut lrc = String::new();
+        for line in &self.lines {
+            if let Some(time) = line.time {
+                lrc.push_str(&format!("[{}]{}\n", format_time(time), line.text));
+            }
+        }
+        lrc
+    }
+
+    pub fn save_lrc(&self, path: &Path) -> Result<()> {
+        fs::write(path, self.to_lrc()).map_err(|source| Error::Write {
+            path: path.to_path_buf(),
+            source,
+        })
+    }
+
     pub fn synced_count(&self) -> usize {
         let mut count = 0;
         for line in &self.lines {
@@ -76,6 +93,12 @@ impl Lyrics {
         }
         count
     }
+}
+
+pub fn format_time(time: Duration) -> String {
+    let seconds = time.as_secs();
+    let hundredths = time.subsec_millis() / 10;
+    format!("{:02}:{:02}.{hundredths:02}", seconds / 60, seconds % 60)
 }
 
 #[cfg(test)]
@@ -148,5 +171,27 @@ mod tests {
         assert_eq!(lyrics.last_time_before(0), None);
         assert_eq!(lyrics.last_time_before(2), Some(Duration::from_secs(1)));
         assert_eq!(lyrics.last_time_before(10), Some(Duration::from_secs(1)));
+    }
+
+    #[test]
+    fn formats_minutes_seconds_and_hundredths() {
+        assert_eq!(format_time(Duration::ZERO), "00:00.00");
+        assert_eq!(format_time(Duration::from_millis(1_234)), "00:01.23");
+        assert_eq!(format_time(Duration::from_millis(75_500)), "01:15.50");
+        assert_eq!(format_time(Duration::from_millis(59_999)), "00:59.99");
+        assert_eq!(format_time(Duration::from_secs(3600)), "60:00.00");
+    }
+
+    #[test]
+    fn lrc_has_the_synced_lines_only() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp(0, Duration::from_millis(1_230));
+        lyrics.stamp(2, Duration::from_millis(75_500));
+        assert_eq!(lyrics.to_lrc(), "[00:01.23]One\n[01:15.50]Three\n");
+    }
+
+    #[test]
+    fn lrc_of_unsynced_lyrics_is_empty() {
+        assert_eq!(Lyrics::from_text("One").to_lrc(), "");
     }
 }
