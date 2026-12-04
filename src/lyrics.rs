@@ -47,6 +47,26 @@ impl Lyrics {
         }
     }
 
+    pub fn unstamp_last(&mut self) -> Option<usize> {
+        for index in (0..self.lines.len()).rev() {
+            if self.lines[index].time.is_some() {
+                self.lines[index].time = None;
+                return Some(index);
+            }
+        }
+        None
+    }
+
+    pub fn last_time_before(&self, index: usize) -> Option<Duration> {
+        let mut time = None;
+        for line in self.lines.iter().take(index) {
+            if line.time.is_some() {
+                time = line.time;
+            }
+        }
+        time
+    }
+
     pub fn synced_count(&self) -> usize {
         let mut count = 0;
         for line in &self.lines {
@@ -102,5 +122,31 @@ mod tests {
         let mut lyrics = Lyrics::from_text("One");
         assert!(!lyrics.stamp(1, Duration::from_secs(5)));
         assert_eq!(lyrics.synced_count(), 0);
+    }
+
+    #[test]
+    fn unstamping_takes_back_the_last_time() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp(0, Duration::from_secs(1));
+        lyrics.stamp(1, Duration::from_secs(2));
+        assert_eq!(lyrics.unstamp_last(), Some(1));
+        assert_eq!(lyrics.lines[0].time, Some(Duration::from_secs(1)));
+        assert_eq!(lyrics.lines[1].time, None);
+    }
+
+    #[test]
+    fn unstamping_without_times_does_nothing() {
+        let mut lyrics = Lyrics::from_text("One");
+        assert_eq!(lyrics.unstamp_last(), None);
+        assert_eq!(Lyrics::from_text("").unstamp_last(), None);
+    }
+
+    #[test]
+    fn finds_the_last_time_before_a_line() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp(0, Duration::from_secs(1));
+        assert_eq!(lyrics.last_time_before(0), None);
+        assert_eq!(lyrics.last_time_before(2), Some(Duration::from_secs(1)));
+        assert_eq!(lyrics.last_time_before(10), Some(Duration::from_secs(1)));
     }
 }
