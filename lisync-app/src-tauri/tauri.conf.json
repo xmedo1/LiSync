@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "lisync-app",
-  "version": "0.1.0",
+  "productName": "LiSync",
   "identifier": "io.github.xmedo1.lisync",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -12,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "lisync-app",
+        "title": "LiSync",
         "width": 800,
         "height": 600
       }
