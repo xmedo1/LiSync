@@ -8,7 +8,9 @@ license.workspace = true
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+lisync-core = { path = "../../lisync-core" }
 tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2.9.0"
 
 [lints]
 workspace = true
