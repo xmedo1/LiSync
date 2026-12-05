@@ -3,9 +3,11 @@ import { invoke } from "@tauri-apps/api/core";
 export type Line = { text: string; time: string | null };
 export type Lyrics = { lines: Line[]; next: number };
 type Position = { time: string; line: number | null; finished: boolean };
+type Song = { name: string; length: string | null };
 
 export const app = $state({
   song: "",
+  length: null as string | null,
   lyrics: { lines: [], next: 0 } as Lyrics,
   position: "00:00.00",
   current: null as number | null,
@@ -25,9 +27,10 @@ export async function call<T>(command: string, args?: Record<string, unknown>): 
 }
 
 export async function openSong() {
-  const name = await call<string | null>("open_audio");
-  if (name) {
-    app.song = name;
+  const song = await call<Song | null>("open_audio");
+  if (song) {
+    app.song = song.name;
+    app.length = song.length;
     app.saved = "";
   }
 }

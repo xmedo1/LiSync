@@ -45,6 +45,12 @@ struct LyricsView {
     next: usize,
 }
 
+#[derive(Serialize)]
+struct SongView {
+    name: String,
+    length: Option<String>,
+}
+
 fn lyrics_view(lyrics: &Lyrics) -> LyricsView {
     let mut lines = Vec::new();
     for line in &lyrics.lines {
@@ -79,13 +85,17 @@ fn pick_file(
 }
 
 #[tauri::command]
-async fn open_audio(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
+async fn open_audio(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<SongView>, String> {
     let Some(path) = pick_file(&app, "Audio", &AUDIO_EXTENSIONS)? else {
         return Ok(None);
     };
 
     let player = AudioPlayer::open(&path).map_err(|error| error.to_string())?;
     player.play();
+    let length = player.duration().map(format_time);
     *lock(&state.audio) = Some(player);
     *lock(&state.lrc_path) = Some(path.with_extension("lrc"));
 
@@ -93,7 +103,7 @@ async fn open_audio(app: AppHandle, state: State<'_, AppState>) -> Result<Option
         Some(name) => name.to_string_lossy().into_owned(),
         None => path.display().to_string(),
     };
-    Ok(Some(name))
+    Ok(Some(SongView { name, length }))
 }
 
 #[tauri::command]

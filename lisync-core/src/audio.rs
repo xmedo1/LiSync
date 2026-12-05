@@ -62,6 +62,14 @@ impl AudioPlayer {
         Ok(())
     }
 
+    pub fn duration(&self) -> Option<Duration> {
+        if self.duration == Duration::MAX {
+            None
+        } else {
+            Some(self.duration)
+        }
+    }
+
     pub fn is_finished(&self) -> bool {
         self.player.empty()
     }
