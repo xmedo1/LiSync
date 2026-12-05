@@ -12,7 +12,7 @@
 
 {#if app.song}
   <div class="row">
-    <span class="position">{app.position}</span>
+    <span class="position">{app.finished ? "Finished" : app.position}</span>
     <button onclick={() => call("seek_step", { forward: false })}>-5 s</button>
     <button onclick={() => call("toggle_pause")}>Play / Pause</button>
     <button onclick={() => call("seek_step", { forward: true })}>+5 s</button>
