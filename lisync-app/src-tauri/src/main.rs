@@ -111,11 +111,12 @@ async fn open_lyrics(
 }
 
 #[tauri::command]
-fn toggle_pause(state: State<'_, AppState>) {
+fn toggle_pause(state: State<'_, AppState>) -> Result<(), String> {
     let audio = lock(&state.audio);
     if let Some(player) = audio.as_ref() {
-        player.toggle_pause();
+        player.toggle_pause().map_err(|error| error.to_string())?;
     }
+    Ok(())
 }
 
 #[tauri::command]

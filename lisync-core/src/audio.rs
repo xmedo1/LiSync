@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source};
@@ -8,27 +8,22 @@ use crate::error::{Error, Result};
 
 pub struct AudioPlayer {
     player: Player,
+    path: PathBuf,
     duration: Duration,
     _sink: MixerDeviceSink,
 }
 
 impl AudioPlayer {
     pub fn open(path: &Path) -> Result<AudioPlayer> {
-        let file = File::open(path).map_err(|source| Error::Read {
-            path: path.to_path_buf(),
-            source,
-        })?;
-        let source = Decoder::try_from(file)?;
-        let duration = source.total_duration().unwrap_or(Duration::MAX);
-
         let mut sink = DeviceSinkBuilder::open_default_sink()?;
         sink.log_on_drop(false);
         let player = Player::connect_new(sink.mixer());
         player.pause();
-        player.append(source);
+        let duration = append_song(&player, path)?;
 
         Ok(AudioPlayer {
             player,
+            path: path.to_path_buf(),
             duration,
             _sink: sink,
         })
@@ -38,12 +33,16 @@ impl AudioPlayer {
         self.player.play();
     }
 
-    pub fn toggle_pause(&self) {
-        if self.player.is_paused() {
+    pub fn toggle_pause(&self) -> Result<()> {
+        if self.is_finished() {
+            append_song(&self.player, &self.path)?;
+            self.player.play();
+        } else if self.player.is_paused() {
             self.player.play();
         } else {
             self.player.pause();
         }
+        Ok(())
     }
 
     pub fn position(&self) -> Duration {
@@ -56,7 +55,26 @@ impl AudioPlayer {
             self.player.stop();
             return Ok(());
         }
+        if self.is_finished() {
+            append_song(&self.player, &self.path)?;
+        }
         self.player.try_seek(position)?;
         Ok(())
     }
+
+    pub fn is_finished(&self) -> bool {
+        self.player.empty()
+    }
+}
+
+// The player forgets a song once it ends, so it is decoded again from the file to play it once more
+fn append_song(player: &Player, path: &Path) -> Result<Duration> {
+    let file = File::open(path).map_err(|source| Error::Read {
+        path: path.to_path_buf(),
+        source,
+    })?;
+    let source = Decoder::try_from(file)?;
+    let duration = source.total_duration().unwrap_or(Duration::MAX);
+    player.append(source);
+    Ok(duration)
 }
