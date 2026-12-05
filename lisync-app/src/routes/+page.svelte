@@ -28,8 +28,33 @@
 <svelte:window onkeydown={onKeyDown} />
 
 <main>
-  <h1>LiSync</h1>
-  <Controls />
-  <p>Enter: set the time of the bold line | Backspace: take the last time back | Ctrl+S: save</p>
+  <header>
+    <Controls />
+    <p class="hint">Enter: set the time of the bold line | Backspace: take the last time back | Ctrl+S: save</p>
+  </header>
   <LyricsList />
 </main>
+
+<style>
+  :global(body) {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+  }
+
+  main {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  header {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid rgb(128 128 128 / 0.4);
+  }
+
+  .hint {
+    margin: 0.5rem 0 0;
+    font-size: 0.85rem;
+    opacity: 0.7;
+  }
+</style>

@@ -2,16 +2,22 @@
   import { app, call, openLyrics, openSong, save } from "#lib/app.svelte.js";
 </script>
 
-<button onclick={openSong}>Open song</button>
-<button onclick={openLyrics}>Open lyrics</button>
+<div class="row">
+  <button onclick={openSong}>Open song</button>
+  <button onclick={openLyrics}>Open lyrics</button>
+  {#if app.song}
+    <span class="song">{app.song}</span>
+  {/if}
+</div>
 
 {#if app.song}
-  <p>{app.song}</p>
-  <p>{app.position}</p>
-  <button onclick={() => call("seek_step", { forward: false })}>-5 s</button>
-  <button onclick={() => call("toggle_pause")}>Play / Pause</button>
-  <button onclick={() => call("seek_step", { forward: true })}>+5 s</button>
-  <button onclick={save}>Save LRC</button>
+  <div class="row">
+    <span class="position">{app.position}</span>
+    <button onclick={() => call("seek_step", { forward: false })}>-5 s</button>
+    <button onclick={() => call("toggle_pause")}>Play / Pause</button>
+    <button onclick={() => call("seek_step", { forward: true })}>+5 s</button>
+    <button onclick={save}>Save LRC</button>
+  </div>
 {/if}
 
 {#if app.saved}
@@ -21,3 +27,29 @@
 {#if app.error}
   <p>{app.error}</p>
 {/if}
+
+<style>
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .row + .row {
+    margin-top: 0.5rem;
+  }
+
+  .song {
+    font-weight: bold;
+  }
+
+  .position {
+    min-width: 5.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  p {
+    margin: 0.5rem 0 0;
+  }
+</style>
