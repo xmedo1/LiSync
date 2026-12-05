@@ -10,7 +10,7 @@ use lisync_core::audio::AudioPlayer;
 use lisync_core::lyrics::{Lyrics, format_time};
 use serde::Serialize;
 use tauri::{AppHandle, State};
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
 const SEEK_STEP: Duration = Duration::from_secs(5);
 const AUDIO_EXTENSIONS: [&str; 5] = ["mp3", "flac", "ogg", "wav", "m4a"];
@@ -19,6 +19,7 @@ const AUDIO_EXTENSIONS: [&str; 5] = ["mp3", "flac", "ogg", "wav", "m4a"];
 struct AppState {
     audio: Mutex<Option<AudioPlayer>>,
     lyrics: Mutex<Lyrics>,
+    lrc_path: Mutex<Option<PathBuf>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -79,6 +80,7 @@ async fn open_audio(app: AppHandle, state: State<'_, AppState>) -> Result<Option
     let player = AudioPlayer::open(&path).map_err(|error| error.to_string())?;
     player.play();
     *lock(&state.audio) = Some(player);
+    *lock(&state.lrc_path) = Some(path.with_extension("lrc"));
 
     let name = match path.file_name() {
         Some(name) => name.to_string_lossy().into_owned(),
@@ -154,12 +156,38 @@ fn unstamp(state: State<'_, AppState>) -> Result<LyricsView, String> {
     Ok(lyrics_view(&lyrics))
 }
 
+#[tauri::command]
+async fn save_lrc(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
+    let Some(path) = lock(&state.lrc_path).clone() else {
+        return Err("open a song first".to_string());
+    };
+
+    if path.exists() {
+        let replace = app
+            .dialog()
+            .message(format!("{} already exists. Replace it?", path.display()))
+            .buttons(MessageDialogButtons::OkCancelCustom(
+                "Replace".to_string(),
+                "Cancel".to_string(),
+            ))
+            .blocking_show();
+        if !replace {
+            return Ok(None);
+        }
+    }
+
+    let lyrics = lock(&state.lyrics);
+    lyrics.save_lrc(&path).map_err(|error| error.to_string())?;
+    Ok(Some(path.display().to_string()))
+}
+
 fn main() -> ExitCode {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState {
             audio: Mutex::new(None),
             lyrics: Mutex::new(Lyrics { lines: Vec::new() }),
+            lrc_path: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![
             open_audio,
@@ -168,6 +196,7 @@ fn main() -> ExitCode {
             seek_step,
             position,
             stamp,
+            save_lrc,
             unstamp,
         ]);
 
