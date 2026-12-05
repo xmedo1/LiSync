@@ -67,6 +67,18 @@ impl Lyrics {
         time
     }
 
+    pub fn line_at(&self, time: Duration) -> Option<usize> {
+        let mut current = None;
+        for (index, line) in self.lines.iter().enumerate() {
+            if let Some(line_time) = line.time
+                && line_time <= time
+            {
+                current = Some(index);
+            }
+        }
+        current
+    }
+
     pub fn to_lrc(&self) -> String {
         let mut lrc = String::new();
         for line in &self.lines {
@@ -180,6 +192,23 @@ mod tests {
         assert_eq!(format_time(Duration::from_millis(75_500)), "01:15.50");
         assert_eq!(format_time(Duration::from_millis(59_999)), "00:59.99");
         assert_eq!(format_time(Duration::from_secs(3600)), "60:00.00");
+    }
+
+    #[test]
+    fn finds_the_line_being_sung() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp(0, Duration::from_secs(1));
+        lyrics.stamp(1, Duration::from_secs(5));
+        assert_eq!(lyrics.line_at(Duration::ZERO), None);
+        assert_eq!(lyrics.line_at(Duration::from_secs(1)), Some(0));
+        assert_eq!(lyrics.line_at(Duration::from_secs(3)), Some(0));
+        assert_eq!(lyrics.line_at(Duration::from_secs(60)), Some(1));
+    }
+
+    #[test]
+    fn no_line_is_sung_in_unsynced_lyrics() {
+        let lyrics = Lyrics::from_text("One\nTwo");
+        assert_eq!(lyrics.line_at(Duration::from_secs(60)), None);
     }
 
     #[test]
