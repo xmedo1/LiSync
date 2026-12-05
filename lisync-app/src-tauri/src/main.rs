@@ -15,6 +15,7 @@ use tauri_plugin_dialog::DialogExt;
 const SEEK_STEP: Duration = Duration::from_secs(5);
 const AUDIO_EXTENSIONS: [&str; 5] = ["mp3", "flac", "ogg", "wav", "m4a"];
 
+// Commands that need both lock `lyrics` first, so two of them can never wait on each other
 struct AppState {
     audio: Mutex<Option<AudioPlayer>>,
     lyrics: Mutex<Lyrics>,
@@ -125,6 +126,30 @@ fn position(state: State<'_, AppState>) -> String {
     format_time(audio.as_ref().map_or(Duration::ZERO, AudioPlayer::position))
 }
 
+#[tauri::command]
+fn stamp(state: State<'_, AppState>) -> LyricsView {
+    let mut lyrics = state.lyrics.lock().unwrap_or_else(PoisonError::into_inner);
+    let audio = state.audio.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(player) = audio.as_ref() {
+        let next = lyrics.synced_count();
+        lyrics.stamp(next, player.position());
+    }
+    lyrics_view(&lyrics)
+}
+
+#[tauri::command]
+fn unstamp(state: State<'_, AppState>) -> Result<LyricsView, String> {
+    let mut lyrics = state.lyrics.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(index) = lyrics.unstamp_last() {
+        let start = lyrics.last_time_before(index).unwrap_or(Duration::ZERO);
+        let audio = state.audio.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(player) = audio.as_ref() {
+            player.seek(start).map_err(|error| error.to_string())?;
+        }
+    }
+    Ok(lyrics_view(&lyrics))
+}
+
 fn main() -> ExitCode {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -138,6 +163,8 @@ fn main() -> ExitCode {
             toggle_pause,
             seek_step,
             position,
+            stamp,
+            unstamp,
         ]);
 
     match builder.run(tauri::generate_context!()) {

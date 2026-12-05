@@ -32,6 +32,26 @@
     }
   }
 
+  async function sync(command: string) {
+    const updated = await call<Lyrics>(command);
+    if (updated) {
+      lyrics = updated;
+    }
+  }
+
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.repeat) {
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      sync("stamp");
+    } else if (event.key === "Backspace") {
+      event.preventDefault();
+      sync("unstamp");
+    }
+  }
+
   async function openLyrics() {
     const loaded = await call<Lyrics | null>("open_lyrics");
     if (loaded) {
@@ -39,6 +59,8 @@
     }
   }
 </script>
+
+<svelte:window onkeydown={onKeyDown} />
 
 <main>
   <h1>LiSync</h1>
@@ -57,6 +79,7 @@
     <p>{error}</p>
   {/if}
 
+  <p>Enter: set the time of the bold line | Backspace: take the last time back</p>
   <ol>
     {#each lyrics.lines as line, index}
       <li class:next={index === lyrics.next}>
