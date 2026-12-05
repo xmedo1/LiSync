@@ -3,6 +3,14 @@
 
   let song = $state("");
   let error = $state("");
+  let position = $state("00:00.00");
+
+  $effect(() => {
+    const timer = setInterval(async () => {
+      position = await invoke<string>("position");
+    }, 100);
+    return () => clearInterval(timer);
+  });
 
   async function call<T>(command: string, args?: Record<string, unknown>): Promise<T | undefined> {
     try {
@@ -27,6 +35,7 @@
 
   {#if song}
     <p>{song}</p>
+    <p>{position}</p>
     <button onclick={() => call("seek_step", { forward: false })}>-5 s</button>
     <button onclick={() => call("toggle_pause")}>Play / Pause</button>
     <button onclick={() => call("seek_step", { forward: true })}>+5 s</button>

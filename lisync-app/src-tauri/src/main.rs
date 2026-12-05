@@ -6,6 +6,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use lisync_core::audio::AudioPlayer;
+use lisync_core::lyrics::format_time;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
@@ -61,6 +62,12 @@ fn seek_step(forward: bool, state: State<'_, AppState>) -> Result<(), String> {
     player.seek(position).map_err(|error| error.to_string())
 }
 
+#[tauri::command]
+fn position(state: State<'_, AppState>) -> String {
+    let audio = state.audio.lock().unwrap_or_else(PoisonError::into_inner);
+    format_time(audio.as_ref().map_or(Duration::ZERO, AudioPlayer::position))
+}
+
 fn main() -> ExitCode {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -70,7 +77,8 @@ fn main() -> ExitCode {
         .invoke_handler(tauri::generate_handler![
             open_audio,
             toggle_pause,
-            seek_step
+            seek_step,
+            position,
         ]);
 
     match builder.run(tauri::generate_context!()) {
