@@ -10,6 +10,7 @@ export const app = $state({
   position: "00:00.00",
   current: null as number | null,
   finished: false,
+  selected: null as number | null,
   saved: "",
   error: "",
 });
@@ -35,6 +36,7 @@ export async function openLyrics() {
   const loaded = await call<Lyrics | null>("open_lyrics");
   if (loaded) {
     app.lyrics = loaded;
+    app.selected = null;
   }
 }
 
@@ -47,6 +49,16 @@ export async function sync(command: "stamp" | "unstamp") {
 
 export async function moveNext(forward: boolean) {
   const updated = await call<Lyrics>("move_next", { forward });
+  if (updated) {
+    app.lyrics = updated;
+  }
+}
+
+export async function nudge(later: boolean) {
+  if (app.selected === null) {
+    return;
+  }
+  const updated = await call<Lyrics>("nudge", { index: app.selected, later });
   if (updated) {
     app.lyrics = updated;
   }
