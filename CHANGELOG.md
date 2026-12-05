@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
 ### Added
 
 - A desktop window: open a song and its lyrics, play, pause and seek 5 s, sync lines with Enter and Backspace, and save the LRC file next to the song with Ctrl+S, asking before replacing one.
@@ -31,5 +33,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - File names that aren't valid UTF-8 no longer crash LiSync.
 
-[Unreleased]: https://github.com/xmedo1/LiSync/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/xmedo1/LiSync/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/xmedo1/LiSync/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/xmedo1/LiSync/releases/tag/v0.1.0
