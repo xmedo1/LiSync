@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The song and its controls stay at the top of the window while the lyrics scroll below them.
 
+### Security
+
+- The window may only load LiSync's own files, so injected content cannot run scripts or reach the internet.
+
 ## [0.2.0] - 2026-12-05
 
 ### Added
