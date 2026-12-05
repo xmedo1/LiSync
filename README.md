@@ -1,7 +1,7 @@
 # LiSync
 Desktop application for Linux and Windows (soon) that syncs song lyrics line by line and saves them as LRC files.
 
-> **Status:** early development. For now LiSync is a simple window; a nicer look, a waveform and editing come later.
+> **Status:** early development. LiSync is a simple window that follows the system's light or dark theme.
 
 
 ## What it does
@@ -33,13 +33,18 @@ The program is `target/release/lisync-app` in the main folder (`lisync-app.exe` 
 Open a song and its lyrics with the buttons at the top. The lyrics file is plain text with one lyric line per line; empty lines are left out.
 MP3, FLAC, OGG, WAV and M4A files can be played.
 
+The bold line is the one to sync next. While the song plays, the line being sung is highlighted and the list follows it.
+
 | Key or button | Action |
 |---|---|
-| Play / Pause | play / pause |
-| -5 s / +5 s | seek 5 seconds back / forward |
-| Enter | give the bold line the current time |
-| Backspace | take the last time back and rewind to the line before it |
+| Space or Play / Pause | play / pause; after the song ends, play it again |
+| ← / → or -5 s / +5 s | seek 5 seconds back / forward |
+| Enter | give the bold line the current time and move to the next one |
+| ↑ / ↓ | move the bold line without giving it a time, to sync a line again |
+| Backspace | take back the time of the line above and rewind to 3 s before it |
 | Ctrl+S or Save LRC | save `song.lrc` next to the audio file (asks before replacing an existing one) |
+
+Click a line to select it, then use -0.1 s / +0.1 s to move its time a little.
 
 ## Development
 
