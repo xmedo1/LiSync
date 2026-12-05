@@ -1,7 +1,7 @@
 # LiSync
 Desktop application for Linux and Windows (soon) that syncs song lyrics line by line and saves them as LRC files.
 
-> **Status:** early development. For now LiSync runs in the terminal.
+> **Status:** early development. For now LiSync is a simple window; a nicer look, a waveform and editing come later.
 
 
 ## What it does
@@ -10,41 +10,46 @@ Play a song, and press Enter each time a new line of the lyrics starts. LiSync w
 
 ## Building
 
-You need [Rust](https://rustup.rs) and, on Linux, the ALSA development files:
+You need [Rust](https://rustup.rs), [Node.js](https://nodejs.org) 22.17 or newer and, on Linux, the development files for sound (ALSA) and the window (WebKitGTK):
 
 | System | Command |
 |---|---|
-| Debian | `sudo apt install libasound2-dev` |
-| Fedora | `sudo dnf install alsa-lib-devel` |
-| Arch | `sudo pacman -S alsa-lib` |
+| Debian | `sudo apt install libasound2-dev libwebkit2gtk-4.1-dev` |
+| Fedora | `sudo dnf install alsa-lib-devel webkit2gtk4.1-devel` |
+| Arch | `sudo pacman -S alsa-lib webkit2gtk-4.1` |
 
 Windows needs nothing extra.
 
 ```sh
 git clone https://github.com/xmedo1/LiSync.git
-cd LiSync
-cargo build --release
+cd LiSync/lisync-app
+npm ci
+npm run tauri build -- --no-bundle
 ```
+The program is `target/release/lisync-app` in the main folder (`lisync-app.exe` on Windows).
 
 ## Usage
 
-```sh
-cargo run --release -- song.mp3 lyrics.txt
-```
-
-The lyrics file is plain text with one lyric line per line; empty lines are left out.
+Open a song and its lyrics with the buttons at the top. The lyrics file is plain text with one lyric line per line; empty lines are left out.
 MP3, FLAC, OGG, WAV and M4A files can be played.
 
-| Key | Action |
+| Key or button | Action |
 |---|---|
-| Spacebar | play / pause |
-| <-> / -> | seek 5 seconds back / forward |
-| Enter | give the next line the current time |
+| Play / Pause | play / pause |
+| -5 s / +5 s | seek 5 seconds back / forward |
+| Enter | give the bold line the current time |
 | Backspace | take the last time back and rewind to the line before it |
-| s | save `song.lrc` next to the audio file (replaces an existing one) |
-| q, Esc, Ctrl+C | quit |
+| Ctrl+S or Save LRC | save `song.lrc` next to the audio file (asks before replacing an existing one) |
 
 ## Development
+
+Run the app with live reload:
+
+```sh
+cd lisync-app
+npm ci
+npm run tauri dev
+```
 
 Before opening a pull request, run the same checks as CI:
 
@@ -52,6 +57,7 @@ Before opening a pull request, run the same checks as CI:
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+cd lisync-app && npm run check
 ```
 
 To run the formatting and clippy checks automatically before every commit:
