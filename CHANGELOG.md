@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A desktop window: open a song and its lyrics, play, pause and seek 5 s, sync lines with Enter and Backspace, and save the LRC file next to the song with Ctrl+S, asking before replacing one.
+
 ## [0.1.0] - 2026-12-04
 
 ### Added
