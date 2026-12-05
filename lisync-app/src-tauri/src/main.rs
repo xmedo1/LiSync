@@ -1,12 +1,14 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use lisync_core::audio::AudioPlayer;
-use lisync_core::lyrics::format_time;
+use lisync_core::lyrics::{Lyrics, format_time};
+use serde::Serialize;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
@@ -15,18 +17,58 @@ const AUDIO_EXTENSIONS: [&str; 5] = ["mp3", "flac", "ogg", "wav", "m4a"];
 
 struct AppState {
     audio: Mutex<Option<AudioPlayer>>,
+    lyrics: Mutex<Lyrics>,
+}
+
+#[derive(Serialize)]
+struct LineView {
+    text: String,
+    time: Option<String>,
+}
+
+#[derive(Serialize)]
+struct LyricsView {
+    lines: Vec<LineView>,
+    next: usize,
+}
+
+fn lyrics_view(lyrics: &Lyrics) -> LyricsView {
+    let mut lines = Vec::new();
+    for line in &lyrics.lines {
+        lines.push(LineView {
+            text: line.text.clone(),
+            time: line.time.map(format_time),
+        });
+    }
+    LyricsView {
+        lines,
+        next: lyrics.synced_count(),
+    }
+}
+
+fn pick_file(
+    app: &AppHandle,
+    filter: &str,
+    extensions: &[&str],
+) -> Result<Option<PathBuf>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter(filter, extensions)
+        .blocking_pick_file();
+    match picked {
+        Some(file) => {
+            let path = file.into_path().map_err(|error| error.to_string())?;
+            Ok(Some(path))
+        }
+        None => Ok(None),
+    }
 }
 
 #[tauri::command]
 async fn open_audio(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
-    let picked = app
-        .dialog()
-        .file()
-        .add_filter("Audio", &AUDIO_EXTENSIONS)
-        .blocking_pick_file();
-    let path = match picked {
-        Some(file) => file.into_path().map_err(|error| error.to_string())?,
-        None => return Ok(None),
+    let Some(path) = pick_file(&app, "Audio", &AUDIO_EXTENSIONS)? else {
+        return Ok(None);
     };
 
     let player = AudioPlayer::open(&path).map_err(|error| error.to_string())?;
@@ -38,6 +80,21 @@ async fn open_audio(app: AppHandle, state: State<'_, AppState>) -> Result<Option
         None => path.display().to_string(),
     };
     Ok(Some(name))
+}
+
+#[tauri::command]
+async fn open_lyrics(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<LyricsView>, String> {
+    let Some(path) = pick_file(&app, "Lyrics", &["txt"])? else {
+        return Ok(None);
+    };
+
+    let lyrics = Lyrics::load(&path).map_err(|error| error.to_string())?;
+    let view = lyrics_view(&lyrics);
+    *state.lyrics.lock().unwrap_or_else(PoisonError::into_inner) = lyrics;
+    Ok(Some(view))
 }
 
 #[tauri::command]
@@ -73,9 +130,11 @@ fn main() -> ExitCode {
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState {
             audio: Mutex::new(None),
+            lyrics: Mutex::new(Lyrics { lines: Vec::new() }),
         })
         .invoke_handler(tauri::generate_handler![
             open_audio,
+            open_lyrics,
             toggle_pause,
             seek_step,
             position,
