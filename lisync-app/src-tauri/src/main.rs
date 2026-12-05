@@ -55,7 +55,7 @@ fn lyrics_view(lyrics: &Lyrics) -> LyricsView {
     }
     LyricsView {
         lines,
-        next: lyrics.synced_count(),
+        next: lyrics.next(),
     }
 }
 
@@ -151,8 +151,7 @@ fn stamp(state: State<'_, AppState>) -> LyricsView {
     let mut lyrics = lock(&state.lyrics);
     let audio = lock(&state.audio);
     if let Some(player) = audio.as_ref() {
-        let next = lyrics.synced_count();
-        lyrics.stamp(next, player.position());
+        lyrics.stamp_next(player.position());
     }
     lyrics_view(&lyrics)
 }
@@ -160,8 +159,7 @@ fn stamp(state: State<'_, AppState>) -> LyricsView {
 #[tauri::command]
 fn unstamp(state: State<'_, AppState>) -> Result<LyricsView, String> {
     let mut lyrics = lock(&state.lyrics);
-    if let Some(index) = lyrics.unstamp_last() {
-        let start = lyrics.last_time_before(index).unwrap_or(Duration::ZERO);
+    if let Some(start) = lyrics.unstamp() {
         let audio = lock(&state.audio);
         if let Some(player) = audio.as_ref() {
             player.seek(start).map_err(|error| error.to_string())?;
@@ -200,7 +198,7 @@ fn main() -> ExitCode {
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState {
             audio: Mutex::new(None),
-            lyrics: Mutex::new(Lyrics { lines: Vec::new() }),
+            lyrics: Mutex::new(Lyrics::default()),
             lrc_path: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![

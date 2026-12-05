@@ -4,13 +4,17 @@ use std::time::Duration;
 
 use crate::error::{Error, Result};
 
+const REWIND: Duration = Duration::from_secs(3);
+
 pub struct Line {
     pub text: String,
     pub time: Option<Duration>,
 }
 
+#[derive(Default)]
 pub struct Lyrics {
     pub lines: Vec<Line>,
+    next: usize,
 }
 
 impl Lyrics {
@@ -26,7 +30,7 @@ impl Lyrics {
                 time: None,
             });
         }
-        Lyrics { lines }
+        Lyrics { lines, next: 0 }
     }
 
     pub fn load(path: &Path) -> Result<Lyrics> {
@@ -37,34 +41,34 @@ impl Lyrics {
         Ok(Lyrics::from_text(&text))
     }
 
-    pub fn stamp(&mut self, index: usize, time: Duration) -> bool {
-        match self.lines.get_mut(index) {
+    pub fn next(&self) -> usize {
+        self.next
+    }
+
+    pub fn stamp_next(&mut self, time: Duration) -> bool {
+        match self.lines.get_mut(self.next) {
             Some(line) => {
                 line.time = Some(time);
+                self.next += 1;
                 true
             }
             None => false,
         }
     }
 
-    pub fn unstamp_last(&mut self) -> Option<usize> {
-        for index in (0..self.lines.len()).rev() {
-            if self.lines[index].time.is_some() {
-                self.lines[index].time = None;
-                return Some(index);
-            }
-        }
-        None
+    pub fn unstamp(&mut self) -> Option<Duration> {
+        let index = self.next.checked_sub(1)?;
+        self.next = index;
+        let time = self.lines[index].time.take()?;
+        Some(time.saturating_sub(REWIND))
     }
 
-    pub fn last_time_before(&self, index: usize) -> Option<Duration> {
-        let mut time = None;
-        for line in self.lines.iter().take(index) {
-            if line.time.is_some() {
-                time = line.time;
-            }
+    pub fn move_next(&mut self, forward: bool) {
+        if !forward {
+            self.next = self.next.saturating_sub(1);
+        } else if self.next < self.lines.len() {
+            self.next += 1;
         }
-        time
     }
 
     pub fn line_at(&self, time: Duration) -> Option<usize> {
@@ -95,16 +99,6 @@ impl Lyrics {
             source,
         })
     }
-
-    pub fn synced_count(&self) -> usize {
-        let mut count = 0;
-        for line in &self.lines {
-            if line.time.is_some() {
-                count += 1;
-            }
-        }
-        count
-    }
 }
 
 pub fn format_time(time: Duration) -> String {
@@ -123,6 +117,10 @@ mod tests {
             texts.push(line.text.as_str());
         }
         texts
+    }
+
+    fn secs(seconds: u64) -> Duration {
+        Duration::from_secs(seconds)
     }
 
     #[test]
@@ -144,45 +142,97 @@ mod tests {
     }
 
     #[test]
-    fn stamping_gives_the_line_its_time() {
+    fn stamping_gives_the_next_line_its_time_and_moves_on() {
         let mut lyrics = Lyrics::from_text("One\nTwo");
-        assert!(lyrics.stamp(1, Duration::from_secs(5)));
-        assert_eq!(lyrics.lines[0].time, None);
-        assert_eq!(lyrics.lines[1].time, Some(Duration::from_secs(5)));
-        assert_eq!(lyrics.synced_count(), 1);
+        assert!(lyrics.stamp_next(secs(5)));
+        assert_eq!(lyrics.lines[0].time, Some(secs(5)));
+        assert_eq!(lyrics.lines[1].time, None);
+        assert_eq!(lyrics.next(), 1);
     }
 
     #[test]
     fn stamping_past_the_end_changes_nothing() {
         let mut lyrics = Lyrics::from_text("One");
-        assert!(!lyrics.stamp(1, Duration::from_secs(5)));
-        assert_eq!(lyrics.synced_count(), 0);
+        assert!(lyrics.stamp_next(secs(1)));
+        assert!(!lyrics.stamp_next(secs(5)));
+        assert_eq!(lyrics.lines[0].time, Some(secs(1)));
+        assert_eq!(lyrics.next(), 1);
     }
 
     #[test]
-    fn unstamping_takes_back_the_last_time() {
+    fn unstamping_takes_back_the_line_above_and_rewinds_before_it() {
         let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
-        lyrics.stamp(0, Duration::from_secs(1));
-        lyrics.stamp(1, Duration::from_secs(2));
-        assert_eq!(lyrics.unstamp_last(), Some(1));
-        assert_eq!(lyrics.lines[0].time, Some(Duration::from_secs(1)));
+        lyrics.stamp_next(secs(5));
+        lyrics.stamp_next(secs(10));
+        assert_eq!(lyrics.unstamp(), Some(secs(7)));
+        assert_eq!(lyrics.lines[0].time, Some(secs(5)));
         assert_eq!(lyrics.lines[1].time, None);
+        assert_eq!(lyrics.next(), 1);
     }
 
     #[test]
-    fn unstamping_without_times_does_nothing() {
+    fn unstamping_near_the_start_rewinds_to_zero() {
         let mut lyrics = Lyrics::from_text("One");
-        assert_eq!(lyrics.unstamp_last(), None);
-        assert_eq!(Lyrics::from_text("").unstamp_last(), None);
+        lyrics.stamp_next(secs(1));
+        assert_eq!(lyrics.unstamp(), Some(Duration::ZERO));
     }
 
     #[test]
-    fn finds_the_last_time_before_a_line() {
+    fn unstamping_at_the_first_line_does_nothing() {
+        let mut lyrics = Lyrics::from_text("One");
+        assert_eq!(lyrics.unstamp(), None);
+        assert_eq!(Lyrics::from_text("").unstamp(), None);
+    }
+
+    #[test]
+    fn unstamping_a_line_without_a_time_moves_back_without_rewinding() {
+        let mut lyrics = Lyrics::from_text("One\nTwo");
+        lyrics.move_next(true);
+        assert_eq!(lyrics.unstamp(), None);
+        assert_eq!(lyrics.next(), 0);
+    }
+
+    #[test]
+    fn moving_next_keeps_all_times_and_stamping_overwrites() {
         let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
-        lyrics.stamp(0, Duration::from_secs(1));
-        assert_eq!(lyrics.last_time_before(0), None);
-        assert_eq!(lyrics.last_time_before(2), Some(Duration::from_secs(1)));
-        assert_eq!(lyrics.last_time_before(10), Some(Duration::from_secs(1)));
+        lyrics.stamp_next(secs(5));
+        lyrics.stamp_next(secs(10));
+        lyrics.stamp_next(secs(15));
+        lyrics.move_next(false);
+        lyrics.move_next(false);
+        assert_eq!(lyrics.next(), 1);
+        assert!(lyrics.stamp_next(secs(11)));
+        assert_eq!(lyrics.lines[0].time, Some(secs(5)));
+        assert_eq!(lyrics.lines[1].time, Some(secs(11)));
+        assert_eq!(lyrics.lines[2].time, Some(secs(15)));
+        assert_eq!(lyrics.next(), 2);
+    }
+
+    #[test]
+    fn moving_next_stops_at_both_ends() {
+        let mut lyrics = Lyrics::from_text("One");
+        lyrics.move_next(false);
+        assert_eq!(lyrics.next(), 0);
+        lyrics.move_next(true);
+        lyrics.move_next(true);
+        assert_eq!(lyrics.next(), 1);
+    }
+
+    #[test]
+    fn finds_the_line_being_sung() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp_next(secs(1));
+        lyrics.stamp_next(secs(5));
+        assert_eq!(lyrics.line_at(Duration::ZERO), None);
+        assert_eq!(lyrics.line_at(secs(1)), Some(0));
+        assert_eq!(lyrics.line_at(secs(3)), Some(0));
+        assert_eq!(lyrics.line_at(secs(60)), Some(1));
+    }
+
+    #[test]
+    fn no_line_is_sung_in_unsynced_lyrics() {
+        let lyrics = Lyrics::from_text("One\nTwo");
+        assert_eq!(lyrics.line_at(secs(60)), None);
     }
 
     #[test]
@@ -195,27 +245,11 @@ mod tests {
     }
 
     #[test]
-    fn finds_the_line_being_sung() {
-        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
-        lyrics.stamp(0, Duration::from_secs(1));
-        lyrics.stamp(1, Duration::from_secs(5));
-        assert_eq!(lyrics.line_at(Duration::ZERO), None);
-        assert_eq!(lyrics.line_at(Duration::from_secs(1)), Some(0));
-        assert_eq!(lyrics.line_at(Duration::from_secs(3)), Some(0));
-        assert_eq!(lyrics.line_at(Duration::from_secs(60)), Some(1));
-    }
-
-    #[test]
-    fn no_line_is_sung_in_unsynced_lyrics() {
-        let lyrics = Lyrics::from_text("One\nTwo");
-        assert_eq!(lyrics.line_at(Duration::from_secs(60)), None);
-    }
-
-    #[test]
     fn lrc_has_the_synced_lines_only() {
         let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
-        lyrics.stamp(0, Duration::from_millis(1_230));
-        lyrics.stamp(2, Duration::from_millis(75_500));
+        lyrics.stamp_next(Duration::from_millis(1_230));
+        lyrics.move_next(true);
+        lyrics.stamp_next(Duration::from_millis(75_500));
         assert_eq!(lyrics.to_lrc(), "[00:01.23]One\n[01:15.50]Three\n");
     }
 
