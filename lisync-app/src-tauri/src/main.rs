@@ -36,6 +36,7 @@ struct LineView {
 struct PositionView {
     time: String,
     line: Option<usize>,
+    finished: bool,
 }
 
 #[derive(Serialize)]
@@ -141,6 +142,7 @@ fn position(state: State<'_, AppState>) -> PositionView {
     PositionView {
         time: format_time(time),
         line: lyrics.line_at(time),
+        finished: audio.as_ref().is_some_and(AudioPlayer::is_finished),
     }
 }
 

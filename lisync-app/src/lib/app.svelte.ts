@@ -2,13 +2,14 @@ import { invoke } from "@tauri-apps/api/core";
 
 export type Line = { text: string; time: string | null };
 export type Lyrics = { lines: Line[]; next: number };
-type Position = { time: string; line: number | null };
+type Position = { time: string; line: number | null; finished: boolean };
 
 export const app = $state({
   song: "",
   lyrics: { lines: [], next: 0 } as Lyrics,
   position: "00:00.00",
   current: null as number | null,
+  finished: false,
   saved: "",
   error: "",
 });
@@ -55,4 +56,5 @@ export async function updatePosition() {
   const position = await invoke<Position>("position");
   app.position = position.time;
   app.current = position.line;
+  app.finished = position.finished;
 }
