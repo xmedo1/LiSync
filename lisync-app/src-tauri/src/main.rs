@@ -169,6 +169,13 @@ fn unstamp(state: State<'_, AppState>) -> Result<LyricsView, String> {
 }
 
 #[tauri::command]
+fn move_next(forward: bool, state: State<'_, AppState>) -> LyricsView {
+    let mut lyrics = lock(&state.lyrics);
+    lyrics.move_next(forward);
+    lyrics_view(&lyrics)
+}
+
+#[tauri::command]
 async fn save_lrc(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
     let Some(path) = lock(&state.lrc_path).clone() else {
         return Err("open a song first".to_string());
@@ -210,6 +217,7 @@ fn main() -> ExitCode {
             stamp,
             save_lrc,
             unstamp,
+            move_next,
         ]);
 
     match builder.run(tauri::generate_context!()) {

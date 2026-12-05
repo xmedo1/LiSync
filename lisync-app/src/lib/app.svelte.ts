@@ -45,6 +45,13 @@ export async function sync(command: "stamp" | "unstamp") {
   }
 }
 
+export async function moveNext(forward: boolean) {
+  const updated = await call<Lyrics>("move_next", { forward });
+  if (updated) {
+    app.lyrics = updated;
+  }
+}
+
 export async function save() {
   const path = await call<string | null>("save_lrc");
   if (path) {
