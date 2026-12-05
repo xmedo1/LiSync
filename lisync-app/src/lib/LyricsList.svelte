@@ -31,6 +31,7 @@
   }
 
   .next {
+    color: var(--accent);
     font-weight: bold;
   }
 </style>

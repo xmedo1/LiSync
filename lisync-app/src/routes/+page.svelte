@@ -36,6 +36,13 @@
 </main>
 
 <style>
+  :global(:root) {
+    color-scheme: light dark;
+    --accent: light-dark(#1a73e8, #8ab4f8);
+    --error: light-dark(#c5221f, #f28b82);
+    --border: rgb(128 128 128 / 0.4);
+  }
+
   :global(body) {
     margin: 0;
     font-family: system-ui, sans-serif;
@@ -49,7 +56,7 @@
 
   header {
     padding: 0.75rem 1rem;
-    border-bottom: 1px solid rgb(128 128 128 / 0.4);
+    border-bottom: 1px solid var(--border);
   }
 
   .hint {

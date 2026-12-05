@@ -25,7 +25,7 @@
 {/if}
 
 {#if app.error}
-  <p>{app.error}</p>
+  <p class="error">{app.error}</p>
 {/if}
 
 <style>
@@ -51,5 +51,9 @@
 
   p {
     margin: 0.5rem 0 0;
+  }
+
+  .error {
+    color: var(--error);
   }
 </style>
