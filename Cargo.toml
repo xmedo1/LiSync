@@ -1,5 +1,5 @@
 [workspace]
-members = ["lisync-core"]
+members = ["lisync-core", "lisync-app/src-tauri"]
 resolver = "3"
 
 [workspace.package]
