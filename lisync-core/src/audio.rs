@@ -59,8 +59,4 @@ impl AudioPlayer {
         self.player.try_seek(position)?;
         Ok(())
     }
-
-    pub fn is_finished(&self) -> bool {
-        self.player.empty()
-    }
 }
