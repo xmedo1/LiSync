@@ -36,6 +36,7 @@ struct LineView {
 struct PositionView {
     time: String,
     line: Option<usize>,
+    finished: bool,
 }
 
 #[derive(Serialize)]
@@ -111,11 +112,12 @@ async fn open_lyrics(
 }
 
 #[tauri::command]
-fn toggle_pause(state: State<'_, AppState>) {
+fn toggle_pause(state: State<'_, AppState>) -> Result<(), String> {
     let audio = lock(&state.audio);
     if let Some(player) = audio.as_ref() {
-        player.toggle_pause();
+        player.toggle_pause().map_err(|error| error.to_string())?;
     }
+    Ok(())
 }
 
 #[tauri::command]
@@ -140,6 +142,7 @@ fn position(state: State<'_, AppState>) -> PositionView {
     PositionView {
         time: format_time(time),
         line: lyrics.line_at(time),
+        finished: audio.as_ref().is_some_and(AudioPlayer::is_finished),
     }
 }
 

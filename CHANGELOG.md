@@ -12,10 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The window follows the system's light or dark theme.
 - Space plays and pauses, and the left and right arrows seek 5 s; holding an arrow keeps seeking.
 - While the song plays, the line being sung is highlighted and the list follows it, so a sync can be checked by watching.
+- The window shows when the song has ended.
 
 ### Changed
 
 - The song and its controls stay at the top of the window while the lyrics scroll below them.
+
+### Fixed
+
+- After the song ends, playing, seeking and taking a time back start it again instead of doing nothing.
 
 ### Security
 
