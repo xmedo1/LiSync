@@ -1915,7 +1915,7 @@ checksum = "4d9aae57673c1a235149777a74d152f3210ebd3e3b13346d2cdb6809e566bd3c"
 
 [[package]]
 name = "lisync-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "lisync-core",
  "serde",
@@ -1926,7 +1926,7 @@ dependencies = [
 
 [[package]]
 name = "lisync-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "rodio",
  "thiserror 2.0.21",
