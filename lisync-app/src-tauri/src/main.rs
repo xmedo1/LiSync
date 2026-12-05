@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use lisync_core::audio::AudioPlayer;
@@ -19,6 +19,10 @@ const AUDIO_EXTENSIONS: [&str; 5] = ["mp3", "flac", "ogg", "wav", "m4a"];
 struct AppState {
     audio: Mutex<Option<AudioPlayer>>,
     lyrics: Mutex<Lyrics>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[derive(Serialize)]
@@ -74,7 +78,7 @@ async fn open_audio(app: AppHandle, state: State<'_, AppState>) -> Result<Option
 
     let player = AudioPlayer::open(&path).map_err(|error| error.to_string())?;
     player.play();
-    *state.audio.lock().unwrap_or_else(PoisonError::into_inner) = Some(player);
+    *lock(&state.audio) = Some(player);
 
     let name = match path.file_name() {
         Some(name) => name.to_string_lossy().into_owned(),
@@ -94,13 +98,13 @@ async fn open_lyrics(
 
     let lyrics = Lyrics::load(&path).map_err(|error| error.to_string())?;
     let view = lyrics_view(&lyrics);
-    *state.lyrics.lock().unwrap_or_else(PoisonError::into_inner) = lyrics;
+    *lock(&state.lyrics) = lyrics;
     Ok(Some(view))
 }
 
 #[tauri::command]
 fn toggle_pause(state: State<'_, AppState>) {
-    let audio = state.audio.lock().unwrap_or_else(PoisonError::into_inner);
+    let audio = lock(&state.audio);
     if let Some(player) = audio.as_ref() {
         player.toggle_pause();
     }
@@ -108,7 +112,7 @@ fn toggle_pause(state: State<'_, AppState>) {
 
 #[tauri::command]
 fn seek_step(forward: bool, state: State<'_, AppState>) -> Result<(), String> {
-    let audio = state.audio.lock().unwrap_or_else(PoisonError::into_inner);
+    let audio = lock(&state.audio);
     let Some(player) = audio.as_ref() else {
         return Ok(());
     };
@@ -122,14 +126,14 @@ fn seek_step(forward: bool, state: State<'_, AppState>) -> Result<(), String> {
 
 #[tauri::command]
 fn position(state: State<'_, AppState>) -> String {
-    let audio = state.audio.lock().unwrap_or_else(PoisonError::into_inner);
+    let audio = lock(&state.audio);
     format_time(audio.as_ref().map_or(Duration::ZERO, AudioPlayer::position))
 }
 
 #[tauri::command]
 fn stamp(state: State<'_, AppState>) -> LyricsView {
-    let mut lyrics = state.lyrics.lock().unwrap_or_else(PoisonError::into_inner);
-    let audio = state.audio.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut lyrics = lock(&state.lyrics);
+    let audio = lock(&state.audio);
     if let Some(player) = audio.as_ref() {
         let next = lyrics.synced_count();
         lyrics.stamp(next, player.position());
@@ -139,10 +143,10 @@ fn stamp(state: State<'_, AppState>) -> LyricsView {
 
 #[tauri::command]
 fn unstamp(state: State<'_, AppState>) -> Result<LyricsView, String> {
-    let mut lyrics = state.lyrics.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut lyrics = lock(&state.lyrics);
     if let Some(index) = lyrics.unstamp_last() {
         let start = lyrics.last_time_before(index).unwrap_or(Duration::ZERO);
-        let audio = state.audio.lock().unwrap_or_else(PoisonError::into_inner);
+        let audio = lock(&state.audio);
         if let Some(player) = audio.as_ref() {
             player.seek(start).map_err(|error| error.to_string())?;
         }
