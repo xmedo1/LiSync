@@ -1,10 +1,206 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::path::PathBuf;
 use std::process::ExitCode;
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+
+use lisync_core::audio::AudioPlayer;
+use lisync_core::lyrics::{Lyrics, format_time};
+use serde::Serialize;
+use tauri::{AppHandle, State};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+
+const SEEK_STEP: Duration = Duration::from_secs(5);
+const AUDIO_EXTENSIONS: [&str; 5] = ["mp3", "flac", "ogg", "wav", "m4a"];
+
+// Commands that need both lock `lyrics` first, so two of them can never wait on each other
+struct AppState {
+    audio: Mutex<Option<AudioPlayer>>,
+    lyrics: Mutex<Lyrics>,
+    lrc_path: Mutex<Option<PathBuf>>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+#[derive(Serialize)]
+struct LineView {
+    text: String,
+    time: Option<String>,
+}
+
+#[derive(Serialize)]
+struct LyricsView {
+    lines: Vec<LineView>,
+    next: usize,
+}
+
+fn lyrics_view(lyrics: &Lyrics) -> LyricsView {
+    let mut lines = Vec::new();
+    for line in &lyrics.lines {
+        lines.push(LineView {
+            text: line.text.clone(),
+            time: line.time.map(format_time),
+        });
+    }
+    LyricsView {
+        lines,
+        next: lyrics.synced_count(),
+    }
+}
+
+fn pick_file(
+    app: &AppHandle,
+    filter: &str,
+    extensions: &[&str],
+) -> Result<Option<PathBuf>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter(filter, extensions)
+        .blocking_pick_file();
+    match picked {
+        Some(file) => {
+            let path = file.into_path().map_err(|error| error.to_string())?;
+            Ok(Some(path))
+        }
+        None => Ok(None),
+    }
+}
+
+#[tauri::command]
+async fn open_audio(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
+    let Some(path) = pick_file(&app, "Audio", &AUDIO_EXTENSIONS)? else {
+        return Ok(None);
+    };
+
+    let player = AudioPlayer::open(&path).map_err(|error| error.to_string())?;
+    player.play();
+    *lock(&state.audio) = Some(player);
+    *lock(&state.lrc_path) = Some(path.with_extension("lrc"));
+
+    let name = match path.file_name() {
+        Some(name) => name.to_string_lossy().into_owned(),
+        None => path.display().to_string(),
+    };
+    Ok(Some(name))
+}
+
+#[tauri::command]
+async fn open_lyrics(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<LyricsView>, String> {
+    let Some(path) = pick_file(&app, "Lyrics", &["txt"])? else {
+        return Ok(None);
+    };
+
+    let lyrics = Lyrics::load(&path).map_err(|error| error.to_string())?;
+    let view = lyrics_view(&lyrics);
+    *lock(&state.lyrics) = lyrics;
+    Ok(Some(view))
+}
+
+#[tauri::command]
+fn toggle_pause(state: State<'_, AppState>) {
+    let audio = lock(&state.audio);
+    if let Some(player) = audio.as_ref() {
+        player.toggle_pause();
+    }
+}
+
+#[tauri::command]
+fn seek_step(forward: bool, state: State<'_, AppState>) -> Result<(), String> {
+    let audio = lock(&state.audio);
+    let Some(player) = audio.as_ref() else {
+        return Ok(());
+    };
+    let position = if forward {
+        player.position() + SEEK_STEP
+    } else {
+        player.position().saturating_sub(SEEK_STEP)
+    };
+    player.seek(position).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn position(state: State<'_, AppState>) -> String {
+    let audio = lock(&state.audio);
+    format_time(audio.as_ref().map_or(Duration::ZERO, AudioPlayer::position))
+}
+
+#[tauri::command]
+fn stamp(state: State<'_, AppState>) -> LyricsView {
+    let mut lyrics = lock(&state.lyrics);
+    let audio = lock(&state.audio);
+    if let Some(player) = audio.as_ref() {
+        let next = lyrics.synced_count();
+        lyrics.stamp(next, player.position());
+    }
+    lyrics_view(&lyrics)
+}
+
+#[tauri::command]
+fn unstamp(state: State<'_, AppState>) -> Result<LyricsView, String> {
+    let mut lyrics = lock(&state.lyrics);
+    if let Some(index) = lyrics.unstamp_last() {
+        let start = lyrics.last_time_before(index).unwrap_or(Duration::ZERO);
+        let audio = lock(&state.audio);
+        if let Some(player) = audio.as_ref() {
+            player.seek(start).map_err(|error| error.to_string())?;
+        }
+    }
+    Ok(lyrics_view(&lyrics))
+}
+
+#[tauri::command]
+async fn save_lrc(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
+    let Some(path) = lock(&state.lrc_path).clone() else {
+        return Err("open a song first".to_string());
+    };
+
+    if path.exists() {
+        let replace = app
+            .dialog()
+            .message(format!("{} already exists. Replace it?", path.display()))
+            .buttons(MessageDialogButtons::OkCancelCustom(
+                "Replace".to_string(),
+                "Cancel".to_string(),
+            ))
+            .blocking_show();
+        if !replace {
+            return Ok(None);
+        }
+    }
+
+    let lyrics = lock(&state.lyrics);
+    lyrics.save_lrc(&path).map_err(|error| error.to_string())?;
+    Ok(Some(path.display().to_string()))
+}
 
 fn main() -> ExitCode {
-    match tauri::Builder::default().run(tauri::generate_context!()) {
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .manage(AppState {
+            audio: Mutex::new(None),
+            lyrics: Mutex::new(Lyrics { lines: Vec::new() }),
+            lrc_path: Mutex::new(None),
+        })
+        .invoke_handler(tauri::generate_handler![
+            open_audio,
+            open_lyrics,
+            toggle_pause,
+            seek_step,
+            position,
+            stamp,
+            save_lrc,
+            unstamp,
+        ]);
+
+    match builder.run(tauri::generate_context!()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("Error: {error}");
