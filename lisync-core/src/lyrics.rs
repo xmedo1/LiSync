@@ -5,6 +5,7 @@ use std::time::Duration;
 use crate::error::{Error, Result};
 
 const REWIND: Duration = Duration::from_secs(3);
+const NUDGE: Duration = Duration::from_millis(100);
 
 pub struct Line {
     pub text: String,
@@ -68,6 +69,18 @@ impl Lyrics {
             self.next = self.next.saturating_sub(1);
         } else if self.next < self.lines.len() {
             self.next += 1;
+        }
+    }
+
+    pub fn nudge(&mut self, index: usize, later: bool) {
+        if let Some(line) = self.lines.get_mut(index)
+            && let Some(time) = line.time
+        {
+            line.time = if later {
+                Some(time + NUDGE)
+            } else {
+                Some(time.saturating_sub(NUDGE))
+            };
         }
     }
 
@@ -216,6 +229,33 @@ mod tests {
         lyrics.move_next(true);
         lyrics.move_next(true);
         assert_eq!(lyrics.next(), 1);
+    }
+
+    #[test]
+    fn nudging_moves_a_time_by_a_tenth_of_a_second() {
+        let mut lyrics = Lyrics::from_text("One\nTwo");
+        lyrics.stamp_next(secs(5));
+        lyrics.stamp_next(secs(10));
+        lyrics.nudge(0, true);
+        lyrics.nudge(1, false);
+        assert_eq!(lyrics.lines[0].time, Some(Duration::from_millis(5_100)));
+        assert_eq!(lyrics.lines[1].time, Some(Duration::from_millis(9_900)));
+    }
+
+    #[test]
+    fn nudging_stops_at_zero() {
+        let mut lyrics = Lyrics::from_text("One");
+        lyrics.stamp_next(Duration::from_millis(50));
+        lyrics.nudge(0, false);
+        assert_eq!(lyrics.lines[0].time, Some(Duration::ZERO));
+    }
+
+    #[test]
+    fn nudging_a_line_without_a_time_changes_nothing() {
+        let mut lyrics = Lyrics::from_text("One");
+        lyrics.nudge(0, true);
+        lyrics.nudge(5, true);
+        assert_eq!(lyrics.lines[0].time, None);
     }
 
     #[test]
