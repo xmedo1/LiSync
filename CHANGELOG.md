@@ -13,10 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Space plays and pauses, and the left and right arrows seek 5 s; holding an arrow keeps seeking.
 - While the song plays, the line being sung is highlighted and the list follows it, so a sync can be checked by watching.
 - The window shows when the song has ended.
+- The up and down arrows move the bold line without giving it a time, so a line in the middle can be synced again; Enter replaces its old time.
 
 ### Changed
 
 - The song and its controls stay at the top of the window while the lyrics scroll below them.
+- Backspace rewinds to 3 s before the time it takes back, instead of to the line above, so a long break does not have to be played again.
 
 ### Fixed
 

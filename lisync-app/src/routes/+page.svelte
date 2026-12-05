@@ -1,7 +1,7 @@
 <script lang="ts">
   import Controls from "#lib/Controls.svelte";
   import LyricsList from "#lib/LyricsList.svelte";
-  import { call, save, sync, updatePosition } from "#lib/app.svelte.js";
+  import { call, moveNext, save, sync, updatePosition } from "#lib/app.svelte.js";
 
   $effect(() => {
     const timer = setInterval(updatePosition, 100);
@@ -12,6 +12,11 @@
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
       call("seek_step", { forward: event.key === "ArrowRight" }); // else ArrowLeft
+      return;
+    }
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      moveNext(event.key === "ArrowDown");
       return;
     }
     if (event.repeat) {
@@ -38,7 +43,7 @@
 <main>
   <header>
     <Controls />
-        <p class="hint">Space: play/pause | ←/→: seek 5 s | Enter: set the time of the bold line | Backspace: take the last time back | Ctrl+S: save</p>
+            <p class="hint">Space: play/pause | ←/→: seek 5 s | Enter: set the time of the bold line | ↑/↓: skip | Backspace: take the last time back | Ctrl+S: save</p>
   </header>
   <LyricsList />
 </main>
