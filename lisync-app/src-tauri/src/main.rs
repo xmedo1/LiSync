@@ -33,6 +33,12 @@ struct LineView {
 }
 
 #[derive(Serialize)]
+struct PositionView {
+    time: String,
+    line: Option<usize>,
+}
+
+#[derive(Serialize)]
 struct LyricsView {
     lines: Vec<LineView>,
     next: usize,
@@ -127,9 +133,14 @@ fn seek_step(forward: bool, state: State<'_, AppState>) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn position(state: State<'_, AppState>) -> String {
+fn position(state: State<'_, AppState>) -> PositionView {
+    let lyrics = lock(&state.lyrics);
     let audio = lock(&state.audio);
-    format_time(audio.as_ref().map_or(Duration::ZERO, AudioPlayer::position))
+    let time = audio.as_ref().map_or(Duration::ZERO, AudioPlayer::position);
+    PositionView {
+        time: format_time(time),
+        line: lyrics.line_at(time),
+    }
 }
 
 #[tauri::command]
