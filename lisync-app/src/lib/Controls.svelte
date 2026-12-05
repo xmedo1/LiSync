@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, call, openLyrics, openSong, save } from "#lib/app.svelte.js";
+  import { app, call, nudge, openLyrics, openSong, save } from "#lib/app.svelte.js";
 </script>
 
 <div class="row">
@@ -17,6 +17,14 @@
     <button onclick={() => call("toggle_pause")}>Play / Pause</button>
     <button onclick={() => call("seek_step", { forward: true })}>+5 s</button>
     <button onclick={save}>Save LRC</button>
+  </div>
+{/if}
+
+{#if app.selected !== null}
+  <div class="row">
+    <span>Line {app.selected + 1}</span>
+    <button onclick={() => nudge(false)}>-0.1 s</button>
+    <button onclick={() => nudge(true)}>+0.1 s</button>
   </div>
 {/if}
 

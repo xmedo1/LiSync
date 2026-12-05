@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - While the song plays, the line being sung is highlighted and the list follows it, so a sync can be checked by watching.
 - The window shows when the song has ended.
 - The up and down arrows move the bold line without giving it a time, so a line in the middle can be synced again; Enter replaces its old time.
+- Click a line to select it, then move its time 0.1 s earlier or later with the buttons above the list.
 
 ### Changed
 

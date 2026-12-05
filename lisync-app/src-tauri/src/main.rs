@@ -176,6 +176,13 @@ fn move_next(forward: bool, state: State<'_, AppState>) -> LyricsView {
 }
 
 #[tauri::command]
+fn nudge(index: usize, later: bool, state: State<'_, AppState>) -> LyricsView {
+    let mut lyrics = lock(&state.lyrics);
+    lyrics.nudge(index, later);
+    lyrics_view(&lyrics)
+}
+
+#[tauri::command]
 async fn save_lrc(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
     let Some(path) = lock(&state.lrc_path).clone() else {
         return Err("open a song first".to_string());
@@ -218,6 +225,7 @@ fn main() -> ExitCode {
             save_lrc,
             unstamp,
             move_next,
+            nudge,
         ]);
 
     match builder.run(tauri::generate_context!()) {

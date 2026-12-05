@@ -16,9 +16,12 @@
       bind:this={items[index]}
       class:current={index === app.current}
       class:next={index === app.lyrics.next}
+      class:selected={index === app.selected}
     >
-      <span class="time">{line.time ?? "--:--.--"}</span>
-      {line.text}
+      <button onclick={() => (app.selected = index)}>
+        <span class="time">{line.time ?? "--:--.--"}</span>
+        {line.text}
+      </button>
     </li>
   {/each}
 </ol>
@@ -33,8 +36,19 @@
   }
 
   li {
-    padding: 0.15rem 0.5rem;
+    border: 1px solid transparent;
     border-radius: 0.25rem;
+  }
+
+  button {
+    width: 100%;
+    padding: 0.15rem 0.5rem;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
   }
 
   .time {
@@ -45,6 +59,10 @@
 
   .current {
     background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+
+  .selected {
+    border-color: var(--accent);
   }
 
   .next {
