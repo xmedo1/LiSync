@@ -161,6 +161,16 @@ fn seek_step(forward: bool, state: State<'_, AppState>) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn seek_to(seconds: f64, state: State<'_, AppState>) -> Result<(), String> {
+    let position = Duration::try_from_secs_f64(seconds).map_err(|error| error.to_string())?;
+    let audio = lock(&state.audio);
+    if let Some(player) = audio.as_ref() {
+        player.seek(position).map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn position(state: State<'_, AppState>) -> PositionView {
     let lyrics = lock(&state.lyrics);
     let audio = lock(&state.audio);
@@ -255,6 +265,7 @@ fn main() -> ExitCode {
             move_next,
             nudge,
             waveform,
+            seek_to,
         ]);
 
     match builder.run(tauri::generate_context!()) {

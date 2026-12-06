@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, waveform } from "#lib/app.svelte.js";
+  import { app, call, waveform } from "#lib/app.svelte.js";
 
   const BAR_WIDTH = 3;
   const BAR_GAP = 2;
@@ -58,6 +58,14 @@
     return getComputedStyle(element).color;
   }
 
+  function seekTo(event: PointerEvent) {
+    if (waveform.peaks.length === 0 || width === 0) {
+      return;
+    }
+    const duration = waveform.peaks.length / PEAKS_PER_SECOND;
+    call("seek_to", { seconds: (event.offsetX / width) * duration });
+  }
+
   function average(peaks: number[], start: number, end: number): number {
     const first = Math.floor(start);
     const last = Math.max(Math.floor(end), first + 1);
@@ -79,7 +87,12 @@
 
 {#if app.song}
   <div class="waveform">
-    <canvas bind:this={canvas} bind:clientWidth={width} bind:clientHeight={height}></canvas>
+    <canvas
+      bind:this={canvas}
+      bind:clientWidth={width}
+      bind:clientHeight={height}
+      onpointerdown={seekTo}
+    ></canvas>
   </div>
 {/if}
 
@@ -94,5 +107,6 @@
     height: 6rem;
     border-radius: 0.6rem;
     background: var(--background);
+    cursor: pointer;
   }
 </style>
