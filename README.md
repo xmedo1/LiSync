@@ -1,8 +1,7 @@
 # LiSync
 Desktop application for Linux and Windows (soon) that syncs song lyrics line by line and saves them as LRC files.
 
-> **Status:** early development. LiSync is a simple window that follows the system's light or dark theme.
-
+> **Status:** early development. You can already sync lyrics, see them on the song's waveform and save an LRC file. Editing the lyrics and settings come in later versions.
 
 ## What it does
 
@@ -33,18 +32,26 @@ The program is `target/release/lisync-app` in the main folder (`lisync-app.exe` 
 Open a song and its lyrics with the buttons at the top. The lyrics file is plain text with one lyric line per line; empty lines are left out.
 MP3, FLAC, OGG, WAV and M4A files can be played.
 
-The bold line is the one to sync next. While the song plays, the line being sung is highlighted and the list follows it.
+The bold line is the one to sync next. While the song plays, the line being sung is highlighted and the list follows it. The waveform at the bottom shows the song, with a numbered marker for every synced line.
 
 | Key or button | Action |
 |---|---|
-| Space or Play / Pause | play / pause; after the song ends, play it again |
-| ← / → or -5 s / +5 s | seek 5 seconds back / forward |
+| Space or the play button | play / pause; after the song ends, play it again |
+| ← / → or the round arrow buttons | seek 5 seconds back / forward |
 | Enter | give the bold line the current time and move to the next one |
 | ↑ / ↓ | move the bold line without giving it a time, to sync a line again |
 | Backspace | take back the time of the line above and rewind to 3 s before it |
 | Ctrl+S or Save LRC | save `song.lrc` next to the audio file (asks before replacing an existing one) |
 
-Click a line to select it, then use -0.1 s / +0.1 s to move its time a little.
+| Mouse | Action |
+|---|---|
+| Click or drag on the waveform | move through the song |
+| Drag a line's marker | change that line's time; it stops at the lines around it |
+| Ctrl + mouse wheel | zoom in or out around the mouse |
+| Mouse wheel | scroll the waveform |
+| Buttons in the waveform's corner | zoom out, zoom in, show the whole song |
+
+Click a line or its marker to select it, then use -0.1 s / +0.1 s to move its time a little.
 
 ## Development
 
