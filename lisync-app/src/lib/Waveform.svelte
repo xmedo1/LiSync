@@ -4,7 +4,9 @@
   const BAR_WIDTH = 3;
   const BAR_GAP = 2;
   const MAX_BAR_HEIGHT = 0.95;
-  const LOUDEST_WINDOW = 10;
+  // Must match PEAKS_PER_SECOND in lisync-core/src/waveform.rs
+  const PEAKS_PER_SECOND = 100;
+  const LOUDEST_WINDOW = PEAKS_PER_SECOND / 10;
 
   let canvas: HTMLCanvasElement | undefined = $state();
   let width = $state(0);
@@ -14,11 +16,11 @@
 
   $effect(() => {
     if (canvas) {
-      draw(canvas, waveform.peaks, width, height);
+      draw(canvas, waveform.peaks, app.seconds, width, height);
     }
   });
 
-  function draw(canvas: HTMLCanvasElement, peaks: number[], width: number, height: number) {
+  function draw(canvas: HTMLCanvasElement, peaks: number[], seconds: number, width: number, height: number) {
     const scale = window.devicePixelRatio;
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
@@ -27,16 +29,33 @@
       return;
     }
     context.scale(scale, scale);
-    context.fillStyle = getComputedStyle(canvas).getPropertyValue("--wave");
-
-    const bars = Math.floor(width / (BAR_WIDTH + BAR_GAP));
-    context.beginPath();
-    for (let bar = 0; bar < bars; bar++) {
-      const loudness = average(peaks, (bar * peaks.length) / bars, ((bar + 1) * peaks.length) / bars);
+    
+    const bars = new Path2D();
+    const count = Math.floor(width / (BAR_WIDTH + BAR_GAP));
+    for (let bar = 0; bar < count; bar++) {
+      const loudness = average(peaks, (bar * peaks.length) / count, ((bar + 1) * peaks.length) / count);
       const barHeight = Math.max(BAR_WIDTH, Math.min(1, loudness / loudest) * height * MAX_BAR_HEIGHT);
-      context.roundRect(bar * (BAR_WIDTH + BAR_GAP), (height - barHeight) / 2, BAR_WIDTH, barHeight, BAR_WIDTH / 2);
+      bars.roundRect(bar * (BAR_WIDTH + BAR_GAP), (height - barHeight) / 2, BAR_WIDTH, barHeight, BAR_WIDTH / 2);
     }
-    context.fill();
+    context.fillStyle = cssColor(canvas, "--wave");
+    context.fill(bars);
+
+    const playedX = (seconds / (peaks.length / PEAKS_PER_SECOND)) * width;
+    context.save();
+    context.beginPath();
+    context.rect(0, 0, playedX, height);
+    context.clip();
+    context.fillStyle = cssColor(canvas, "--wave-played");
+    context.fill(bars);
+    context.restore();
+
+    context.fillStyle = cssColor(canvas, "--text");
+    context.fillRect(Math.round(playedX) - 1, 0, 2, height);
+  }
+
+  function cssColor(element: HTMLElement, variable: string): string {
+    element.style.color = `var(${variable})`;
+    return getComputedStyle(element).color;
   }
 
   function average(peaks: number[], start: number, end: number): number {
