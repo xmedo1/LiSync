@@ -36,6 +36,7 @@ struct LineView {
 struct PositionView {
     time: String,
     line: Option<usize>,
+    paused: bool,
     finished: bool,
 }
 
@@ -152,6 +153,7 @@ fn position(state: State<'_, AppState>) -> PositionView {
     PositionView {
         time: format_time(time),
         line: lyrics.line_at(time),
+        paused: audio.as_ref().is_some_and(AudioPlayer::is_paused),
         finished: audio.as_ref().is_some_and(AudioPlayer::is_finished),
     }
 }
