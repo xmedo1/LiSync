@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app, call, waveform } from "#lib/app.svelte.js";
   import { Maximize2, ZoomIn, ZoomOut } from "@lucide/svelte";
+  import { untrack } from "svelte";
 
   const BAR_WIDTH = 3;
   const BAR_GAP = 2;
@@ -32,6 +33,15 @@
     void waveform.peaks;
     viewStart = 0;
     viewLength = duration;
+  });
+
+  $effect(() => {
+    const seconds = app.seconds;
+    untrack(() => {
+      if (seconds < viewStart || seconds > viewStart + viewLength) {
+        setView(seconds, viewLength);
+      }
+    });
   });
 
   $effect(() => {
