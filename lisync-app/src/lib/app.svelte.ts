@@ -18,6 +18,12 @@ export const app = $state({
   error: "",
 });
 
+class Waveform {
+  peaks = $state.raw<number[]>([]);
+}
+
+export const waveform = new Waveform();
+
 export async function call<T>(command: string, args?: Record<string, unknown>): Promise<T | undefined> {
   try {
     app.error = "";
@@ -33,6 +39,15 @@ export async function openSong() {
     app.song = song.name;
     app.length = song.length;
     app.saved = "";
+    loadWaveform(song.name);
+  }
+}
+
+async function loadWaveform(song: string) {
+  waveform.peaks = [];
+  const peaks = await call<number[]>("waveform");
+  if (peaks && app.song === song) {
+    waveform.peaks = peaks;
   }
 }
 

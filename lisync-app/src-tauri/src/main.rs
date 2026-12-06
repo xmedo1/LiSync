@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use lisync_core::audio::AudioPlayer;
 use lisync_core::lyrics::{Lyrics, format_time};
+use lisync_core::waveform::load_peaks;
 use serde::Serialize;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
@@ -83,6 +84,19 @@ fn pick_file(
         }
         None => Ok(None),
     }
+}
+
+#[tauri::command]
+async fn waveform(state: State<'_, AppState>) -> Result<Vec<f32>, String> {
+    let path = match lock(&state.audio).as_ref() {
+        Some(player) => player.path().to_path_buf(),
+        None => return Ok(Vec::new()),
+    };
+    // Decoding a whole song takes a moment, so it runs on its own thread and the window keeps working
+    let peaks = tauri::async_runtime::spawn_blocking(move || load_peaks(&path))
+        .await
+        .map_err(|error| error.to_string())?;
+    peaks.map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -238,6 +252,7 @@ fn main() -> ExitCode {
             unstamp,
             move_next,
             nudge,
+            waveform,
         ]);
 
     match builder.run(tauri::generate_context!()) {

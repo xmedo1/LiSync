@@ -30,6 +30,10 @@ impl AudioPlayer {
         })
     }
 
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
     pub fn play(&self) {
         self.player.play();
     }
