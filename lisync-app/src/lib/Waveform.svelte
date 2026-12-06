@@ -1,5 +1,6 @@
 <script lang="ts">
   import { app, call, waveform } from "#lib/app.svelte.js";
+  import { Maximize2, ZoomIn, ZoomOut } from "@lucide/svelte";
 
   const BAR_WIDTH = 3;
   const BAR_GAP = 2;
@@ -10,6 +11,11 @@
   const RULER_HEIGHT = 16;
   const TICK_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120];
   const MIN_TICK_GAP = 70;
+  // The most we zoom in: one peak takes this many pixels
+  const MAX_PIXELS_PER_PEAK = 4;
+  const BUTTON_ZOOM = 2;
+  // One notch of a mouse wheel (deltaY = 100) zooms about 1.2 times
+  const WHEEL_ZOOM_SPEED = 0.002;
 
   let canvas: HTMLCanvasElement | undefined = $state();
   let width = $state(0);
@@ -20,10 +26,12 @@
 
   const duration = $derived(waveform.peaks.length / PEAKS_PER_SECOND);
   const loudest = $derived(loudestWindow(waveform.peaks));
+  const minViewLength = $derived(Math.min(duration, width / (MAX_PIXELS_PER_PEAK * PEAKS_PER_SECOND)));
 
   $effect(() => {
     void waveform.peaks;
-    setView(0, duration);
+    viewStart = 0;
+    viewLength = duration;
   });
 
   $effect(() => {
@@ -45,9 +53,32 @@
   }
 
   function setView(start: number, length: number) {
-    const visible = clamp(length, 0, duration);
+    const visible = clamp(length, minViewLength, duration);
     viewLength = visible;
     viewStart = clamp(start, 0, duration - visible);
+  }
+
+  function zoomAround(time: number, factor: number) {
+    const fraction = (time - viewStart) / viewLength;
+    const length = viewLength * factor;
+    setView(time - fraction * length, length);
+  }
+
+  function zoomButton(factor: number) {
+    zoomAround(viewStart + viewLength / 2, factor);
+  }
+
+  function onWheel(event: WheelEvent) {
+    if (duration === 0 || width === 0) {
+      return;
+    }
+    event.preventDefault();
+    if (event.ctrlKey) {
+      zoomAround(xToTime(event.offsetX), Math.exp(event.deltaY * WHEEL_ZOOM_SPEED));
+    } else {
+      const pixels = event.deltaX + event.deltaY;
+      setView(viewStart + (pixels / width) * viewLength, viewLength);
+    }
   }
 
   function draw(canvas: HTMLCanvasElement) {
@@ -165,13 +196,62 @@
       bind:clientWidth={width}
       bind:clientHeight={height}
       onpointerdown={seekTo}
+      onwheel={onWheel}
     ></canvas>
+    <div class="zoom">
+      <button
+        onclick={() => zoomButton(BUTTON_ZOOM)}
+        disabled={viewLength >= duration}
+        aria-label="Zoom out"
+        title="Zoom out (Ctrl + wheel)"
+      >
+        <ZoomOut />
+      </button>
+      <button
+        onclick={() => zoomButton(1 / BUTTON_ZOOM)}
+        disabled={viewLength <= minViewLength}
+        aria-label="Zoom in"
+        title="Zoom in (Ctrl + wheel)"
+      >
+        <ZoomIn />
+      </button>
+      <button
+        onclick={() => setView(0, duration)}
+        disabled={viewLength >= duration}
+        aria-label="Show the whole song"
+        title="Show the whole song"
+      >
+        <Maximize2 />
+      </button>
+    </div>
   </div>
 {/if}
 
 <style>
   .waveform {
+    position: relative;
     padding: 0.75rem 1rem 0;
+  }
+
+  .zoom {
+    position: absolute;
+    top: 1.1rem;
+    right: 1.35rem;
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .zoom button {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+  }
+
+  .zoom :global(svg) {
+    width: 1rem;
+    height: 1rem;
   }
 
   canvas {
