@@ -3,6 +3,7 @@
   import TopBar from "#lib/TopBar.svelte";
   import LyricsList from "#lib/LyricsList.svelte";
   import PlayerBar from "#lib/PlayerBar.svelte";
+  import SyncProgress from "#lib/SyncProgress.svelte";
   import { call, moveNext, save, sync, updatePosition } from "#lib/app.svelte.js";
 
   $effect(() => {
@@ -46,6 +47,7 @@
   <TopBar />
   <div class="tools">
     <Controls />
+    <SyncProgress />
     <div class="hint">
       <span><kbd>Space</kbd> play / pause</span>
       <span><kbd>←</kbd> <kbd>→</kbd> seek 5 s</span>

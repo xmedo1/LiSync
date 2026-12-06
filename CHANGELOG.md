@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A player bar at the bottom of the window with a round play button, seek buttons and the time out of the song's length.
+- A progress bar above the list shows how many lines are synced.
 
 ### Changed
 
