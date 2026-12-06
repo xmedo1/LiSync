@@ -31,6 +31,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 struct LineView {
     text: String,
     time: Option<String>,
+    seconds: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -60,6 +61,7 @@ fn lyrics_view(lyrics: &Lyrics) -> LyricsView {
         lines.push(LineView {
             text: line.text.clone(),
             time: line.time.map(format_time),
+            seconds: line.time.map(|time| time.as_secs_f64()),
         });
     }
     LyricsView {
