@@ -1,15 +1,6 @@
 <script lang="ts">
-  import { app, call, nudge } from "#lib/app.svelte.js";
+  import { app, nudge } from "#lib/app.svelte.js";
 </script>
-
-{#if app.song}
-  <div class="row">
-    <span class="position">{app.finished ? "Finished" : app.position}</span>
-    <button onclick={() => call("seek_step", { forward: false })}>-5 s</button>
-    <button onclick={() => call("toggle_pause")}>Play / Pause</button>
-    <button onclick={() => call("seek_step", { forward: true })}>+5 s</button>
-  </div>
-{/if}
 
 {#if app.selected !== null}
   <div class="row">
@@ -33,15 +24,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
-  }
-
-  .row + .row {
-    margin-top: 0.5rem;
-  }
-
-  .position {
-    min-width: 5.5rem;
-    font-variant-numeric: tabular-nums;
   }
 
   p {

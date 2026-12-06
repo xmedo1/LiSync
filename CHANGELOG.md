@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A player bar at the bottom of the window with a round play button, seek buttons and the time out of the song's length.
+
+### Changed
+
+- The song name and the Open and Save LRC buttons sit in a bar at the top of the window, and the keyboard hints are shown as keys.
+- The window has its own colors and buttons in both themes, with a green accent.
+
 ## [0.3.0] - 2026-12-05
 
 ### Added
