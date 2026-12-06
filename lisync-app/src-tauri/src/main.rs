@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use lisync_core::audio::AudioPlayer;
 use lisync_core::lyrics::{Lyrics, format_time};
+use lisync_core::waveform::load_peaks;
 use serde::Serialize;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
@@ -35,6 +36,7 @@ struct LineView {
 #[derive(Serialize)]
 struct PositionView {
     time: String,
+    seconds: f64,
     line: Option<usize>,
     paused: bool,
     finished: bool,
@@ -83,6 +85,19 @@ fn pick_file(
         }
         None => Ok(None),
     }
+}
+
+#[tauri::command]
+async fn waveform(state: State<'_, AppState>) -> Result<Vec<f32>, String> {
+    let path = match lock(&state.audio).as_ref() {
+        Some(player) => player.path().to_path_buf(),
+        None => return Ok(Vec::new()),
+    };
+    // Decoding a whole song takes a moment, so it runs on its own thread and the window keeps working
+    let peaks = tauri::async_runtime::spawn_blocking(move || load_peaks(&path))
+        .await
+        .map_err(|error| error.to_string())?;
+    peaks.map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -146,6 +161,16 @@ fn seek_step(forward: bool, state: State<'_, AppState>) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn seek_to(seconds: f64, state: State<'_, AppState>) -> Result<(), String> {
+    let position = Duration::try_from_secs_f64(seconds).map_err(|error| error.to_string())?;
+    let audio = lock(&state.audio);
+    if let Some(player) = audio.as_ref() {
+        player.seek(position).map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn position(state: State<'_, AppState>) -> PositionView {
     let lyrics = lock(&state.lyrics);
     let audio = lock(&state.audio);
@@ -153,6 +178,7 @@ fn position(state: State<'_, AppState>) -> PositionView {
     PositionView {
         time: format_time(time),
         line: lyrics.line_at(time),
+        seconds: time.as_secs_f64(),
         paused: audio.as_ref().is_some_and(AudioPlayer::is_paused),
         finished: audio.as_ref().is_some_and(AudioPlayer::is_finished),
     }
@@ -238,6 +264,8 @@ fn main() -> ExitCode {
             unstamp,
             move_next,
             nudge,
+            waveform,
+            seek_to,
         ]);
 
     match builder.run(tauri::generate_context!()) {

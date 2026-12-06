@@ -1,4 +1,5 @@
 use std::fs::File;
+use std::io::BufReader;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -27,6 +28,10 @@ impl AudioPlayer {
             duration,
             _sink: sink,
         })
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
     }
 
     pub fn play(&self) {
@@ -79,13 +84,17 @@ impl AudioPlayer {
     }
 }
 
-// The player forgets a song once it ends, so it is decoded again from the file to play it once more
-fn append_song(player: &Player, path: &Path) -> Result<Duration> {
+pub(crate) fn decode(path: &Path) -> Result<Decoder<BufReader<File>>> {
     let file = File::open(path).map_err(|source| Error::Read {
         path: path.to_path_buf(),
         source,
     })?;
-    let source = Decoder::try_from(file)?;
+    Ok(Decoder::try_from(file)?)
+}
+
+// The player forgets a song once it ends, so it is decoded again from the file to play it once more
+fn append_song(player: &Player, path: &Path) -> Result<Duration> {
+    let source = decode(path)?;
     let duration = source.total_duration().unwrap_or(Duration::MAX);
     player.append(source);
     Ok(duration)

@@ -9,3 +9,6 @@ license = "GPL-3.0-or-later"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+[profile.dev.package."*"]
+opt-level = 3

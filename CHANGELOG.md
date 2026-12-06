@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A player bar at the bottom of the window with a round play button, seek buttons and the time out of the song's length.
 - A progress bar above the list shows how many lines are synced.
+- The song is shown as a waveform above the player bar, with the played part in green and a line at the position; click the waveform to jump there.
 
 ### Changed
 
