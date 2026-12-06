@@ -53,8 +53,6 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.6rem 1rem;
-    border-top: 1px solid var(--border);
-    background: var(--surface);
   }
 
   button {

@@ -4,6 +4,7 @@
   import LyricsList from "#lib/LyricsList.svelte";
   import PlayerBar from "#lib/PlayerBar.svelte";
   import SyncProgress from "#lib/SyncProgress.svelte";
+  import Waveform from "#lib/Waveform.svelte";
   import { call, moveNext, save, sync, updatePosition } from "#lib/app.svelte.js";
 
   $effect(() => {
@@ -58,7 +59,10 @@
     </div>
   </div>
   <LyricsList />
-  <PlayerBar />
+  <div class="bottom">
+    <Waveform />
+    <PlayerBar />
+  </div>
 </main>
 
 <style>
@@ -69,6 +73,7 @@
     --border: light-dark(#e1e4ea, #2a2f3a);
     --text: light-dark(#14171c, #e8eaf0);
     --muted: light-dark(#5f6672, #9aa3b2);
+    --wave: light-dark(#c3c8d1, #3a4150);
     --accent: light-dark(#047857, #34d399);
     --on-accent: light-dark(#ffffff, #06140e);
     --error: light-dark(#c5221f, #f28b82);
@@ -137,5 +142,10 @@
     color: var(--text);
     font-family: ui-monospace, monospace;
     font-size: 0.8rem;
+  }
+  
+  .bottom {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
   }
 </style>
