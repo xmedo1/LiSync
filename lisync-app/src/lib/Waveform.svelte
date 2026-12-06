@@ -17,6 +17,7 @@
   const BUTTON_ZOOM = 2;
   // One notch of a mouse wheel (deltaY = 100) zooms about 1.2 times
   const WHEEL_ZOOM_SPEED = 0.002;
+  const SEEK_INTERVAL = 50;
 
   let canvas: HTMLCanvasElement | undefined = $state();
   let width = $state(0);
@@ -24,6 +25,8 @@
 
   let viewStart = $state(0);
   let viewLength = $state(0);
+  let dragging = false;
+  let lastSeek = 0;
 
   const duration = $derived(waveform.peaks.length / PEAKS_PER_SECOND);
   const loudest = $derived(loudestWindow(waveform.peaks));
@@ -173,11 +176,33 @@
     return getComputedStyle(element).color;
   }
 
-  function seekTo(event: PointerEvent) {
-    if (duration === 0 || width === 0) {
+  function startDrag(event: PointerEvent) {
+    if (!canvas || duration === 0 || width === 0) {
       return;
     }
-    call("seek_to", { seconds: clamp(xToTime(event.offsetX), 0, duration) });
+    canvas.setPointerCapture(event.pointerId);
+    dragging = true;
+    seekTo(event);
+  }
+
+  function drag(event: PointerEvent) {
+    if (dragging && performance.now() - lastSeek >= SEEK_INTERVAL) {
+      seekTo(event);
+    }
+  }
+
+  function endDrag(event: PointerEvent) {
+    if (dragging) {
+      dragging = false;
+      seekTo(event);
+    }
+  }
+
+  function seekTo(event: PointerEvent) {
+    const seconds = xToTime(clamp(event.offsetX, 0, width));
+    app.seconds = seconds;
+    lastSeek = performance.now();
+    call("seek_to", { seconds });
   }
 
   function average(peaks: number[], start: number, end: number): number {
@@ -205,7 +230,10 @@
       bind:this={canvas}
       bind:clientWidth={width}
       bind:clientHeight={height}
-      onpointerdown={seekTo}
+      onpointerdown={startDrag}
+      onpointermove={drag}
+      onpointerup={endDrag}
+      onpointercancel={endDrag}
       onwheel={onWheel}
     ></canvas>
     <div class="zoom">
