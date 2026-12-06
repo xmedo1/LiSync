@@ -84,6 +84,13 @@ export async function nudge(later: boolean) {
   }
 }
 
+export async function setTime(index: number, seconds: number) {
+  const updated = await call<Lyrics>("set_time", { index, seconds });
+  if (updated) {
+    app.lyrics = updated;
+  }
+}
+
 export async function save() {
   const path = await call<string | null>("save_lrc");
   if (path) {

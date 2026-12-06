@@ -84,6 +84,30 @@ impl Lyrics {
         }
     }
 
+    pub fn set_time(&mut self, index: usize, time: Duration) {
+        if self.lines.get(index).and_then(|line| line.time).is_none() {
+            return;
+        }
+
+        let mut earliest = Duration::ZERO;
+        for line in self.lines[..index].iter().rev() {
+            if let Some(line_time) = line.time {
+                earliest = line_time;
+                break;
+            }
+        }
+
+        let mut latest = Duration::MAX;
+        for line in &self.lines[index + 1..] {
+            if let Some(line_time) = line.time {
+                latest = line_time;
+                break;
+            }
+        }
+
+        self.lines[index].time = Some(time.max(earliest).min(latest));
+    }
+
     pub fn line_at(&self, time: Duration) -> Option<usize> {
         let mut current = None;
         for (index, line) in self.lines.iter().enumerate() {
@@ -256,6 +280,49 @@ mod tests {
         lyrics.nudge(0, true);
         lyrics.nudge(5, true);
         assert_eq!(lyrics.lines[0].time, None);
+    }
+
+    #[test]
+    fn setting_a_time_moves_the_line() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp_next(secs(5));
+        lyrics.stamp_next(secs(10));
+        lyrics.stamp_next(secs(15));
+        lyrics.set_time(1, secs(12));
+        assert_eq!(lyrics.lines[1].time, Some(secs(12)));
+    }
+
+    #[test]
+    fn setting_a_time_stops_at_the_synced_lines_around() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree\nFour");
+        lyrics.stamp_next(secs(5));
+        lyrics.stamp_next(secs(10));
+        lyrics.move_next(true);
+        lyrics.stamp_next(secs(15));
+        lyrics.set_time(1, secs(2));
+        assert_eq!(lyrics.lines[1].time, Some(secs(5)));
+        lyrics.set_time(1, secs(20));
+        assert_eq!(lyrics.lines[1].time, Some(secs(15)));
+        lyrics.set_time(0, Duration::ZERO);
+        assert_eq!(lyrics.lines[0].time, Some(Duration::ZERO));
+    }
+
+    #[test]
+    fn setting_a_time_of_a_line_without_one_changes_nothing() {
+        let mut lyrics = Lyrics::from_text("One");
+        lyrics.set_time(0, secs(5));
+        lyrics.set_time(5, secs(5));
+        assert_eq!(lyrics.lines[0].time, None);
+    }
+
+    #[test]
+    fn setting_a_time_between_lines_out_of_order_does_not_panic() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp_next(secs(20));
+        lyrics.stamp_next(secs(10));
+        lyrics.stamp_next(secs(15));
+        lyrics.set_time(1, secs(12));
+        assert_eq!(lyrics.lines[1].time, Some(secs(15)));
     }
 
     #[test]
