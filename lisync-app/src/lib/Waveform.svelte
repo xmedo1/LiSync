@@ -1,15 +1,16 @@
 <script lang="ts">
   import { app, waveform } from "#lib/app.svelte.js";
 
-  const BAR_WIDTH = 4;
-  const BAR_GAP = 3;
-  const MAX_BAR_HEIGHT = 0.8;
+  const BAR_WIDTH = 3;
+  const BAR_GAP = 2;
+  const MAX_BAR_HEIGHT = 0.95;
+  const LOUDEST_WINDOW = 10;
 
   let canvas: HTMLCanvasElement | undefined = $state();
   let width = $state(0);
   let height = $state(0);
 
-  const loudest = $derived(waveform.peaks.reduce((a, b) => Math.max(a, b), 0.01));
+  const loudest = $derived(loudestWindow(waveform.peaks));
 
   $effect(() => {
     if (canvas) {
@@ -29,21 +30,31 @@
     context.fillStyle = getComputedStyle(canvas).getPropertyValue("--wave");
 
     const bars = Math.floor(width / (BAR_WIDTH + BAR_GAP));
+    context.beginPath();
     for (let bar = 0; bar < bars; bar++) {
-      const peak = loudestBetween(peaks, (bar * peaks.length) / bars, ((bar + 1) * peaks.length) / bars);
-      const barHeight = Math.max(BAR_WIDTH, (peak / loudest) * height * MAX_BAR_HEIGHT);
-      context.beginPath();
+      const loudness = average(peaks, (bar * peaks.length) / bars, ((bar + 1) * peaks.length) / bars);
+      const barHeight = Math.max(BAR_WIDTH, Math.min(1, loudness / loudest) * height * MAX_BAR_HEIGHT);
       context.roundRect(bar * (BAR_WIDTH + BAR_GAP), (height - barHeight) / 2, BAR_WIDTH, barHeight, BAR_WIDTH / 2);
-      context.fill();
     }
+    context.fill();
   }
 
-  function loudestBetween(peaks: number[], start: number, end: number): number {
-    let loudest = 0;
-    for (let index = Math.floor(start); index < Math.max(end, start + 1); index++) {
-      loudest = Math.max(loudest, peaks[index] ?? 0);
+  function average(peaks: number[], start: number, end: number): number {
+    const first = Math.floor(start);
+    const last = Math.max(Math.floor(end), first + 1);
+    let sum = 0;
+    for (let index = first; index < last; index++) {
+      sum += peaks[index] ?? 0;
     }
-    return loudest;
+    return sum / (last - first);
+  }
+
+  function loudestWindow(peaks: number[]): number {
+    let loudest = 0;
+    for (let start = 0; start < peaks.length; start += LOUDEST_WINDOW) {
+      loudest = Math.max(loudest, average(peaks, start, Math.min(start + LOUDEST_WINDOW, peaks.length)));
+    }
+    return loudest > 0 ? loudest : 1;
   }
 </script>
 
