@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A progress bar above the list shows how many lines are synced.
 - The song is shown as a waveform above the player bar, with the played part in green and a line at the position; click the waveform to jump there.
 - The waveform shows a numbered marker at each synced line's time, with the line to sync next in another color, and a time scale underneath.
+- Zoom and scroll the waveform with the buttons, Ctrl + mouse wheel and the mouse wheel; while playing, it turns the page to follow the position.
 
 ### Changed
 
