@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, call, waveform, type Lyrics } from "#lib/app.svelte.js";
+  import { app, call, waveform } from "#lib/app.svelte.js";
 
   const BAR_WIDTH = 3;
   const BAR_GAP = 2;
@@ -15,47 +15,67 @@
   let width = $state(0);
   let height = $state(0);
 
+  let viewStart = $state(0);
+  let viewLength = $state(0);
+
+  const duration = $derived(waveform.peaks.length / PEAKS_PER_SECOND);
   const loudest = $derived(loudestWindow(waveform.peaks));
 
   $effect(() => {
+    void waveform.peaks;
+    setView(0, duration);
+  });
+
+  $effect(() => {
     if (canvas) {
-      draw(canvas, waveform.peaks, app.seconds, app.lyrics, width, height);
+      draw(canvas);
     }
   });
 
-  function draw(
-    canvas: HTMLCanvasElement,
-    peaks: number[],
-    seconds: number,
-    lyrics: Lyrics,
-    width: number,
-    height: number,
-  ) {
+  function clamp(value: number, min: number, max: number): number {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function timeToX(seconds: number): number {
+    return viewLength === 0 ? 0 : ((seconds - viewStart) / viewLength) * width;
+  }
+
+  function xToTime(x: number): number {
+    return viewStart + (x / width) * viewLength;
+  }
+
+  function setView(start: number, length: number) {
+    const visible = clamp(length, 0, duration);
+    viewLength = visible;
+    viewStart = clamp(start, 0, duration - visible);
+  }
+
+  function draw(canvas: HTMLCanvasElement) {
     const scale = window.devicePixelRatio;
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
     const context = canvas.getContext("2d");
-    if (!context || peaks.length === 0) {
+    if (!context || waveform.peaks.length === 0) {
       return;
     }
     context.scale(scale, scale);
-    const duration = peaks.length / PEAKS_PER_SECOND;
     const waveHeight = height - RULER_HEIGHT;
-    
+
     const bars = new Path2D();
-    const count = Math.floor(width / (BAR_WIDTH + BAR_GAP));
-    for (let bar = 0; bar < count; bar++) {
-      const loudness = average(peaks, (bar * peaks.length) / count, ((bar + 1) * peaks.length) / count);
+    for (let x = 0; x < width; x += BAR_WIDTH + BAR_GAP) {
+      const from = xToTime(x) * PEAKS_PER_SECOND;
+      const to = xToTime(x + BAR_WIDTH + BAR_GAP) * PEAKS_PER_SECOND;
+      const loudness = average(waveform.peaks, from, to);
       const barHeight = Math.max(BAR_WIDTH, Math.min(1, loudness / loudest) * waveHeight * MAX_BAR_HEIGHT);
-      bars.roundRect(bar * (BAR_WIDTH + BAR_GAP), (waveHeight - barHeight) / 2, BAR_WIDTH, barHeight, BAR_WIDTH / 2);
+      bars.roundRect(x, (waveHeight - barHeight) / 2, BAR_WIDTH, barHeight, BAR_WIDTH / 2);
     }
     context.fillStyle = cssColor(canvas, "--wave");
     context.fill(bars);
 
-    const playedX = (seconds / duration) * width;
+    const playedX = timeToX(app.seconds);
     context.save();
     context.beginPath();
-    context.rect(0, 0, playedX, waveHeight);
+    context.rect(0, 0, Math.max(0, playedX), waveHeight);
     context.clip();
     context.fillStyle = cssColor(canvas, "--wave-played");
     context.fill(bars);
@@ -64,34 +84,37 @@
     const accent = cssColor(canvas, "--accent");
     const text = cssColor(canvas, "--text");
     context.font = "10px sans-serif";
-    lyrics.lines.forEach((line, index) => {
+    app.lyrics.lines.forEach((line, index) => {
       if (line.seconds === null) {
         return;
       }
-      const x = Math.round((line.seconds / duration) * width);
-      context.fillStyle = index === lyrics.next ? text : accent;
+      const x = Math.round(timeToX(line.seconds));
+      if (x < 0 || x > width) {
+        return;
+      }
+      context.fillStyle = index === app.lyrics.next ? text : accent;
       context.fillRect(x, 0, 1, waveHeight);
       context.fillText(String(index + 1), x + 3, 10);
     });
 
     context.fillStyle = cssColor(canvas, "--muted");
-    drawRuler(context, duration, width, height);
+    drawRuler(context);
 
     context.fillStyle = text;
     context.fillRect(Math.round(playedX) - 1, 0, 2, waveHeight);
   }
 
-  function drawRuler(context: CanvasRenderingContext2D, duration: number, width: number, height: number) {
+  function drawRuler(context: CanvasRenderingContext2D) {
     let step = TICK_STEPS[TICK_STEPS.length - 1];
     for (const candidate of TICK_STEPS) {
-      if ((candidate / duration) * width >= MIN_TICK_GAP) {
+      if ((candidate / viewLength) * width >= MIN_TICK_GAP) {
         step = candidate;
         break;
       }
     }
-    for (let index = 0; index * step <= duration; index++) {
+    for (let index = Math.ceil(viewStart / step); index * step <= viewStart + viewLength; index++) {
       const tick = index * step;
-      const x = Math.round((tick / duration) * width);
+      const x = Math.round(timeToX(tick));
       context.fillRect(x, height - RULER_HEIGHT, 1, 4);
       context.fillText(tickLabel(tick, step), x + 3, height - 3);
     }
@@ -110,11 +133,10 @@
   }
 
   function seekTo(event: PointerEvent) {
-    if (waveform.peaks.length === 0 || width === 0) {
+    if (duration === 0 || width === 0) {
       return;
     }
-    const duration = waveform.peaks.length / PEAKS_PER_SECOND;
-    call("seek_to", { seconds: (event.offsetX / width) * duration });
+    call("seek_to", { seconds: clamp(xToTime(event.offsetX), 0, duration) });
   }
 
   function average(peaks: number[], start: number, end: number): number {
