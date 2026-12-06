@@ -51,14 +51,42 @@
 <style>
   :global(:root) {
     color-scheme: light dark;
-    --accent: light-dark(#1a73e8, #8ab4f8);
+    --background: light-dark(#f6f7f9, #0f1115);
+    --surface: light-dark(#ffffff, #171a21);
+    --border: light-dark(#e1e4ea, #2a2f3a);
+    --text: light-dark(#14171c, #e8eaf0);
+    --muted: light-dark(#5f6672, #9aa3b2);
+    --accent: light-dark(#047857, #34d399);
+    --on-accent: light-dark(#ffffff, #06140e);
     --error: light-dark(#c5221f, #f28b82);
-    --border: rgb(128 128 128 / 0.4);
   }
 
   :global(body) {
     margin: 0;
+    background: var(--background);
+    color: var(--text);
     font-family: system-ui, sans-serif;
+  }
+
+  :global(button) {
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  :global(button:hover) {
+    border-color: var(--accent);
+  }
+
+  :global(button.primary) {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
   }
 
   main {
@@ -70,11 +98,12 @@
   header {
     padding: 0.75rem 1rem;
     border-bottom: 1px solid var(--border);
+    background: var(--surface);
   }
 
   .hint {
     margin: 0.5rem 0 0;
+    color: var(--muted);
     font-size: 0.85rem;
-    opacity: 0.7;
   }
 </style>
