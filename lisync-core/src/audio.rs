@@ -45,6 +45,10 @@ impl AudioPlayer {
         Ok(())
     }
 
+    pub fn is_paused(&self) -> bool {
+        self.player.is_paused()
+    }
+
     pub fn position(&self) -> Duration {
         self.player.get_pos()
     }
@@ -60,6 +64,14 @@ impl AudioPlayer {
         }
         self.player.try_seek(position)?;
         Ok(())
+    }
+
+    pub fn duration(&self) -> Option<Duration> {
+        if self.duration == Duration::MAX {
+            None
+        } else {
+            Some(self.duration)
+        }
     }
 
     pub fn is_finished(&self) -> bool {
