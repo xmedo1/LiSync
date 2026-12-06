@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, call, waveform } from "#lib/app.svelte.js";
+  import { app, call, waveform, type Lyrics } from "#lib/app.svelte.js";
 
   const BAR_WIDTH = 3;
   const BAR_GAP = 2;
@@ -16,11 +16,18 @@
 
   $effect(() => {
     if (canvas) {
-      draw(canvas, waveform.peaks, app.seconds, width, height);
+      draw(canvas, waveform.peaks, app.seconds, app.lyrics, width, height);
     }
   });
 
-  function draw(canvas: HTMLCanvasElement, peaks: number[], seconds: number, width: number, height: number) {
+  function draw(
+    canvas: HTMLCanvasElement,
+    peaks: number[],
+    seconds: number,
+    lyrics: Lyrics,
+    width: number,
+    height: number,
+  ) {
     const scale = window.devicePixelRatio;
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
@@ -29,6 +36,7 @@
       return;
     }
     context.scale(scale, scale);
+    const duration = peaks.length / PEAKS_PER_SECOND;
     
     const bars = new Path2D();
     const count = Math.floor(width / (BAR_WIDTH + BAR_GAP));
@@ -40,7 +48,7 @@
     context.fillStyle = cssColor(canvas, "--wave");
     context.fill(bars);
 
-    const playedX = (seconds / (peaks.length / PEAKS_PER_SECOND)) * width;
+    const playedX = (seconds / duration) * width;
     context.save();
     context.beginPath();
     context.rect(0, 0, playedX, height);
@@ -49,7 +57,20 @@
     context.fill(bars);
     context.restore();
 
-    context.fillStyle = cssColor(canvas, "--text");
+    const accent = cssColor(canvas, "--accent");
+    const text = cssColor(canvas, "--text");
+    context.font = "10px sans-serif";
+    lyrics.lines.forEach((line, index) => {
+      if (line.seconds === null) {
+        return;
+      }
+      const x = Math.round((line.seconds / duration) * width);
+      context.fillStyle = index === lyrics.next ? text : accent;
+      context.fillRect(x, 0, 1, height);
+      context.fillText(String(index + 1), x + 3, 10);
+    });
+
+    context.fillStyle = text;
     context.fillRect(Math.round(playedX) - 1, 0, 2, height);
   }
 
