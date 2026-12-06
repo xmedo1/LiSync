@@ -1,5 +1,6 @@
 <script lang="ts">
   import Controls from "#lib/Controls.svelte";
+  import TopBar from "#lib/TopBar.svelte";
   import LyricsList from "#lib/LyricsList.svelte";
   import { call, moveNext, save, sync, updatePosition } from "#lib/app.svelte.js";
 
@@ -41,10 +42,11 @@
 <svelte:window onkeydown={onKeyDown} />
 
 <main>
-  <header>
+  <TopBar />
+  <div class="tools">
     <Controls />
-            <p class="hint">Space: play/pause | ←/→: seek 5 s | Enter: set the time of the bold line | ↑/↓: skip | Backspace: take the last time back | Ctrl+S: save</p>
-  </header>
+    <p class="hint">Space: play/pause | ←/→: seek 5 s | Enter: set the time of the bold line | ↑/↓: skip | Backspace: take the last time back | Ctrl+S: save</p>
+  </div>
   <LyricsList />
 </main>
 
@@ -82,6 +84,12 @@
     border-color: var(--accent);
   }
 
+  :global(button:disabled) {
+    border-color: var(--border);
+    opacity: 0.5;
+    cursor: default;
+  }
+
   :global(button.primary) {
     border-color: var(--accent);
     background: var(--accent);
@@ -95,10 +103,9 @@
     height: 100vh;
   }
 
-  header {
+  .tools {
     padding: 0.75rem 1rem;
     border-bottom: 1px solid var(--border);
-    background: var(--surface);
   }
 
   .hint {
