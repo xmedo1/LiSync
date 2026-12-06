@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, call, waveform } from "#lib/app.svelte.js";
+  import { app, call, setTime, waveform } from "#lib/app.svelte.js";
   import { Maximize2, ZoomIn, ZoomOut } from "@lucide/svelte";
   import { untrack } from "svelte";
 
@@ -17,7 +17,8 @@
   const BUTTON_ZOOM = 2;
   // One notch of a mouse wheel (deltaY = 100) zooms about 1.2 times
   const WHEEL_ZOOM_SPEED = 0.002;
-  const SEEK_INTERVAL = 50;
+  const DRAG_INTERVAL = 50;
+  const MARKER_GRAB = 4;
 
   let canvas: HTMLCanvasElement | undefined = $state();
   let width = $state(0);
@@ -26,7 +27,11 @@
   let viewStart = $state(0);
   let viewLength = $state(0);
   let dragging = false;
-  let lastSeek = 0;
+  let lastDrag = 0;
+  let grabOffset = 0;
+  let overMarker = $state(false);
+
+  let marker: number | null = null;
 
   const duration = $derived(waveform.peaks.length / PEAKS_PER_SECOND);
   const loudest = $derived(loudestWindow(waveform.peaks));
@@ -182,27 +187,57 @@
     }
     canvas.setPointerCapture(event.pointerId);
     dragging = true;
-    seekTo(event);
+    marker = markerAt(event.offsetX);
+    if (marker === null) {
+      grabOffset = 0;
+      dragTo(event);
+    } else {
+      grabOffset = event.offsetX - timeToX(app.lyrics.lines[marker].seconds ?? 0);
+      app.selected = marker;
+    }
   }
 
   function drag(event: PointerEvent) {
-    if (dragging && performance.now() - lastSeek >= SEEK_INTERVAL) {
-      seekTo(event);
+    if (!dragging) {
+      overMarker = markerAt(event.offsetX) !== null;
+    } else if (performance.now() - lastDrag >= DRAG_INTERVAL) {
+      dragTo(event);
     }
   }
 
   function endDrag(event: PointerEvent) {
     if (dragging) {
       dragging = false;
-      seekTo(event);
+      dragTo(event);
+      marker = null;
     }
   }
 
-  function seekTo(event: PointerEvent) {
-    const seconds = xToTime(clamp(event.offsetX, 0, width));
-    app.seconds = seconds;
-    lastSeek = performance.now();
-    call("seek_to", { seconds });
+  function dragTo(event: PointerEvent) {
+    const seconds = xToTime(clamp(event.offsetX - grabOffset, 0, width));
+    lastDrag = performance.now();
+    if (marker === null) {
+      app.seconds = seconds;
+      call("seek_to", { seconds });
+    } else {
+      setTime(marker, seconds);
+    }
+  }
+
+  function markerAt(x: number): number | null {
+    let closest: number | null = null;
+    let closestDistance = MARKER_GRAB;
+    for (const [index, line] of app.lyrics.lines.entries()) {
+      if (line.seconds === null) {
+        continue;
+      }
+      const distance = Math.abs(timeToX(line.seconds) - x);
+      if (distance <= closestDistance) {
+        closest = index;
+        closestDistance = distance;
+      }
+    }
+    return closest;
   }
 
   function average(peaks: number[], start: number, end: number): number {
@@ -227,6 +262,7 @@
 {#if app.song}
   <div class="waveform">
     <canvas
+      class:marker={overMarker}
       bind:this={canvas}
       bind:clientWidth={width}
       bind:clientHeight={height}
@@ -299,5 +335,9 @@
     border-radius: 0.6rem;
     background: var(--background);
     cursor: pointer;
+  }
+
+  canvas.marker {
+    cursor: ew-resize;
   }
 </style>

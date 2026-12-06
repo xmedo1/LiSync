@@ -216,6 +216,14 @@ fn move_next(forward: bool, state: State<'_, AppState>) -> LyricsView {
 }
 
 #[tauri::command]
+fn set_time(index: usize, seconds: f64, state: State<'_, AppState>) -> Result<LyricsView, String> {
+    let time = Duration::try_from_secs_f64(seconds).map_err(|error| error.to_string())?;
+    let mut lyrics = lock(&state.lyrics);
+    lyrics.set_time(index, time);
+    Ok(lyrics_view(&lyrics))
+}
+
+#[tauri::command]
 fn nudge(index: usize, later: bool, state: State<'_, AppState>) -> LyricsView {
     let mut lyrics = lock(&state.lyrics);
     lyrics.nudge(index, later);
@@ -266,6 +274,7 @@ fn main() -> ExitCode {
             unstamp,
             move_next,
             nudge,
+            set_time,
             waveform,
             seek_to,
         ]);
