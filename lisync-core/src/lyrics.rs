@@ -73,13 +73,14 @@ impl Lyrics {
             path: path.to_path_buf(),
             source,
         })?;
+        let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
         let is_lrc = path
             .extension()
             .is_some_and(|extension| extension.eq_ignore_ascii_case("lrc"));
         if is_lrc {
-            Ok(Lyrics::from_lrc(&text))
+            Ok(Lyrics::from_lrc(text))
         } else {
-            Ok(Lyrics::from_text(&text))
+            Ok(Lyrics::from_text(text))
         }
     }
 
@@ -645,6 +646,17 @@ mod tests {
         lyrics.stamp_next(Duration::from_millis(1_230));
         lyrics.stamp_next(Duration::from_millis(61_500));
         assert!(Lyrics::from_lrc(&lyrics.to_lrc()) == lyrics);
+    }
+
+    #[test]
+    fn loads_an_lrc_file_with_a_byte_order_mark() {
+        let path = std::env::temp_dir().join("lisync-test-byte-order-mark.LRC");
+        fs::write(&path, "\u{feff}[00:01.00]One\n").unwrap();
+        let lyrics = Lyrics::load(&path);
+        fs::remove_file(&path).unwrap();
+        let lyrics = lyrics.unwrap();
+        assert_eq!(texts(&lyrics), ["One"]);
+        assert_eq!(lyrics.lines[0].time, Some(secs(1)));
     }
 
     #[test]
