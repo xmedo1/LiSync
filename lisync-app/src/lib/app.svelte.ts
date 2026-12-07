@@ -62,34 +62,60 @@ export async function openLyrics() {
   }
 }
 
-export async function sync(command: "stamp" | "unstamp") {
-  const updated = await call<Lyrics>(command);
-  if (updated) {
-    app.lyrics = updated;
+async function changeLyrics(command: string, args?: Record<string, unknown>): Promise<boolean> {
+  const updated = await call<Lyrics>(command, args);
+  if (!updated) {
+    return false;
   }
+  app.lyrics = updated;
+  return true;
+}
+
+export async function sync(command: "stamp" | "unstamp") {
+  await changeLyrics(command);
 }
 
 export async function moveNext(forward: boolean) {
-  const updated = await call<Lyrics>("move_next", { forward });
-  if (updated) {
-    app.lyrics = updated;
-  }
+  await changeLyrics("move_next", { forward });
 }
 
 export async function nudge(later: boolean) {
-  if (app.selected === null) {
-    return;
-  }
-  const updated = await call<Lyrics>("nudge", { index: app.selected, later });
-  if (updated) {
-    app.lyrics = updated;
+  if (app.selected !== null) {
+    await changeLyrics("nudge", { index: app.selected, later });
   }
 }
 
 export async function setTime(index: number, seconds: number) {
-  const updated = await call<Lyrics>("set_time", { index, seconds });
-  if (updated) {
-    app.lyrics = updated;
+  await changeLyrics("set_time", { index, seconds });
+}
+
+export async function editLine(index: number, text: string) {
+  await changeLyrics("edit_line", { index, text });
+}
+
+export async function insertLine(index: number, text: string) {
+  if (await changeLyrics("insert_line", { index, text })) {
+    app.selected = index;
+  }
+}
+
+export async function deleteLine(index: number) {
+  if (await changeLyrics("delete_line", { index })) {
+    // Select the line that took its place, or the new last one
+    const last = app.lyrics.lines.length - 1;
+    app.selected = last < 0 ? null : Math.min(index, last);
+  }
+}
+
+export async function splitLine(index: number, first: string, second: string) {
+  if (await changeLyrics("split_line", { index, first, second })) {
+    app.selected = index + 1;
+  }
+}
+
+export async function mergeLine(index: number) {
+  if (await changeLyrics("merge_line", { index })) {
+    app.selected = index;
   }
 }
 

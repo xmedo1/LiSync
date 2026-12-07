@@ -41,15 +41,4 @@
     color: var(--muted);
     font-size: 0.85rem;
   }
-
-  kbd {
-    padding: 0.05rem 0.4rem;
-    border: 1px solid var(--border);
-    border-bottom-width: 2px;
-    border-radius: 0.3rem;
-    background: var(--surface);
-    color: var(--text);
-    font-family: ui-monospace, monospace;
-    font-size: 0.8rem;
-  }
 </style>

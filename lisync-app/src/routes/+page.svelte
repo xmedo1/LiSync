@@ -14,6 +14,11 @@
 
   function onKeyDown(event: KeyboardEvent) {
     const syncing = app.tab === "sync";
+    // while typing, keys belong to the text field, only shortcuts with Ctrl still work
+    const typing = event.target instanceof HTMLInputElement;
+    if (typing && !event.ctrlKey) {
+      return;
+    }
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
       call("seek_step", { forward: event.key === "ArrowRight" });
@@ -112,6 +117,17 @@
     display: flex;
     flex-direction: column;
     height: 100vh;
+  }
+
+  :global(kbd) {
+    padding: 0.05rem 0.4rem;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 0.3rem;
+    background: var(--surface);
+    color: var(--text);
+    font-family: ui-monospace, monospace;
+    font-size: 0.8rem;
   }
   
   .bottom {

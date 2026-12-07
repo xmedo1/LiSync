@@ -224,6 +224,46 @@ fn set_time(index: usize, seconds: f64, state: State<'_, AppState>) -> Result<Ly
 }
 
 #[tauri::command]
+fn edit_line(index: usize, text: String, state: State<'_, AppState>) -> LyricsView {
+    let mut lyrics = lock(&state.lyrics);
+    lyrics.edit(index, &text);
+    lyrics_view(&lyrics)
+}
+
+#[tauri::command]
+fn insert_line(index: usize, text: String, state: State<'_, AppState>) -> LyricsView {
+    let mut lyrics = lock(&state.lyrics);
+    lyrics.insert(index, &text);
+    lyrics_view(&lyrics)
+}
+
+#[tauri::command]
+fn delete_line(index: usize, state: State<'_, AppState>) -> LyricsView {
+    let mut lyrics = lock(&state.lyrics);
+    lyrics.delete(index);
+    lyrics_view(&lyrics)
+}
+
+#[tauri::command]
+fn split_line(
+    index: usize,
+    first: String,
+    second: String,
+    state: State<'_, AppState>,
+) -> LyricsView {
+    let mut lyrics = lock(&state.lyrics);
+    lyrics.split(index, &first, &second);
+    lyrics_view(&lyrics)
+}
+
+#[tauri::command]
+fn merge_line(index: usize, state: State<'_, AppState>) -> LyricsView {
+    let mut lyrics = lock(&state.lyrics);
+    lyrics.merge(index);
+    lyrics_view(&lyrics)
+}
+
+#[tauri::command]
 fn nudge(index: usize, later: bool, state: State<'_, AppState>) -> LyricsView {
     let mut lyrics = lock(&state.lyrics);
     lyrics.nudge(index, later);
@@ -275,6 +315,11 @@ fn main() -> ExitCode {
             move_next,
             nudge,
             set_time,
+            edit_line,
+            insert_line,
+            delete_line,
+            split_line,
+            merge_line,
             waveform,
             seek_to,
         ]);

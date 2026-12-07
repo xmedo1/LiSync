@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Text and Sync tabs: Text shows the lyrics as a plain list, Sync has the syncing tools from before.
+- Text and Sync tabs: Sync has the syncing tools from before, Text is for editing the lyrics.
+- Edit the lyrics in the Text tab: change a line, add lines above or below, delete lines, and write lyrics from scratch. Enter splits a line at the cursor; Backspace at the start or Delete at the end joins it with the line next to it.
 
 ### Changed
 
