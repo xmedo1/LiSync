@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { app, deleteLine, editLine, insertLine } from "#lib/app.svelte.js";
-
+  import { tick } from "svelte";
+  import { app, deleteLine, editLine, insertLine, mergeLine, splitLine } from "#lib/app.svelte.js";
+  
   let inserting: number | null = $state(null);
+  const inputs: HTMLInputElement[] = [];
 
   function startInsert(below: boolean) {
     if (app.selected === null) {
@@ -34,9 +36,42 @@
     }
   }
 
-  function onLineKey(event: KeyboardEvent, index: number) {
+  async function onLineKey(event: KeyboardEvent & { currentTarget: HTMLInputElement }, index: number) {
+    const input = event.currentTarget;
+    const start = input.selectionStart ?? 0;
+    const end = input.selectionEnd ?? 0;
+    const length = input.value.length;
+    const lastLine = app.lyrics.lines.length - 1;
+
     if (event.key === "Enter") {
-      inserting = index + 1;
+      event.preventDefault();
+      const before = input.value.slice(0, start);
+      const after = input.value.slice(end);
+      if (before.trim() === "") {
+        inserting = index;
+      } else if (after.trim() === "") {
+        inserting = index + 1;
+      } else {
+        await splitLine(index, before, after);
+        focusLine(index + 1, 0);
+      }
+    } else if (event.key === "Backspace" && end === 0 && index > 0) {
+      event.preventDefault();
+      const aboveLength = app.lyrics.lines[index - 1].text.length;
+      if (input.value.trim() === "") {
+        await deleteLine(index);
+        focusLine(index - 1, aboveLength);
+      } else {
+        await saveLine(input, index);
+        await mergeLine(index - 1);
+        focusLine(index - 1, aboveLength + 1);
+      }
+    } else if (event.key === "Delete" && start === length && index < lastLine) {
+      event.preventDefault();
+      await saveLine(input, index);
+      const joinAt = app.lyrics.lines[index].text.length + 1;
+      await mergeLine(index);
+      focusLine(index, joinAt);
     }
   }
 
@@ -46,7 +81,19 @@
       input.value = app.lyrics.lines[index].text;
       return;
     }
-    editLine(index, input.value);
+    saveLine(input, index);
+  }
+
+  async function saveLine(input: HTMLInputElement, index: number) {
+    if (input.value.trim() !== "" && input.value !== app.lyrics.lines[index].text) {
+      await editLine(index, input.value);
+    }
+  }
+
+  async function focusLine(index: number, cursor: number) {
+    await tick();
+    inputs[index]?.focus();
+    inputs[index]?.setSelectionRange(cursor, cursor);
   }
 
   function deleteSelected() {
@@ -76,7 +123,11 @@
     <button onclick={() => startInsert(false)}>Add above</button>
     <button onclick={() => startInsert(true)}>Add below</button>
     <button onclick={deleteSelected} disabled={app.selected === null}>Delete</button>
-    <span class="hint"><kbd>Enter</kbd> new line below <kbd>Esc</kbd> stop adding</span>
+    <span class="hint">
+      <span><kbd>Enter</kbd> new line or split</span>
+      <span><kbd>Backspace</kbd> at the start: join with the line above</span>
+      <span><kbd>Esc</kbd> stop adding</span>
+    </span>
   </div>
   <ol>
     {#each app.lyrics.lines as line, index}
@@ -85,6 +136,7 @@
       {/if}
       <li class:selected={index === app.selected}>
         <input
+          bind:this={inputs[index]}
           value={line.text}
           onfocus={() => (app.selected = index)}
           onkeydown={(event) => onLineKey(event, index)}
@@ -118,7 +170,10 @@
   }
 
   .hint {
-    margin-left: auto;
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.25rem;
     color: var(--muted);
     font-size: 0.85rem;
   }
