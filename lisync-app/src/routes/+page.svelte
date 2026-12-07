@@ -5,7 +5,7 @@
   import TextTab from "#lib/TextTab.svelte";
   import TopBar from "#lib/TopBar.svelte";
   import Waveform from "#lib/Waveform.svelte";
-  import { app, call, moveNext, save, sync, updatePosition } from "#lib/app.svelte.js";
+  import { app, call, moveNext, redo, save, sync, undo, updatePosition } from "#lib/app.svelte.js";
 
   $effect(() => {
     const timer = setInterval(updatePosition, 100);
@@ -16,7 +16,7 @@
     const syncing = app.tab === "sync";
     // while typing, keys belong to the text field, only shortcuts with Ctrl still work
     const typing = event.target instanceof HTMLInputElement;
-    if (typing && !event.ctrlKey) {
+    if (typing && !(event.ctrlKey && event.key === "s")) {
       return;
     }
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
@@ -44,6 +44,16 @@
     } else if (event.key === "s" && event.ctrlKey) {
       event.preventDefault();
       save();
+    } else if (event.ctrlKey && event.key.toLowerCase() === "z") {
+      event.preventDefault();
+      if (event.shiftKey) {
+        redo();
+      } else {
+        undo();
+      }
+    } else if (event.ctrlKey && event.key.toLowerCase() === "y") {
+      event.preventDefault();
+      redo();
     }
   }
 </script>

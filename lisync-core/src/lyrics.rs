@@ -7,12 +7,13 @@ use crate::error::{Error, Result};
 const REWIND: Duration = Duration::from_secs(3);
 const NUDGE: Duration = Duration::from_millis(100);
 
+#[derive(Clone, PartialEq)]
 pub struct Line {
     pub text: String,
     pub time: Option<Duration>,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Lyrics {
     pub lines: Vec<Line>,
     next: usize,

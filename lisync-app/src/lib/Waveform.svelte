@@ -194,6 +194,7 @@
     } else {
       grabOffset = event.offsetX - timeToX(app.lyrics.lines[marker].seconds ?? 0);
       app.selected = marker;
+      call("checkpoint");
     }
   }
 

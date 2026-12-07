@@ -7,6 +7,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use lisync_core::audio::AudioPlayer;
+use lisync_core::history::History;
 use lisync_core::lyrics::{Lyrics, format_time};
 use lisync_core::waveform::load_peaks;
 use serde::Serialize;
@@ -20,6 +21,7 @@ const AUDIO_EXTENSIONS: [&str; 5] = ["mp3", "flac", "ogg", "wav", "m4a"];
 struct AppState {
     audio: Mutex<Option<AudioPlayer>>,
     lyrics: Mutex<Lyrics>,
+    history: Mutex<History<Lyrics>>,
     lrc_path: Mutex<Option<PathBuf>>,
 }
 
@@ -68,6 +70,17 @@ fn lyrics_view(lyrics: &Lyrics) -> LyricsView {
         lines,
         next: lyrics.next(),
     }
+}
+
+// Runs a change to the lyrics and keeps the version from before it for undo
+fn change(state: &AppState, apply: impl FnOnce(&mut Lyrics)) -> LyricsView {
+    let mut lyrics = lock(&state.lyrics);
+    let before = lyrics.clone();
+    apply(&mut lyrics);
+    if *lyrics != before {
+        lock(&state.history).record(before);
+    }
+    lyrics_view(&lyrics)
 }
 
 fn pick_file(
@@ -136,6 +149,7 @@ async fn open_lyrics(
     let lyrics = Lyrics::load(&path).map_err(|error| error.to_string())?;
     let view = lyrics_view(&lyrics);
     *lock(&state.lyrics) = lyrics;
+    lock(&state.history).clear();
     Ok(Some(view))
 }
 
@@ -188,31 +202,35 @@ fn position(state: State<'_, AppState>) -> PositionView {
 
 #[tauri::command]
 fn stamp(state: State<'_, AppState>) -> LyricsView {
-    let mut lyrics = lock(&state.lyrics);
-    let audio = lock(&state.audio);
-    if let Some(player) = audio.as_ref() {
-        lyrics.stamp_next(player.position());
-    }
-    lyrics_view(&lyrics)
+    let position = lock(&state.audio).as_ref().map(AudioPlayer::position);
+    change(&state, |lyrics| {
+        if let Some(position) = position {
+            lyrics.stamp_next(position);
+        }
+    })
 }
 
 #[tauri::command]
 fn unstamp(state: State<'_, AppState>) -> Result<LyricsView, String> {
-    let mut lyrics = lock(&state.lyrics);
-    if let Some(start) = lyrics.unstamp() {
-        let audio = lock(&state.audio);
-        if let Some(player) = audio.as_ref() {
-            player.seek(start).map_err(|error| error.to_string())?;
-        }
+    let mut start = None;
+    let view = change(&state, |lyrics| start = lyrics.unstamp());
+    if let Some(start) = start
+        && let Some(player) = lock(&state.audio).as_ref()
+    {
+        player.seek(start).map_err(|error| error.to_string())?;
     }
-    Ok(lyrics_view(&lyrics))
+    Ok(view)
 }
 
 #[tauri::command]
 fn move_next(forward: bool, state: State<'_, AppState>) -> LyricsView {
-    let mut lyrics = lock(&state.lyrics);
-    lyrics.move_next(forward);
-    lyrics_view(&lyrics)
+    change(&state, |lyrics| lyrics.move_next(forward))
+}
+
+#[tauri::command]
+fn checkpoint(state: State<'_, AppState>) {
+    let lyrics = lock(&state.lyrics);
+    lock(&state.history).record(lyrics.clone());
 }
 
 #[tauri::command]
@@ -225,23 +243,17 @@ fn set_time(index: usize, seconds: f64, state: State<'_, AppState>) -> Result<Ly
 
 #[tauri::command]
 fn edit_line(index: usize, text: String, state: State<'_, AppState>) -> LyricsView {
-    let mut lyrics = lock(&state.lyrics);
-    lyrics.edit(index, &text);
-    lyrics_view(&lyrics)
+    change(&state, |lyrics| lyrics.edit(index, &text))
 }
 
 #[tauri::command]
 fn insert_line(index: usize, text: String, state: State<'_, AppState>) -> LyricsView {
-    let mut lyrics = lock(&state.lyrics);
-    lyrics.insert(index, &text);
-    lyrics_view(&lyrics)
+    change(&state, |lyrics| lyrics.insert(index, &text))
 }
 
 #[tauri::command]
 fn delete_line(index: usize, state: State<'_, AppState>) -> LyricsView {
-    let mut lyrics = lock(&state.lyrics);
-    lyrics.delete(index);
-    lyrics_view(&lyrics)
+    change(&state, |lyrics| lyrics.delete(index))
 }
 
 #[tauri::command]
@@ -251,23 +263,31 @@ fn split_line(
     second: String,
     state: State<'_, AppState>,
 ) -> LyricsView {
-    let mut lyrics = lock(&state.lyrics);
-    lyrics.split(index, &first, &second);
-    lyrics_view(&lyrics)
+    change(&state, |lyrics| lyrics.split(index, &first, &second))
 }
 
 #[tauri::command]
 fn merge_line(index: usize, state: State<'_, AppState>) -> LyricsView {
+    change(&state, |lyrics| lyrics.merge(index))
+}
+
+#[tauri::command]
+fn undo(state: State<'_, AppState>) -> LyricsView {
     let mut lyrics = lock(&state.lyrics);
-    lyrics.merge(index);
+    lock(&state.history).undo(&mut lyrics);
+    lyrics_view(&lyrics)
+}
+
+#[tauri::command]
+fn redo(state: State<'_, AppState>) -> LyricsView {
+    let mut lyrics = lock(&state.lyrics);
+    lock(&state.history).redo(&mut lyrics);
     lyrics_view(&lyrics)
 }
 
 #[tauri::command]
 fn nudge(index: usize, later: bool, state: State<'_, AppState>) -> LyricsView {
-    let mut lyrics = lock(&state.lyrics);
-    lyrics.nudge(index, later);
-    lyrics_view(&lyrics)
+    change(&state, |lyrics| lyrics.nudge(index, later))
 }
 
 #[tauri::command]
@@ -301,6 +321,7 @@ fn main() -> ExitCode {
         .manage(AppState {
             audio: Mutex::new(None),
             lyrics: Mutex::new(Lyrics::default()),
+            history: Mutex::new(History::default()),
             lrc_path: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![
@@ -322,6 +343,9 @@ fn main() -> ExitCode {
             merge_line,
             waveform,
             seek_to,
+            checkpoint,
+            undo,
+            redo,
         ]);
 
     match builder.run(tauri::generate_context!()) {
