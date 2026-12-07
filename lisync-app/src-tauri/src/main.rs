@@ -228,11 +228,6 @@ fn move_next(forward: bool, state: State<'_, AppState>) -> LyricsView {
 }
 
 #[tauri::command]
-fn nudge(index: usize, later: bool, state: State<'_, AppState>) -> LyricsView {
-    change(&state, |lyrics| lyrics.nudge(index, later))
-}
-
-#[tauri::command]
 fn checkpoint(state: State<'_, AppState>) {
     let lyrics = lock(&state.lyrics);
     lock(&state.history).record(lyrics.clone());
@@ -292,9 +287,7 @@ fn redo(state: State<'_, AppState>) -> LyricsView {
 
 #[tauri::command]
 fn nudge(index: usize, later: bool, state: State<'_, AppState>) -> LyricsView {
-    let mut lyrics = lock(&state.lyrics);
-    lyrics.nudge(index, later);
-    lyrics_view(&lyrics)
+    change(&state, |lyrics| lyrics.nudge(index, later))
 }
 
 #[tauri::command]
@@ -350,7 +343,6 @@ fn main() -> ExitCode {
             merge_line,
             waveform,
             seek_to,
-            merge_line,
             checkpoint,
             undo,
             redo,
