@@ -3,9 +3,11 @@ import { invoke } from "@tauri-apps/api/core";
 export type Line = { text: string; time: string | null; seconds: number | null };
 export type Lyrics = { lines: Line[]; next: number };
 type Position = { time: string; seconds: number; line: number | null; paused: boolean; finished: boolean };
+export type Tab = "text" | "sync";
 type Song = { name: string; length: string | null };
 
 export const app = $state({
+  tab: "sync" as Tab,
   song: "",
   length: null as string | null,
   lyrics: { lines: [], next: 0 } as Lyrics,
