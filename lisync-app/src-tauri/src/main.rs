@@ -142,7 +142,7 @@ async fn open_lyrics(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Option<LyricsView>, String> {
-    let Some(path) = pick_file(&app, "Lyrics", &["txt"])? else {
+    let Some(path) = pick_file(&app, "Lyrics", &["txt", "lrc"])? else {
         return Ok(None);
     };
 

@@ -12,10 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text and Sync tabs: Sync has the syncing tools from before, Text is for editing the lyrics.
 - Edit the lyrics in the Text tab: change a line, add lines above or below, delete lines, and write lyrics from scratch. Enter splits a line at the cursor; Backspace at the start or Delete at the end joins it with the line next to it.
 - Undo and redo every change to the lyrics with Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z), or with the arrows in the top bar. Dragging a marker is one step, and in a line you are typing in, Ctrl+Z first undoes the typing.
+- Open LRC files to fix or finish them: synced lines keep their times, the rest are left to sync.
 
 ### Changed
 
 - Enter, Backspace, ↑ and ↓ sync only in the Sync tab.
+
+### Fixed
+
+- An invisible byte order mark at the start of a lyrics file no longer ends up in the first line.
 
 ## [0.4.0] - 2026-12-07
 
