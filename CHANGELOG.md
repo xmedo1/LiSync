@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Text and Sync tabs: Text shows the lyrics as a plain list, Sync has the syncing tools from before.
+
+### Changed
+
+- Enter, Backspace, ↑ and ↓ sync only in the Sync tab.
+
 ## [0.4.0] - 2026-12-07
 
 ### Added

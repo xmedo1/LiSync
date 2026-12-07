@@ -1,11 +1,11 @@
 <script lang="ts">
-  import Controls from "#lib/Controls.svelte";
-  import TopBar from "#lib/TopBar.svelte";
-  import LyricsList from "#lib/LyricsList.svelte";
   import PlayerBar from "#lib/PlayerBar.svelte";
-  import SyncProgress from "#lib/SyncProgress.svelte";
+  import SyncTab from "#lib/SyncTab.svelte";
+  import Tabs from "#lib/Tabs.svelte";
+  import TextTab from "#lib/TextTab.svelte";
+  import TopBar from "#lib/TopBar.svelte";
   import Waveform from "#lib/Waveform.svelte";
-  import { call, moveNext, save, sync, updatePosition } from "#lib/app.svelte.js";
+  import { app, call, moveNext, save, sync, updatePosition } from "#lib/app.svelte.js";
 
   $effect(() => {
     const timer = setInterval(updatePosition, 100);
@@ -13,12 +13,13 @@
   });
 
   function onKeyDown(event: KeyboardEvent) {
+    const syncing = app.tab === "sync";
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
       call("seek_step", { forward: event.key === "ArrowRight" });
       return;
     }
-    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+    if (syncing && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
       event.preventDefault();
       moveNext(event.key === "ArrowDown");
       return;
@@ -29,10 +30,10 @@
     if (event.key === " ") {
       event.preventDefault();
       call("toggle_pause");
-    } else if (event.key === "Enter") {
+    } else if (syncing && event.key === "Enter") {
       event.preventDefault();
       sync("stamp");
-    } else if (event.key === "Backspace") {
+    } else if (syncing && event.key === "Backspace") {
       event.preventDefault();
       sync("unstamp");
     } else if (event.key === "s" && event.ctrlKey) {
@@ -46,19 +47,12 @@
 
 <main>
   <TopBar />
-  <div class="tools">
-    <Controls />
-    <SyncProgress />
-    <div class="hint">
-      <span><kbd>Space</kbd> play / pause</span>
-      <span><kbd>←</kbd> <kbd>→</kbd> seek 5 s</span>
-      <span><kbd>Enter</kbd> stamp</span>
-      <span><kbd>↑</kbd> <kbd>↓</kbd> skip</span>
-      <span><kbd>Backspace</kbd> undo stamp</span>
-      <span><kbd>Ctrl</kbd> + <kbd>S</kbd> save</span>
-    </div>
-  </div>
-  <LyricsList />
+  <Tabs />
+  {#if app.tab === "sync"}
+    <SyncTab />
+  {:else}
+    <TextTab />
+  {/if}
   <div class="bottom">
     <Waveform />
     <PlayerBar />
@@ -119,33 +113,9 @@
     flex-direction: column;
     height: 100vh;
   }
-
-  .tools {
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .hint {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 1.25rem;
-    margin-top: 0.5rem;
-    color: var(--muted);
-    font-size: 0.85rem;
-  }
-
-  kbd {
-    padding: 0.05rem 0.4rem;
-    border: 1px solid var(--border);
-    border-bottom-width: 2px;
-    border-radius: 0.3rem;
-    background: var(--surface);
-    color: var(--text);
-    font-family: ui-monospace, monospace;
-    font-size: 0.8rem;
-  }
   
   .bottom {
+    margin-top: auto;
     border-top: 1px solid var(--border);
     background: var(--surface);
   }
