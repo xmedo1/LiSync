@@ -2,6 +2,7 @@
   import PlayerBar from "#lib/PlayerBar.svelte";
   import SyncTab from "#lib/SyncTab.svelte";
   import Tabs from "#lib/Tabs.svelte";
+  import TextTab from "#lib/TextTab.svelte";
   import TopBar from "#lib/TopBar.svelte";
   import Waveform from "#lib/Waveform.svelte";
   import { app, call, moveNext, save, sync, updatePosition } from "#lib/app.svelte.js";
@@ -49,6 +50,8 @@
   <Tabs />
   {#if app.tab === "sync"}
     <SyncTab />
+  {:else}
+    <TextTab />
   {/if}
   <div class="bottom">
     <Waveform />
