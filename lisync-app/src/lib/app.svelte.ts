@@ -119,6 +119,25 @@ export async function mergeLine(index: number) {
   }
 }
 
+export async function undo() {
+  if (await changeLyrics("undo")) {
+    keepSelection();
+  }
+}
+
+export async function redo() {
+  if (await changeLyrics("redo")) {
+    keepSelection();
+  }
+}
+
+function keepSelection() {
+  const last = app.lyrics.lines.length - 1;
+  if (app.selected !== null && app.selected > last) {
+    app.selected = last < 0 ? null : last;
+  }
+}
+
 export async function save() {
   const path = await call<string | null>("save_lrc");
   if (path) {

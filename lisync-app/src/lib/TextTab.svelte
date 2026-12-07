@@ -1,6 +1,15 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { app, deleteLine, editLine, insertLine, mergeLine, splitLine } from "#lib/app.svelte.js";
+  import {
+    app,
+    deleteLine,
+    editLine,
+    insertLine,
+    mergeLine,
+    redo,
+    splitLine,
+    undo,
+  } from "#lib/app.svelte.js";
   
   let inserting: number | null = $state(null);
   const inputs: HTMLInputElement[] = [];
@@ -42,8 +51,21 @@
     const end = input.selectionEnd ?? 0;
     const length = input.value.length;
     const lastLine = app.lyrics.lines.length - 1;
+    const typed = input.value !== app.lyrics.lines[index].text;
+    const key = event.key.toLowerCase();
+    const undoKey = event.ctrlKey && key === "z" && !event.shiftKey;
+    const redoKey = event.ctrlKey && (key === "y" || (key === "z" && event.shiftKey));
 
-    if (event.key === "Enter") {
+    if (undoKey || redoKey) {
+      event.preventDefault();
+      if (undoKey && typed) {
+        input.value = app.lyrics.lines[index].text;
+      } else if (undoKey) {
+        undo();
+      } else if (!typed) {
+        redo();
+      }
+    } else if (event.key === "Enter") {
       event.preventDefault();
       const before = input.value.slice(0, start);
       const after = input.value.slice(end);
