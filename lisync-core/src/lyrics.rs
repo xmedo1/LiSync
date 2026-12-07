@@ -35,12 +35,52 @@ impl Lyrics {
         Lyrics { lines, next: 0 }
     }
 
+    pub fn from_lrc(text: &str) -> Lyrics {
+        let mut lines = Vec::new();
+        for raw in text.lines() {
+            let (times, text) = split_times(raw.trim());
+            let Some(text) = line_text(text) else {
+                continue;
+            };
+            if times.is_empty() {
+                if text.starts_with('[') && text.ends_with(']') {
+                    continue;
+                }
+                lines.push(Line { text, time: None });
+            } else {
+                for time in times {
+                    lines.push(Line {
+                        text: text.clone(),
+                        time: Some(time),
+                    });
+                }
+            }
+        }
+
+        // A line sung more than once can list all its times, so the copies must be put in order
+        if lines.iter().all(|line| line.time.is_some()) {
+            lines.sort_by_key(|line| line.time);
+        }
+        let next = lines
+            .iter()
+            .position(|line| line.time.is_none())
+            .unwrap_or(lines.len());
+        Lyrics { lines, next }
+    }
+
     pub fn load(path: &Path) -> Result<Lyrics> {
         let text = fs::read_to_string(path).map_err(|source| Error::Read {
             path: path.to_path_buf(),
             source,
         })?;
-        Ok(Lyrics::from_text(&text))
+        let is_lrc = path
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("lrc"));
+        if is_lrc {
+            Ok(Lyrics::from_lrc(&text))
+        } else {
+            Ok(Lyrics::from_text(&text))
+        }
     }
 
     pub fn next(&self) -> usize {
@@ -194,6 +234,31 @@ fn line_text(text: &str) -> Option<String> {
         return None;
     }
     Some(text.to_string())
+}
+
+fn split_times(mut line: &str) -> (Vec<Duration>, &str) {
+    let mut times = Vec::new();
+    while let Some(rest) = line.strip_prefix('[')
+        && let Some((tag, after)) = rest.split_once(']')
+        && let Some(time) = parse_time(tag)
+    {
+        times.push(time);
+        line = after.trim_start();
+    }
+    (times, line)
+}
+
+fn parse_time(tag: &str) -> Option<Duration> {
+    let (minutes, rest) = tag.split_once(':')?;
+    let (seconds, fraction) = rest.split_once('.').unwrap_or((rest, ""));
+    let minutes: u64 = minutes.parse().ok()?;
+    let seconds: u64 = seconds.parse().ok()?;
+    if seconds >= 60 || fraction.len() > 3 || !fraction.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let millis: u64 = format!("{fraction:0<3}").parse().ok()?;
+    let whole = minutes.checked_mul(60)?.checked_add(seconds)?;
+    Duration::from_secs(whole).checked_add(Duration::from_millis(millis))
 }
 
 pub fn format_time(time: Duration) -> String {
@@ -516,6 +581,70 @@ mod tests {
         lyrics.merge(usize::MAX);
         assert_eq!(texts(&lyrics), ["One", "Two"]);
         Lyrics::default().merge(0);
+    }
+
+    #[test]
+    fn reads_the_times_and_the_text_of_an_lrc() {
+        let lyrics = Lyrics::from_lrc("[00:12.34]One\n[01:05.50] Two \n");
+        assert_eq!(texts(&lyrics), ["One", "Two"]);
+        assert_eq!(lyrics.lines[0].time, Some(Duration::from_millis(12_340)));
+        assert_eq!(lyrics.lines[1].time, Some(Duration::from_millis(65_500)));
+        assert_eq!(lyrics.next(), 2);
+    }
+
+    #[test]
+    fn reads_every_kind_of_fraction() {
+        let lyrics = Lyrics::from_lrc("[00:01]A\n[00:02.5]B\n[00:03.05]C\n[00:04.005]D");
+        let mut millis = Vec::new();
+        for line in &lyrics.lines {
+            millis.push(line.time.map(|time| time.as_millis()));
+        }
+        assert_eq!(millis, [Some(1000), Some(2500), Some(3050), Some(4005)]);
+    }
+
+    #[test]
+    fn skips_tags_and_empty_lines() {
+        let lyrics = Lyrics::from_lrc("[ar:Someone]\n[ti:Song]\n\n[00:01.00]One\n[00:02.00]\n");
+        assert_eq!(texts(&lyrics), ["One"]);
+    }
+
+    #[test]
+    fn lines_without_a_time_are_left_to_sync() {
+        let lyrics = Lyrics::from_lrc("[00:01.00]One\nTwo\nThree");
+        assert_eq!(texts(&lyrics), ["One", "Two", "Three"]);
+        assert_eq!(lyrics.lines[1].time, None);
+        assert_eq!(lyrics.next(), 1);
+    }
+
+    #[test]
+    fn a_line_with_several_times_is_repeated_in_order() {
+        let lyrics = Lyrics::from_lrc("[00:01.00][00:05.00]Chorus\n[00:03.00]Verse");
+        assert_eq!(texts(&lyrics), ["Chorus", "Verse", "Chorus"]);
+        assert_eq!(lyrics.lines[2].time, Some(secs(5)));
+    }
+
+    #[test]
+    fn a_broken_time_stays_in_the_text() {
+        let lyrics = Lyrics::from_lrc(
+            "[00:61.00]Oops\n[99999999999999999999:00]Big\n[307445734561825861:00]Huge",
+        );
+        assert_eq!(
+            texts(&lyrics),
+            [
+                "[00:61.00]Oops",
+                "[99999999999999999999:00]Big",
+                "[307445734561825861:00]Huge"
+            ]
+        );
+        assert_eq!(lyrics.lines[0].time, None);
+    }
+
+    #[test]
+    fn reads_back_what_it_saves() {
+        let mut lyrics = Lyrics::from_text("One\nTwo");
+        lyrics.stamp_next(Duration::from_millis(1_230));
+        lyrics.stamp_next(Duration::from_millis(61_500));
+        assert!(Lyrics::from_lrc(&lyrics.to_lrc()) == lyrics);
     }
 
     #[test]
