@@ -139,6 +139,24 @@ impl Lyrics {
         }
     }
 
+    pub fn split(&mut self, index: usize, first: &str, second: &str) {
+        if index >= self.lines.len() || line_text(first).is_none() || line_text(second).is_none() {
+            return;
+        }
+        self.edit(index, first);
+        self.insert(index + 1, second);
+    }
+
+    // Joins a line with the one below it, keeping the first line's time
+    pub fn merge(&mut self, index: usize) {
+        if index >= self.lines.len().saturating_sub(1) {
+            return;
+        }
+        let text = format!("{} {}", self.lines[index].text, self.lines[index + 1].text);
+        self.lines[index].text = text;
+        self.delete(index + 1);
+    }
+
     pub fn line_at(&self, time: Duration) -> Option<usize> {
         let mut current = None;
         for (index, line) in self.lines.iter().enumerate() {
@@ -447,6 +465,56 @@ mod tests {
         lyrics.delete(1);
         assert_eq!(texts(&lyrics), ["One"]);
         Lyrics::default().delete(0);
+    }
+
+    #[test]
+    fn splitting_gives_the_time_to_the_first_part() {
+        let mut lyrics = Lyrics::from_text("One two\nThree");
+        lyrics.stamp_next(secs(5));
+        lyrics.split(0, "One ", " two");
+        assert_eq!(texts(&lyrics), ["One", "two", "Three"]);
+        assert_eq!(lyrics.lines[0].time, Some(secs(5)));
+        assert_eq!(lyrics.lines[1].time, None);
+    }
+
+    #[test]
+    fn splitting_with_an_empty_part_changes_nothing() {
+        let mut lyrics = Lyrics::from_text("One two");
+        lyrics.split(0, "One two", " ");
+        lyrics.split(0, "", "One two");
+        lyrics.split(1, "One", "two");
+        assert_eq!(texts(&lyrics), ["One two"]);
+    }
+
+    #[test]
+    fn splitting_above_the_next_line_keeps_it_next() {
+        let mut lyrics = Lyrics::from_text("One two\nThree\nFour");
+        lyrics.stamp_next(secs(5));
+        lyrics.stamp_next(secs(10));
+        lyrics.split(0, "One", "two");
+        assert_eq!(lyrics.next(), 3);
+        assert_eq!(lyrics.lines[lyrics.next()].text, "Four");
+    }
+
+    #[test]
+    fn merging_joins_with_a_space_and_keeps_the_first_time() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp_next(secs(5));
+        lyrics.stamp_next(secs(10));
+        lyrics.merge(0);
+        assert_eq!(texts(&lyrics), ["One Two", "Three"]);
+        assert_eq!(lyrics.lines[0].time, Some(secs(5)));
+        assert_eq!(lyrics.next(), 1);
+        assert_eq!(lyrics.lines[lyrics.next()].text, "Three");
+    }
+
+    #[test]
+    fn merging_the_last_line_changes_nothing() {
+        let mut lyrics = Lyrics::from_text("One\nTwo");
+        lyrics.merge(1);
+        lyrics.merge(usize::MAX);
+        assert_eq!(texts(&lyrics), ["One", "Two"]);
+        Lyrics::default().merge(0);
     }
 
     #[test]
