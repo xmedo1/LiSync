@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { saveSettings, settings, type Theme } from "#lib/app.svelte.js";
+  import { Check } from "@lucide/svelte";
+  import { saveSettings, settings, type Accent, type Theme } from "#lib/app.svelte.js";
 
   let dialog: HTMLDialogElement | undefined = $state();
 
@@ -9,12 +10,25 @@
     { id: "dark", label: "Dark" },
   ];
 
+  const accents: { id: Accent; label: string }[] = [
+    { id: "green", label: "Green" },
+    { id: "blue", label: "Blue" },
+    { id: "violet", label: "Violet" },
+    { id: "orange", label: "Orange" },
+    { id: "rose", label: "Rose" },
+  ];
+
   export function open() {
     dialog?.showModal();
   }
 
   function setTheme(theme: Theme) {
     settings.theme = theme;
+    saveSettings();
+  }
+
+  function setAccent(accent: Accent) {
+    settings.accent = accent;
     saveSettings();
   }
 </script>
@@ -34,6 +48,26 @@
         {theme.label}
       </label>
     {/each}
+  </fieldset>
+  <fieldset>
+    <legend>Accent colour</legend>
+    <div class="swatches" role="radiogroup" aria-label="Accent colour">
+      {#each accents as accent (accent.id)}
+        <button
+          class="swatch"
+          data-accent={accent.id}
+          role="radio"
+          aria-checked={settings.accent === accent.id}
+          aria-label={accent.label}
+          title={accent.label}
+          onclick={() => setAccent(accent.id)}
+        >
+          {#if settings.accent === accent.id}
+            <Check />
+          {/if}
+        </button>
+      {/each}
+    </div>
   </fieldset>
   <form method="dialog">
     <button class="primary">Close</button>
@@ -63,7 +97,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
-    margin: 0;
+    margin: 0 0 1rem;
     padding: 0;
     border: none;
   }
@@ -84,9 +118,39 @@
     accent-color: var(--accent);
   }
 
+  .swatches {
+    display: flex;
+    gap: 0.6rem;
+  }
+
+  .swatch {
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 0;
+    border: 3px solid var(--surface);
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .swatch:hover {
+    background: var(--accent);
+  }
+
+  .swatch[aria-checked="true"] {
+    box-shadow: 0 0 0 2px var(--text);
+  }
+
+  .swatch :global(svg) {
+    width: 1rem;
+    height: 1rem;
+  }
+
   form {
     display: flex;
     justify-content: flex-end;
-    margin-top: 1.25rem;
+    margin-top: 0.25rem;
   }
 </style>

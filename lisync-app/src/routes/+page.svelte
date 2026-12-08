@@ -107,10 +107,14 @@
     --text: light-dark(#14171c, #e8eaf0);
     --muted: light-dark(#5f6672, #9aa3b2);
     --wave: light-dark(#c3c8d1, #3a4150);
-    --wave-played: light-dark(#5fb894, #2f7d5f);
-    --accent: light-dark(#047857, #34d399);
     --on-accent: light-dark(#ffffff, #06140e);
     --error: light-dark(#c5221f, #f28b82);
+  }
+
+  :global(:root),
+  :global([data-accent="green"]) {
+    --accent: light-dark(#047857, #34d399);
+    --wave-played: light-dark(#5fb894, #2f7d5f);
   }
 
   :global([data-accent="blue"]) {
