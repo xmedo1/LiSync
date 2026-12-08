@@ -7,7 +7,7 @@
   let settingsDialog: SettingsDialog | undefined = $state();
 </script>
 
-<header>
+<header data-tauri-drag-region="deep">
   <SongCard />
   <button class="icon" onclick={undo} aria-label="Undo" title="Undo (Ctrl + Z)">
     <Undo2 />
@@ -38,6 +38,7 @@
     padding: 0.6rem 1rem;
     border-bottom: 1px solid var(--border);
     background: var(--surface);
+    user-select: none;
   }
 
   .icon {

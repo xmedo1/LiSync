@@ -107,6 +107,7 @@
     --text: light-dark(#14171c, #e8eaf0);
     --muted: light-dark(#5f6672, #9aa3b2);
     --wave: light-dark(#c3c8d1, #3a4150);
+    --window-border: light-dark(#aab1bd, #4a5160);
     --on-accent: light-dark(#ffffff, #06140e);
     --error: light-dark(#c5221f, #f28b82);
   }
@@ -182,7 +183,9 @@
   main {
     display: flex;
     flex-direction: column;
+    box-sizing: border-box;
     height: 100vh;
+    border: 1px solid var(--window-border);
   }
 
   :global(kbd) {
