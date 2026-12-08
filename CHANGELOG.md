@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Settings, opened with the gear button in the top bar and remembered between runs.
 - Choose a light or dark theme in the settings, or follow the system.
+- A volume slider in the player bar; the volume is remembered between runs.
 
 ## [0.5.0] - 2026-12-08
 

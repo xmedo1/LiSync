@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { Pause, Play, RotateCcw, RotateCw } from "@lucide/svelte";
-  import { app, call } from "#lib/app.svelte.js";
+  import { Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX } from "@lucide/svelte";
+  import { app, call, saveSettings, setVolume, settings } from "#lib/app.svelte.js";
 
   const playing = $derived(!app.paused && !app.finished);
 </script>
@@ -45,6 +45,23 @@
       <span class="length">/ {app.length}</span>
     {/if}
   </span>
+  <label class="volume" title="Volume">
+    {#if settings.volume === 0}
+      <VolumeX />
+    {:else}
+      <Volume2 />
+    {/if}
+    <input
+      type="range"
+      min="0"
+      max="1"
+      step="0.01"
+      value={settings.volume}
+      oninput={(event) => setVolume(event.currentTarget.valueAsNumber)}
+      onchange={saveSettings}
+      aria-label="Volume"
+    />
+  </label>
 </footer>
 
 <style>
@@ -83,5 +100,23 @@
   .length {
     color: var(--muted);
     font-size: 0.9rem;
+  }
+
+  .volume {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-left: auto;
+    color: var(--muted);
+  }
+
+  .volume :global(svg) {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .volume input {
+    width: 7rem;
+    accent-color: var(--accent);
   }
 </style>
