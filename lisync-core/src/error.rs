@@ -29,6 +29,12 @@ pub enum Error {
         path: PathBuf,
         source: FileParseError,
     },
+
+    #[error("{} is not valid settings: {source}", path.display())]
+    BadSettings {
+        path: PathBuf,
+        source: serde_json::Error,
+    },
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
