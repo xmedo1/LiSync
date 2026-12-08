@@ -6,11 +6,13 @@ use std::time::Duration;
 use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink, Player, Source};
 
 use crate::error::{Error, Result};
+use crate::stretch::{Control, Stretch};
 
 pub struct AudioPlayer {
     player: Player,
     path: PathBuf,
     duration: Duration,
+    control: Control,
     _sink: MixerDeviceSink,
 }
 
@@ -20,12 +22,14 @@ impl AudioPlayer {
         sink.log_on_drop(false);
         let player = Player::connect_new(sink.mixer());
         player.pause();
-        let duration = append_song(&player, path)?;
+        let control = Control::default();
+        let duration = append_song(&player, path, &control)?;
 
         Ok(AudioPlayer {
             player,
             path: path.to_path_buf(),
             duration,
+            control,
             _sink: sink,
         })
     }
@@ -40,7 +44,7 @@ impl AudioPlayer {
 
     pub fn toggle_pause(&self) -> Result<()> {
         if self.is_finished() {
-            append_song(&self.player, &self.path)?;
+            append_song(&self.player, &self.path, &self.control)?;
             self.player.play();
         } else if self.player.is_paused() {
             self.player.play();
@@ -55,7 +59,7 @@ impl AudioPlayer {
     }
 
     pub fn position(&self) -> Duration {
-        self.player.get_pos()
+        self.control.position()
     }
 
     pub fn seek(&self, position: Duration) -> Result<()> {
@@ -65,7 +69,7 @@ impl AudioPlayer {
             return Ok(());
         }
         if self.is_finished() {
-            append_song(&self.player, &self.path)?;
+            append_song(&self.player, &self.path, &self.control)?;
         }
         self.player.try_seek(position)?;
         Ok(())
@@ -86,6 +90,10 @@ impl AudioPlayer {
     pub fn set_volume(&self, volume: f32) {
         self.player.set_volume(loudness(volume));
     }
+
+    pub fn set_speed(&self, speed: f32) {
+        self.control.set_speed(speed);
+    }
 }
 
 fn loudness(volume: f32) -> f32 {
@@ -105,10 +113,10 @@ pub(crate) fn decode(path: &Path) -> Result<Decoder<BufReader<File>>> {
 }
 
 // The player forgets a song once it ends, so it is decoded again from the file to play it once more
-fn append_song(player: &Player, path: &Path) -> Result<Duration> {
+fn append_song(player: &Player, path: &Path, control: &Control) -> Result<Duration> {
     let source = decode(path)?;
     let duration = source.total_duration().unwrap_or(Duration::MAX);
-    player.append(source);
+    player.append(Stretch::new(source, control.clone())?);
     Ok(duration)
 }
 
