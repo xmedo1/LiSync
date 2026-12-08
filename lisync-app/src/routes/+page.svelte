@@ -21,8 +21,9 @@
 
   loadSettings();
 
-  $effect(() => {
+  $effect.pre(() => {
     document.documentElement.dataset.theme = settings.theme;
+    document.documentElement.dataset.accent = settings.accent;
   });
 
   $effect(() => {
@@ -106,10 +107,34 @@
     --text: light-dark(#14171c, #e8eaf0);
     --muted: light-dark(#5f6672, #9aa3b2);
     --wave: light-dark(#c3c8d1, #3a4150);
-    --wave-played: light-dark(#5fb894, #2f7d5f);
-    --accent: light-dark(#047857, #34d399);
     --on-accent: light-dark(#ffffff, #06140e);
     --error: light-dark(#c5221f, #f28b82);
+  }
+
+  :global(:root),
+  :global([data-accent="green"]) {
+    --accent: light-dark(#047857, #34d399);
+    --wave-played: light-dark(#5fb894, #2f7d5f);
+  }
+
+  :global([data-accent="blue"]) {
+    --accent: light-dark(#1d4ed8, #60a5fa);
+    --wave-played: light-dark(#8fb0e8, #2f5a96);
+  }
+
+  :global([data-accent="violet"]) {
+    --accent: light-dark(#6d28d9, #a78bfa);
+    --wave-played: light-dark(#b4a3e6, #5b4a99);
+  }
+
+  :global([data-accent="orange"]) {
+    --accent: light-dark(#c2410c, #fb923c);
+    --wave-played: light-dark(#e8ae8c, #8f5330);
+  }
+
+  :global([data-accent="rose"]) {
+    --accent: light-dark(#be123c, #fb7185);
+    --wave-played: light-dark(#e89aab, #8f3d50);
   }
 
   :global(:root[data-theme="light"]) {

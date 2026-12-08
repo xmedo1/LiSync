@@ -15,10 +15,22 @@ pub enum Theme {
     Dark,
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Accent {
+    #[default]
+    Green,
+    Blue,
+    Violet,
+    Orange,
+    Rose,
+}
+
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     pub theme: Theme,
+    pub accent: Accent,
     pub volume: f32,
     pub speed: f32,
 }
@@ -27,6 +39,7 @@ impl Default for Settings {
     fn default() -> Settings {
         Settings {
             theme: Theme::default(),
+            accent: Accent::default(),
             volume: 1.0,
             speed: 1.0,
         }
@@ -93,6 +106,7 @@ mod tests {
         let path = folder.join("LiSync").join("settings.json");
         let settings = Settings {
             theme: Theme::Dark,
+            accent: Accent::Rose,
             volume: 0.5,
             speed: 0.75,
         };
@@ -108,6 +122,7 @@ mod tests {
     fn missing_and_unknown_settings_are_fine() {
         let settings: Settings = serde_json::from_str("{}").unwrap();
         assert!(settings.theme == Theme::System);
+        assert!(settings.accent == Accent::Green);
         assert_eq!(settings.volume, 1.0);
         assert_eq!(settings.speed, 1.0);
         let settings: Settings =
