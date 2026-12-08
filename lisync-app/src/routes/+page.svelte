@@ -1,5 +1,6 @@
 <script lang="ts">
   import PlayerBar from "#lib/PlayerBar.svelte";
+  import PreviewTab from "#lib/PreviewTab.svelte";
   import SyncTab from "#lib/SyncTab.svelte";
   import Tabs from "#lib/Tabs.svelte";
   import TextTab from "#lib/TextTab.svelte";
@@ -65,6 +66,8 @@
   <Tabs />
   {#if app.tab === "sync"}
     <SyncTab />
+  {:else if app.tab === "preview"}
+    <PreviewTab />
   {:else}
     <TextTab />
   {/if}

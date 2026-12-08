@@ -4,7 +4,7 @@ export type Line = { text: string; time: string | null; seconds: number | null }
 export type Details = { title: string; artist: string; album: string };
 export type Lyrics = { lines: Line[]; next: number; details: Details };
 type Position = { time: string; seconds: number; line: number | null; paused: boolean; finished: boolean };
-export type Tab = "text" | "sync";
+export type Tab = "text" | "sync" | "preview";
 type Song = {
   name: string;
   length: string | null;

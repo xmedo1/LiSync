@@ -4,6 +4,7 @@
   const tabs: { id: Tab; label: string }[] = [
     { id: "text", label: "Text" },
     { id: "sync", label: "Sync" },
+    { id: "preview", label: "Preview" },
   ];
 </script>
 
