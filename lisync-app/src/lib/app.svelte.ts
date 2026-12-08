@@ -4,12 +4,21 @@ export type Line = { text: string; time: string | null; seconds: number | null }
 export type Lyrics = { lines: Line[]; next: number };
 type Position = { time: string; seconds: number; line: number | null; paused: boolean; finished: boolean };
 export type Tab = "text" | "sync";
-type Song = { name: string; length: string | null };
+type Song = {
+  name: string;
+  length: string | null;
+  title: string | null;
+  artist: string | null;
+  cover_type: string | null;
+};
 
 export const app = $state({
   tab: "sync" as Tab,
   song: "",
   length: null as string | null,
+  title: null as string | null,
+  artist: null as string | null,
+  cover: "",
   lyrics: { lines: [], next: 0 } as Lyrics,
   position: "00:00.00",
   seconds: 0,
@@ -41,8 +50,23 @@ export async function openSong() {
   if (song) {
     app.song = song.name;
     app.length = song.length;
+    app.title = song.title;
+    app.artist = song.artist;
     app.saved = "";
+    loadCover(song.cover_type);
     loadWaveform(song.name);
+  }
+}
+
+async function loadCover(type: string | null) {
+  URL.revokeObjectURL(app.cover);
+  app.cover = "";
+  if (type === null) {
+    return;
+  }
+  const bytes = await call<ArrayBuffer>("cover");
+  if (bytes) {
+    app.cover = URL.createObjectURL(new Blob([bytes], { type }));
   }
 }
 

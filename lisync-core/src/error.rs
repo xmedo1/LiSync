@@ -1,6 +1,7 @@
 use std::io;
 use std::path::PathBuf;
 
+use lofty::error::FileParseError;
 use rodio::DeviceSinkError;
 use rodio::decoder::DecoderError;
 use rodio::source::SeekError;
@@ -22,6 +23,12 @@ pub enum Error {
 
     #[error("could not seek: {0}")]
     Seek(#[from] SeekError),
+
+    #[error("could not read the tags of {}: {source}", path.display())]
+    Tags {
+        path: PathBuf,
+        source: FileParseError,
+    },
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
