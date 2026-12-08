@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Open LRC files to fix or finish them: synced lines keep their times, the rest are left to sync.
 - A song card in the top bar shows the cover, title and artist from the song's tags; hold the mouse over it to see the file name.
 - Title, artist and album fields in the Text tab, saved in the LRC file and read back from it. Empty fields are filled from the song's tags.
+- Text, Sync and Preview tabs: Text is for editing the lyrics, Sync has the syncing tools from before, and Preview shows the synced lyrics like a music player does. Click a line in Preview to jump to it.
 
 ### Changed
 

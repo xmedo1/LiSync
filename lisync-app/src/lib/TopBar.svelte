@@ -27,14 +27,6 @@
     background: var(--surface);
   }
 
-  .song {
-    flex: 1;
-    overflow: hidden;
-    font-weight: 600;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
   .icon {
     display: grid;
     place-items: center;
@@ -46,8 +38,4 @@
     height: 1.1rem;
   }
 
-  .empty {
-    color: var(--muted);
-    font-weight: normal;
-  }
 </style>
