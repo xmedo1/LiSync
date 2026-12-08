@@ -7,7 +7,9 @@ type Position = { time: string; seconds: number; line: number | null; paused: bo
 export type Tab = "text" | "sync" | "preview";
 export type Theme = "system" | "light" | "dark";
 // Must match `Settings` in lisync-core/src/settings.rs
-export type Settings = { theme: Theme; volume: number };
+export type Settings = { theme: Theme; volume: number; speed: number };
+export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
 type Song = {
   name: string;
   length: string | null;
@@ -153,7 +155,7 @@ export async function setDetails(details: Details) {
   await changeLyrics("set_details", details);
 }
 
-export const settings: Settings = $state({ theme: "system", volume: 1 });
+export const settings: Settings = $state({ theme: "system", volume: 1, speed: 1 });
 
 export async function loadSettings() {
   const loaded = await call<Settings>("load_settings");
@@ -161,11 +163,17 @@ export async function loadSettings() {
     Object.assign(settings, loaded);
   }
   setVolume(settings.volume);
+  setSpeed(settings.speed);
 }
 
 export function setVolume(volume: number) {
   settings.volume = volume;
   call("set_volume", { volume });
+}
+
+export function setSpeed(speed: number) {
+  settings.speed = speed;
+  call("set_speed", { speed });
 }
 
 export async function saveSettings() {

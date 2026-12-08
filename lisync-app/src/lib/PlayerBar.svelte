@@ -1,6 +1,19 @@
 <script lang="ts">
   import { Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX } from "@lucide/svelte";
-  import { app, call, saveSettings, setVolume, settings } from "#lib/app.svelte.js";
+  import {
+    app,
+    call,
+    saveSettings,
+    setSpeed,
+    setVolume,
+    settings,
+    SPEEDS,
+  } from "#lib/app.svelte.js";
+
+  function onSpeedChange(event: Event & { currentTarget: HTMLSelectElement }) {
+    setSpeed(Number(event.currentTarget.value));
+    saveSettings();
+  }
 
   const playing = $derived(!app.paused && !app.finished);
 </script>
@@ -45,6 +58,13 @@
       <span class="length">/ {app.length}</span>
     {/if}
   </span>
+
+  <select class="speed" value={settings.speed} onchange={onSpeedChange} aria-label="Speed" title="Speed">
+    {#each SPEEDS as speed (speed)}
+      <option value={speed}>{speed}×</option>
+    {/each}
+  </select>
+
   <label class="volume" title="Volume">
     {#if settings.volume === 0}
       <VolumeX />
@@ -102,11 +122,20 @@
     font-size: 0.9rem;
   }
 
+  .speed {
+    margin-left: auto;
+    padding: 0.3rem 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+  }
+
   .volume {
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    margin-left: auto;
     color: var(--muted);
   }
 
