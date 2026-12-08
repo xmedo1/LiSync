@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Choose a light or dark theme in the settings, or follow the system.
 - A volume slider in the player bar; the volume is remembered between runs.
 - Play the song from 0.5x to 2x speed without changing its pitch; the times you stamp are still in the song's own time, and the speed is remembered.
-- Choose the accent colour in the settings: green, blue, violet, orange or rose, each made to read well in both themes.
+- Choose the accent color in the settings: green, blue, violet, orange or rose, each made to read well in both themes.
 
 ## [0.5.0] - 2026-12-08
 
