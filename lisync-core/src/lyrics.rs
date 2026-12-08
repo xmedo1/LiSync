@@ -14,9 +14,17 @@ pub struct Line {
 }
 
 #[derive(Clone, Default, PartialEq)]
+pub struct Details {
+    pub title: String,
+    pub artist: String,
+    pub album: String,
+}
+
+#[derive(Clone, Default, PartialEq)]
 pub struct Lyrics {
     pub lines: Vec<Line>,
     next: usize,
+    details: Details,
 }
 
 impl Lyrics {
@@ -32,11 +40,15 @@ impl Lyrics {
                 time: None,
             });
         }
-        Lyrics { lines, next: 0 }
+        Lyrics {
+            lines,
+            ..Lyrics::default()
+        }
     }
 
     pub fn from_lrc(text: &str) -> Lyrics {
         let mut lines = Vec::new();
+        let mut details = Details::default();
         for raw in text.lines() {
             let (times, text) = split_times(raw.trim());
             let Some(text) = line_text(text) else {
@@ -44,6 +56,7 @@ impl Lyrics {
             };
             if times.is_empty() {
                 if text.starts_with('[') && text.ends_with(']') {
+                    read_tag(&text, &mut details);
                     continue;
                 }
                 lines.push(Line { text, time: None });
@@ -65,7 +78,11 @@ impl Lyrics {
             .iter()
             .position(|line| line.time.is_none())
             .unwrap_or(lines.len());
-        Lyrics { lines, next }
+        Lyrics {
+            lines,
+            next,
+            details,
+        }
     }
 
     pub fn load(path: &Path) -> Result<Lyrics> {
@@ -211,8 +228,44 @@ impl Lyrics {
         current
     }
 
+    pub fn details(&self) -> &Details {
+        &self.details
+    }
+
+    pub fn set_details(&mut self, details: Details) {
+        self.details = Details {
+            title: detail_text(&details.title),
+            artist: detail_text(&details.artist),
+            album: detail_text(&details.album),
+        };
+    }
+
+    pub fn fill_details(&mut self, from: &Details) {
+        let mut details = self.details.clone();
+        if details.title.is_empty() {
+            details.title = from.title.clone();
+        }
+        if details.artist.is_empty() {
+            details.artist = from.artist.clone();
+        }
+        if details.album.is_empty() {
+            details.album = from.album.clone();
+        }
+        self.set_details(details);
+    }
+
     pub fn to_lrc(&self) -> String {
         let mut lrc = String::new();
+        let tags = [
+            ("ti", &self.details.title),
+            ("ar", &self.details.artist),
+            ("al", &self.details.album),
+        ];
+        for (key, value) in tags {
+            if !value.is_empty() {
+                lrc.push_str(&format!("[{key}:{value}]\n"));
+            }
+        }
         for line in &self.lines {
             if let Some(time) = line.time {
                 lrc.push_str(&format!("[{}]{}\n", format_time(time), line.text));
@@ -235,6 +288,26 @@ fn line_text(text: &str) -> Option<String> {
         return None;
     }
     Some(text.to_string())
+}
+
+fn detail_text(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn read_tag(tag: &str, details: &mut Details) {
+    let Some(inside) = tag.strip_prefix('[').and_then(|tag| tag.strip_suffix(']')) else {
+        return;
+    };
+    let Some((key, value)) = inside.split_once(':') else {
+        return;
+    };
+    let value = detail_text(value);
+    match key.trim().to_ascii_lowercase().as_str() {
+        "ti" => details.title = value,
+        "ar" => details.artist = value,
+        "al" => details.album = value,
+        _ => {}
+    }
 }
 
 fn split_times(mut line: &str) -> (Vec<Duration>, &str) {
@@ -657,6 +730,53 @@ mod tests {
         let lyrics = lyrics.unwrap();
         assert_eq!(texts(&lyrics), ["One"]);
         assert_eq!(lyrics.lines[0].time, Some(secs(1)));
+    }
+
+    fn details(title: &str, artist: &str, album: &str) -> Details {
+        Details {
+            title: title.to_string(),
+            artist: artist.to_string(),
+            album: album.to_string(),
+        }
+    }
+
+    #[test]
+    fn reads_the_details_of_an_lrc() {
+        let lyrics =
+            Lyrics::from_lrc("[ti:Song]\n[AR: Some  one ]\n[al:Album]\n[by:me]\n[00:01.00]One");
+        assert!(*lyrics.details() == details("Song", "Some one", "Album"));
+        assert_eq!(texts(&lyrics), ["One"]);
+    }
+
+    #[test]
+    fn saves_the_details_before_the_lines() {
+        let mut lyrics = Lyrics::from_text("One");
+        lyrics.stamp_next(secs(1));
+        lyrics.set_details(details("Song", "Someone", ""));
+        assert_eq!(lyrics.to_lrc(), "[ti:Song]\n[ar:Someone]\n[00:01.00]One\n");
+    }
+
+    #[test]
+    fn details_are_kept_on_one_line() {
+        let mut lyrics = Lyrics::default();
+        lyrics.set_details(details(" Two\nlines   here ", "", ""));
+        assert_eq!(lyrics.details().title, "Two lines here");
+    }
+
+    #[test]
+    fn filling_details_keeps_the_ones_already_set() {
+        let mut lyrics = Lyrics::default();
+        lyrics.set_details(details("Own title", "", ""));
+        lyrics.fill_details(&details("Tag title", "Tag artist", ""));
+        assert!(*lyrics.details() == details("Own title", "Tag artist", ""));
+    }
+
+    #[test]
+    fn reads_back_the_details_it_saves() {
+        let mut lyrics = Lyrics::from_text("One");
+        lyrics.stamp_next(secs(1));
+        lyrics.set_details(details("Song [Live]", "A: B", "Album"));
+        assert!(Lyrics::from_lrc(&lyrics.to_lrc()) == lyrics);
     }
 
     #[test]
