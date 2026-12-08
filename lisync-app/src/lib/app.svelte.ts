@@ -5,6 +5,9 @@ export type Details = { title: string; artist: string; album: string };
 export type Lyrics = { lines: Line[]; next: number; details: Details };
 type Position = { time: string; seconds: number; line: number | null; paused: boolean; finished: boolean };
 export type Tab = "text" | "sync" | "preview";
+export type Theme = "system" | "light" | "dark";
+// Must match `Settings` in lisync-core/src/settings.rs
+export type Settings = { theme: Theme };
 type Song = {
   name: string;
   length: string | null;
@@ -148,6 +151,19 @@ export async function mergeLine(index: number) {
 
 export async function setDetails(details: Details) {
   await changeLyrics("set_details", details);
+}
+
+export const settings: Settings = $state({ theme: "system" });
+
+export async function loadSettings() {
+  const loaded = await call<Settings>("load_settings");
+  if (loaded) {
+    Object.assign(settings, loaded);
+  }
+}
+
+export async function saveSettings() {
+  await call("save_settings", { settings });
 }
 
 export async function undo() {

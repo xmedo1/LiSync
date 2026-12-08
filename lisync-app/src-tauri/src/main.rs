@@ -9,11 +9,12 @@ use std::time::Duration;
 use lisync_core::audio::AudioPlayer;
 use lisync_core::history::History;
 use lisync_core::lyrics::{Details, Lyrics, format_time};
+use lisync_core::settings::Settings;
 use lisync_core::tags::{Cover, read_tags};
 use lisync_core::waveform::load_peaks;
 use serde::Serialize;
 use tauri::ipc::Response;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
 const SEEK_STEP: Duration = Duration::from_secs(5);
@@ -135,6 +136,26 @@ async fn waveform(state: State<'_, AppState>) -> Result<Vec<f32>, String> {
         .await
         .map_err(|error| error.to_string())?;
     peaks.map_err(|error| error.to_string())
+}
+
+fn settings_path(app: &AppHandle) -> Result<PathBuf, String> {
+    let folder = app
+        .path()
+        .app_config_dir()
+        .map_err(|error| error.to_string())?;
+    Ok(folder.join("settings.json"))
+}
+
+#[tauri::command]
+fn load_settings(app: AppHandle) -> Result<Settings, String> {
+    Settings::load(&settings_path(&app)?).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn save_settings(settings: Settings, app: AppHandle) -> Result<(), String> {
+    settings
+        .save(&settings_path(&app)?)
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -392,6 +413,8 @@ fn main() -> ExitCode {
             song_details: Mutex::new(Details::default()),
         })
         .invoke_handler(tauri::generate_handler![
+            load_settings,
+            save_settings,
             open_audio,
             cover,
             open_lyrics,
