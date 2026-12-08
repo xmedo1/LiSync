@@ -82,6 +82,18 @@ impl AudioPlayer {
     pub fn is_finished(&self) -> bool {
         self.player.empty()
     }
+
+    pub fn set_volume(&self, volume: f32) {
+        self.player.set_volume(loudness(volume));
+    }
+}
+
+fn loudness(volume: f32) -> f32 {
+    if volume.is_nan() {
+        return 0.0;
+    }
+    let volume = volume.clamp(0.0, 1.0);
+    volume * volume
 }
 
 pub(crate) fn decode(path: &Path) -> Result<Decoder<BufReader<File>>> {
@@ -98,4 +110,23 @@ fn append_song(player: &Player, path: &Path) -> Result<Duration> {
     let duration = source.total_duration().unwrap_or(Duration::MAX);
     player.append(source);
     Ok(duration)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn loudness_grows_slowly_at_first() {
+        assert_eq!(loudness(0.0), 0.0);
+        assert_eq!(loudness(0.5), 0.25);
+        assert_eq!(loudness(1.0), 1.0);
+    }
+
+    #[test]
+    fn loudness_stays_between_silent_and_full() {
+        assert_eq!(loudness(-1.0), 0.0);
+        assert_eq!(loudness(2.0), 1.0);
+        assert_eq!(loudness(f32::NAN), 0.0);
+    }
 }
