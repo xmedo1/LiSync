@@ -1,7 +1,10 @@
 <script lang="ts">
-  import { Redo2, Undo2 } from "@lucide/svelte";
+  import { Redo2, Settings, Undo2 } from "@lucide/svelte";
+  import SettingsDialog from "#lib/SettingsDialog.svelte";
   import SongCard from "#lib/SongCard.svelte";
   import { app, openLyrics, openSong, redo, save, undo } from "#lib/app.svelte.js";
+
+  let settingsDialog: SettingsDialog | undefined = $state();
 </script>
 
 <header>
@@ -12,10 +15,20 @@
   <button class="icon" onclick={redo} aria-label="Redo" title="Redo (Ctrl + Y)">
     <Redo2 />
   </button>
+  <button
+    class="icon"
+    onclick={() => settingsDialog?.open()}
+    aria-label="Settings"
+    title="Settings"
+  >
+    <Settings />
+  </button>
   <button onclick={openSong}>Open song</button>
   <button onclick={openLyrics}>Open lyrics</button>
   <button class="primary" onclick={save} disabled={!app.song}>Save LRC</button>
 </header>
+
+<SettingsDialog bind:this={settingsDialog} />
 
 <style>
   header {

@@ -6,7 +6,24 @@
   import TextTab from "#lib/TextTab.svelte";
   import TopBar from "#lib/TopBar.svelte";
   import Waveform from "#lib/Waveform.svelte";
-  import { app, call, moveNext, redo, save, sync, undo, updatePosition } from "#lib/app.svelte.js";
+  import {
+    app,
+    call,
+    loadSettings,
+    moveNext,
+    redo,
+    save,
+    settings,
+    sync,
+    undo,
+    updatePosition,
+  } from "#lib/app.svelte.js";
+
+  loadSettings();
+
+  $effect(() => {
+    document.documentElement.dataset.theme = settings.theme;
+  });
 
   $effect(() => {
     const timer = setInterval(updatePosition, 100);
@@ -14,6 +31,9 @@
   });
 
   function onKeyDown(event: KeyboardEvent) {
+    if (document.querySelector("dialog[open]")) {
+      return;
+    }
     const syncing = app.tab === "sync";
     // while typing, keys belong to the text field, only shortcuts with Ctrl still work
     const typing = event.target instanceof HTMLInputElement;
@@ -90,6 +110,14 @@
     --accent: light-dark(#047857, #34d399);
     --on-accent: light-dark(#ffffff, #06140e);
     --error: light-dark(#c5221f, #f28b82);
+  }
+
+  :global(:root[data-theme="light"]) {
+    color-scheme: light;
+  }
+
+  :global(:root[data-theme="dark"]) {
+    color-scheme: dark;
   }
 
   :global(body) {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, call, setTime, waveform } from "#lib/app.svelte.js";
+  import { app, call, setTime, settings, waveform } from "#lib/app.svelte.js";
   import { Maximize2, ZoomIn, ZoomOut } from "@lucide/svelte";
   import { untrack } from "svelte";
 
@@ -36,6 +36,13 @@
   const duration = $derived(waveform.peaks.length / PEAKS_PER_SECOND);
   const loudest = $derived(loudestWindow(waveform.peaks));
   const minViewLength = $derived(Math.min(duration, width / (MAX_PIXELS_PER_PEAK * PEAKS_PER_SECOND)));
+
+  $effect(() => {
+    void settings.theme;
+    if (canvas) {
+      draw(canvas);
+    }
+  });
 
   $effect(() => {
     void waveform.peaks;
