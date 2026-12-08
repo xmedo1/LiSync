@@ -1,7 +1,7 @@
 # LiSync
 Desktop application for Linux and Windows (soon) that syncs song lyrics line by line and saves them as LRC files.
 
-> **Status:** early development. You can already sync lyrics, see them on the song's waveform and save an LRC file. Editing the lyrics and settings come in later versions.
+> **Status:** early development. You can already write, edit and sync lyrics, fix existing LRC files and preview the result. Settings and ready-made packages come in later versions.
 
 ## What it does
 
@@ -29,19 +29,44 @@ The program is `target/release/lisync-app` in the main folder (`lisync-app.exe` 
 
 ## Usage
 
-Open a song and its lyrics with the buttons at the top. The lyrics file is plain text with one lyric line per line; empty lines are left out.
-MP3, FLAC, OGG, WAV and M4A files can be played.
+Open a song and its lyrics with the buttons at the top. The lyrics can be plain text with one lyric line per line (empty lines are left out), or an LRC file to fix or finish; you can also type them in the Text tab.
+MP3, FLAC, OGG, WAV and M4A files can be played. The card at the top shows the song's cover, title and artist from its tags.
 
-The bold line is the one to sync next. While the song plays, the line being sung is highlighted and the list follows it. The waveform at the bottom shows the song, with a numbered marker for every synced line.
+The window has three tabs:
+
+- **Text**: edit the lyrics. Click a line to change it, or use Add above, Add below and Delete. The Title, Artist and Album fields are saved in the LRC file; empty ones are filled from the song's tags.
+- **Sync**: give the lines their times. The bold line is the one to sync next; while the song plays, the line being sung is highlighted and the list follows it.
+- **Preview**: see the synced lyrics like a music player shows them. Click a line to jump to it.
+
+The waveform and the player at the bottom stay in every tab.
 
 | Key or button | Action |
 |---|---|
 | Space or the play button | play / pause; after the song ends, play it again |
 | ← / → or the round arrow buttons | seek 5 seconds back / forward |
+| Ctrl+Z or the undo arrow | undo the last change to the lyrics |
+| Ctrl+Y, Ctrl+Shift+Z or the redo arrow | redo it |
+| Ctrl+S or Save LRC | save `song.lrc` next to the audio file (asks before replacing an existing one) |
+
+In the Sync tab:
+
+| Key | Action |
+|---|---|
 | Enter | give the bold line the current time and move to the next one |
 | ↑ / ↓ | move the bold line without giving it a time, to sync a line again |
 | Backspace | take back the time of the line above and rewind to 3 s before it |
-| Ctrl+S or Save LRC | save `song.lrc` next to the audio file (asks before replacing an existing one) |
+
+Click a line or its marker to select it, then use -0.1 s / +0.1 s to move its time a little.
+
+In the Text tab, while typing in a line:
+
+| Key | Action |
+|---|---|
+| Enter | add a new line, or split the line at the cursor |
+| Backspace at the start | join the line with the one above; in an emptied line, delete it |
+| Delete at the end | join the line with the one below |
+| Esc | stop adding lines |
+| Ctrl+Z | first undo the typing in this line, then the changes to the lyrics |
 
 | Mouse | Action |
 |---|---|
@@ -51,7 +76,6 @@ The bold line is the one to sync next. While the song plays, the line being sung
 | Mouse wheel | scroll the waveform |
 | Buttons in the waveform's corner | zoom out, zoom in, show the whole song |
 
-Click a line or its marker to select it, then use -0.1 s / +0.1 s to move its time a little.
 
 ## Development
 
