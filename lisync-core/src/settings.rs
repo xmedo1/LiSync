@@ -15,10 +15,20 @@ pub enum Theme {
     Dark,
 }
 
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     pub theme: Theme,
+    pub volume: f32,
+}
+
+impl Default for Settings {
+    fn default() -> Settings {
+        Settings {
+            theme: Theme::default(),
+            volume: 1.0,
+        }
+    }
 }
 
 impl Settings {
@@ -79,7 +89,10 @@ mod tests {
     fn saves_and_loads_the_same_settings() {
         let folder = empty_folder("settings-round-trip");
         let path = folder.join("LiSync").join("settings.json");
-        let settings = Settings { theme: Theme::Dark };
+        let settings = Settings {
+            theme: Theme::Dark,
+            volume: 0.5,
+        };
 
         settings.save(&path).unwrap();
         let loaded = Settings::load(&path);
@@ -92,6 +105,7 @@ mod tests {
     fn missing_and_unknown_settings_are_fine() {
         let settings: Settings = serde_json::from_str("{}").unwrap();
         assert!(settings.theme == Theme::System);
+        assert_eq!(settings.volume, 1.0);
         let settings: Settings =
             serde_json::from_str(r#"{ "theme": "light", "fromTheFuture": true }"#).unwrap();
         assert!(settings.theme == Theme::Light);

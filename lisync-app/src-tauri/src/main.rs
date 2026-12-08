@@ -28,6 +28,7 @@ struct AppState {
     lrc_path: Mutex<Option<PathBuf>>,
     cover: Mutex<Option<Cover>>,
     song_details: Mutex<Details>,
+    volume: Mutex<f32>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -168,6 +169,7 @@ async fn open_audio(
     };
 
     let player = AudioPlayer::open(&path).map_err(|error| error.to_string())?;
+    player.set_volume(*lock(&state.volume));
     player.play();
     let length = player.duration().map(format_time);
     *lock(&state.audio) = Some(player);
@@ -231,6 +233,14 @@ fn toggle_pause(state: State<'_, AppState>) -> Result<(), String> {
         player.toggle_pause().map_err(|error| error.to_string())?;
     }
     Ok(())
+}
+
+#[tauri::command]
+fn set_volume(volume: f32, state: State<'_, AppState>) {
+    *lock(&state.volume) = volume;
+    if let Some(player) = lock(&state.audio).as_ref() {
+        player.set_volume(volume);
+    }
 }
 
 #[tauri::command]
@@ -411,6 +421,7 @@ fn main() -> ExitCode {
             lrc_path: Mutex::new(None),
             cover: Mutex::new(None),
             song_details: Mutex::new(Details::default()),
+            volume: Mutex::new(1.0),
         })
         .invoke_handler(tauri::generate_handler![
             load_settings,
@@ -419,6 +430,7 @@ fn main() -> ExitCode {
             cover,
             open_lyrics,
             toggle_pause,
+            set_volume,
             seek_step,
             position,
             stamp,
