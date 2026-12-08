@@ -1,8 +1,13 @@
 <script lang="ts">
-  import { app } from "#lib/app.svelte.js";
+  import { app, call } from "#lib/app.svelte.js";
 
   const items: HTMLLIElement[] = [];
-  const synced = $derived(app.lyrics.lines.some((line) => line.time !== null));
+  const synced = $derived(app.lyrics.lines.some((line) => line.seconds !== null));
+
+  function seekTo(seconds: number) {
+    app.seconds = seconds;
+    call("seek_to", { seconds });
+  }
 
   $effect(() => {
     if (app.current !== null) {
@@ -15,8 +20,11 @@
   {#if synced}
     <ol>
       {#each app.lyrics.lines as line, index}
-        {#if line.time !== null}
-          <li bind:this={items[index]} class:current={index === app.current}>{line.text}</li>
+        {#if line.seconds !== null}
+          {@const seconds = line.seconds}
+          <li bind:this={items[index]} class:current={index === app.current}>
+            <button onclick={() => seekTo(seconds)}>{line.text}</button>
+          </li>
         {/if}
       {/each}
     </ol>
@@ -47,6 +55,20 @@
     transition:
       color 0.2s,
       transform 0.2s;
+  }
+
+  button {
+    padding: 0.1rem 0.5rem;
+    border: none;
+    border-radius: 0.4rem;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:hover {
+    color: var(--text);
   }
 
   .current {
