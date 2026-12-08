@@ -9,8 +9,10 @@ use std::time::Duration;
 use lisync_core::audio::AudioPlayer;
 use lisync_core::history::History;
 use lisync_core::lyrics::{Lyrics, format_time};
+use lisync_core::tags::{Cover, read_tags};
 use lisync_core::waveform::load_peaks;
 use serde::Serialize;
+use tauri::ipc::Response;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
@@ -23,6 +25,7 @@ struct AppState {
     lyrics: Mutex<Lyrics>,
     history: Mutex<History<Lyrics>>,
     lrc_path: Mutex<Option<PathBuf>>,
+    cover: Mutex<Option<Cover>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -55,6 +58,9 @@ struct LyricsView {
 struct SongView {
     name: String,
     length: Option<String>,
+    title: Option<String>,
+    artist: Option<String>,
+    cover_type: Option<String>,
 }
 
 fn lyrics_view(lyrics: &Lyrics) -> LyricsView {
@@ -130,11 +136,21 @@ async fn open_audio(
     *lock(&state.audio) = Some(player);
     *lock(&state.lrc_path) = Some(path.with_extension("lrc"));
 
+    let tags = read_tags(&path).unwrap_or_default();
+    let cover_type = tags.cover.as_ref().map(|cover| cover.mime_type.clone());
+    *lock(&state.cover) = tags.cover;
+
     let name = match path.file_name() {
         Some(name) => name.to_string_lossy().into_owned(),
         None => path.display().to_string(),
     };
-    Ok(Some(SongView { name, length }))
+    Ok(Some(SongView {
+        name,
+        length,
+        title: tags.title,
+        artist: tags.artist,
+        cover_type,
+    }))
 }
 
 #[tauri::command]
@@ -151,6 +167,15 @@ async fn open_lyrics(
     *lock(&state.lyrics) = lyrics;
     lock(&state.history).clear();
     Ok(Some(view))
+}
+
+#[tauri::command]
+fn cover(state: State<'_, AppState>) -> Response {
+    let data = match lock(&state.cover).as_ref() {
+        Some(cover) => cover.data.clone(),
+        None => Vec::new(),
+    };
+    Response::new(data)
 }
 
 #[tauri::command]
@@ -323,9 +348,11 @@ fn main() -> ExitCode {
             lyrics: Mutex::new(Lyrics::default()),
             history: Mutex::new(History::default()),
             lrc_path: Mutex::new(None),
+            cover: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![
             open_audio,
+            cover,
             open_lyrics,
             toggle_pause,
             seek_step,

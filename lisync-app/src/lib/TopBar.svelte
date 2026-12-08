@@ -1,10 +1,11 @@
 <script lang="ts">
   import { Redo2, Undo2 } from "@lucide/svelte";
+  import SongCard from "#lib/SongCard.svelte";
   import { app, openLyrics, openSong, redo, save, undo } from "#lib/app.svelte.js";
 </script>
 
 <header>
-  <span class="song" class:empty={!app.song}>{app.song || "No song open"}</span>
+  <SongCard />
   <button class="icon" onclick={undo} aria-label="Undo" title="Undo (Ctrl + Z)">
     <Undo2 />
   </button>
