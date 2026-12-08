@@ -1,7 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 
 export type Line = { text: string; time: string | null; seconds: number | null };
-export type Lyrics = { lines: Line[]; next: number };
+export type Details = { title: string; artist: string; album: string };
+export type Lyrics = { lines: Line[]; next: number; details: Details };
 type Position = { time: string; seconds: number; line: number | null; paused: boolean; finished: boolean };
 export type Tab = "text" | "sync";
 type Song = {
@@ -10,6 +11,7 @@ type Song = {
   title: string | null;
   artist: string | null;
   cover_type: string | null;
+  lyrics: Lyrics;
 };
 
 export const app = $state({
@@ -19,7 +21,7 @@ export const app = $state({
   title: null as string | null,
   artist: null as string | null,
   cover: "",
-  lyrics: { lines: [], next: 0 } as Lyrics,
+  lyrics: { lines: [], next: 0, details: { title: "", artist: "", album: "" } } as Lyrics,
   position: "00:00.00",
   seconds: 0,
   current: null as number | null,
@@ -52,6 +54,7 @@ export async function openSong() {
     app.length = song.length;
     app.title = song.title;
     app.artist = song.artist;
+    app.lyrics = song.lyrics;
     app.saved = "";
     loadCover(song.cover_type);
     loadWaveform(song.name);
@@ -141,6 +144,10 @@ export async function mergeLine(index: number) {
   if (await changeLyrics("merge_line", { index })) {
     app.selected = index;
   }
+}
+
+export async function setDetails(details: Details) {
+  await changeLyrics("set_details", details);
 }
 
 export async function undo() {

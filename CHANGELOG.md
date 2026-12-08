@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Undo and redo every change to the lyrics with Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z), or with the arrows in the top bar. Dragging a marker is one step, and in a line you are typing in, Ctrl+Z first undoes the typing.
 - Open LRC files to fix or finish them: synced lines keep their times, the rest are left to sync.
 - A song card in the top bar shows the cover, title and artist from the song's tags; hold the mouse over it to see the file name.
+- Title, artist and album fields in the Text tab, saved in the LRC file and read back from it. Empty fields are filled from the song's tags.
 
 ### Changed
 
