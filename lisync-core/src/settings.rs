@@ -20,6 +20,7 @@ pub enum Theme {
 pub struct Settings {
     pub theme: Theme,
     pub volume: f32,
+    pub speed: f32,
 }
 
 impl Default for Settings {
@@ -27,6 +28,7 @@ impl Default for Settings {
         Settings {
             theme: Theme::default(),
             volume: 1.0,
+            speed: 1.0,
         }
     }
 }
@@ -92,6 +94,7 @@ mod tests {
         let settings = Settings {
             theme: Theme::Dark,
             volume: 0.5,
+            speed: 0.75,
         };
 
         settings.save(&path).unwrap();
@@ -106,6 +109,7 @@ mod tests {
         let settings: Settings = serde_json::from_str("{}").unwrap();
         assert!(settings.theme == Theme::System);
         assert_eq!(settings.volume, 1.0);
+        assert_eq!(settings.speed, 1.0);
         let settings: Settings =
             serde_json::from_str(r#"{ "theme": "light", "fromTheFuture": true }"#).unwrap();
         assert!(settings.theme == Theme::Light);
