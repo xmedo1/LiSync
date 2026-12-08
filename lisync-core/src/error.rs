@@ -30,6 +30,9 @@ pub enum Error {
         source: FileParseError,
     },
 
+    #[error("could not change the speed: {0}")]
+    Stretch(#[from] wsola::Error),
+
     #[error("{} is not valid settings: {source}", path.display())]
     BadSettings {
         path: PathBuf,
