@@ -39,6 +39,7 @@
 
   $effect(() => {
     void settings.theme;
+    void settings.accent;
     if (canvas) {
       draw(canvas);
     }
