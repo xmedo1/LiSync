@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use lisync_core::audio::AudioPlayer;
 use lisync_core::history::History;
-use lisync_core::lyrics::{Lyrics, format_time};
+use lisync_core::lyrics::{Details, Lyrics, format_time};
 use lisync_core::tags::{Cover, read_tags};
 use lisync_core::waveform::load_peaks;
 use serde::Serialize;
@@ -26,6 +26,7 @@ struct AppState {
     history: Mutex<History<Lyrics>>,
     lrc_path: Mutex<Option<PathBuf>>,
     cover: Mutex<Option<Cover>>,
+    song_details: Mutex<Details>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -49,9 +50,17 @@ struct PositionView {
 }
 
 #[derive(Serialize)]
+struct DetailsView {
+    title: String,
+    artist: String,
+    album: String,
+}
+
+#[derive(Serialize)]
 struct LyricsView {
     lines: Vec<LineView>,
     next: usize,
+    details: DetailsView,
 }
 
 #[derive(Serialize)]
@@ -61,6 +70,7 @@ struct SongView {
     title: Option<String>,
     artist: Option<String>,
     cover_type: Option<String>,
+    lyrics: LyricsView,
 }
 
 fn lyrics_view(lyrics: &Lyrics) -> LyricsView {
@@ -72,9 +82,15 @@ fn lyrics_view(lyrics: &Lyrics) -> LyricsView {
             seconds: line.time.map(|time| time.as_secs_f64()),
         });
     }
+    let details = lyrics.details();
     LyricsView {
         lines,
         next: lyrics.next(),
+        details: DetailsView {
+            title: details.title.clone(),
+            artist: details.artist.clone(),
+            album: details.album.clone(),
+        },
     }
 }
 
@@ -139,6 +155,13 @@ async fn open_audio(
     let tags = read_tags(&path).unwrap_or_default();
     let cover_type = tags.cover.as_ref().map(|cover| cover.mime_type.clone());
     *lock(&state.cover) = tags.cover;
+    let details = Details {
+        title: tags.title.clone().unwrap_or_default(),
+        artist: tags.artist.clone().unwrap_or_default(),
+        album: tags.album.unwrap_or_default(),
+    };
+    let lyrics = change(&state, |lyrics| lyrics.fill_details(&details));
+    *lock(&state.song_details) = details;
 
     let name = match path.file_name() {
         Some(name) => name.to_string_lossy().into_owned(),
@@ -150,6 +173,7 @@ async fn open_audio(
         title: tags.title,
         artist: tags.artist,
         cover_type,
+        lyrics,
     }))
 }
 
@@ -162,7 +186,8 @@ async fn open_lyrics(
         return Ok(None);
     };
 
-    let lyrics = Lyrics::load(&path).map_err(|error| error.to_string())?;
+    let mut lyrics = Lyrics::load(&path).map_err(|error| error.to_string())?;
+    lyrics.fill_details(&lock(&state.song_details));
     let view = lyrics_view(&lyrics);
     *lock(&state.lyrics) = lyrics;
     lock(&state.history).clear();
@@ -297,6 +322,21 @@ fn merge_line(index: usize, state: State<'_, AppState>) -> LyricsView {
 }
 
 #[tauri::command]
+fn set_details(
+    title: String,
+    artist: String,
+    album: String,
+    state: State<'_, AppState>,
+) -> LyricsView {
+    let details = Details {
+        title,
+        artist,
+        album,
+    };
+    change(&state, |lyrics| lyrics.set_details(details))
+}
+
+#[tauri::command]
 fn undo(state: State<'_, AppState>) -> LyricsView {
     let mut lyrics = lock(&state.lyrics);
     lock(&state.history).undo(&mut lyrics);
@@ -349,6 +389,7 @@ fn main() -> ExitCode {
             history: Mutex::new(History::default()),
             lrc_path: Mutex::new(None),
             cover: Mutex::new(None),
+            song_details: Mutex::new(Details::default()),
         })
         .invoke_handler(tauri::generate_handler![
             open_audio,
@@ -368,6 +409,7 @@ fn main() -> ExitCode {
             delete_line,
             split_line,
             merge_line,
+            set_details,
             waveform,
             seek_to,
             checkpoint,

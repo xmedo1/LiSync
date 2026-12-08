@@ -7,8 +7,10 @@
     insertLine,
     mergeLine,
     redo,
+    setDetails,
     splitLine,
     undo,
+    type Details,
   } from "#lib/app.svelte.js";
   
   let inserting: number | null = $state(null);
@@ -118,6 +120,10 @@
     inputs[index]?.setSelectionRange(cursor, cursor);
   }
 
+  function onDetailChange(event: Event & { currentTarget: HTMLInputElement }, field: keyof Details) {
+    setDetails({ ...app.lyrics.details, [field]: event.currentTarget.value });
+  }
+
   function deleteSelected() {
     if (app.selected !== null) {
       deleteLine(app.selected);
@@ -141,6 +147,20 @@
 {/snippet}
 
 <section>
+  <div class="details">
+    <label>
+      Title
+      <input value={app.lyrics.details.title} onchange={(event) => onDetailChange(event, "title")} />
+    </label>
+    <label>
+      Artist
+      <input value={app.lyrics.details.artist} onchange={(event) => onDetailChange(event, "artist")} />
+    </label>
+    <label>
+      Album
+      <input value={app.lyrics.details.album} onchange={(event) => onDetailChange(event, "album")} />
+    </label>
+  </div>
   <div class="tools">
     <button onclick={() => startInsert(false)}>Add above</button>
     <button onclick={() => startInsert(true)}>Add below</button>
@@ -180,6 +200,27 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+  }
+
+  .details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem 0;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .details input {
+    border-color: var(--border);
+    color: var(--text);
+    font-size: 1rem;
   }
 
   .tools {
