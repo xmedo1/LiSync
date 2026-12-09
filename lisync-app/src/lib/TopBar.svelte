@@ -36,10 +36,10 @@
   </div>
 
   <div class="actions">
-    <button class="icon" onclick={undo} aria-label="Undo" title="Undo (Ctrl + Z)">
+    <button class="icon" onclick={undo} disabled={!app.lyrics.canUndo} aria-label="Undo" title="Undo (Ctrl + Z)">
       <Undo2 />
     </button>
-    <button class="icon" onclick={redo} aria-label="Redo" title="Redo (Ctrl + Y)">
+    <button class="icon" onclick={redo} disabled={!app.lyrics.canRedo} aria-label="Redo" title="Redo (Ctrl + Y)">
       <Redo2 />
     </button>
     <button
