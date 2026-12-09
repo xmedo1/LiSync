@@ -56,35 +56,43 @@ impl Lyrics {
     }
 
     pub fn from_lrc(text: &str) -> Lyrics {
-        let mut lines = Vec::new();
+        let mut lines: Vec<Line> = Vec::new();
         let mut details = Details::default();
+        let mut offset = 0;
+        let mut sung_again = false;
         for raw in text.lines() {
             let (times, text) = split_times(raw.trim());
+            let text = remove_word_times(text);
             if times.is_empty() {
-                if text.is_empty() {
+                if let Some((key, value)) = tag(&text) {
+                    read_tag(&key, value, &mut details, &mut offset);
                     continue;
                 }
-                if text.starts_with('[') && text.ends_with(']') {
-                    read_tag(text, &mut details);
+                if text.is_empty() && lines.last().is_none_or(Line::is_break) {
                     continue;
                 }
-                lines.push(Line {
-                    text: text.to_string(),
-                    time: None,
-                });
+                lines.push(Line { text, time: None });
             } else {
+                sung_again |= times.len() > 1;
                 for time in times {
                     lines.push(Line {
-                        text: text.to_string(),
+                        text: text.clone(),
                         time: Some(time),
                     });
                 }
             }
         }
-
-        // A line sung more than once can list all its times, so the copies must be put in order
-        if lines.iter().all(|line| line.time.is_some()) {
-            lines.sort_by_key(|line| line.time);
+        while lines
+            .last()
+            .is_some_and(|line| line.is_break() && line.time.is_none())
+        {
+            lines.pop();
+        }
+        if sung_again {
+            lines.sort_by_key(|line| line.time.unwrap_or(Duration::MAX));
+        }
+        for line in &mut lines {
+            line.time = line.time.map(|time| shift(time, offset));
         }
         let next = lines
             .iter()
@@ -306,20 +314,51 @@ fn detail_text(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn read_tag(tag: &str, details: &mut Details) {
-    let Some(inside) = tag.strip_prefix('[').and_then(|tag| tag.strip_suffix(']')) else {
-        return;
-    };
-    let Some((key, value)) = inside.split_once(':') else {
-        return;
-    };
-    let value = detail_text(value);
-    match key.trim().to_ascii_lowercase().as_str() {
-        "ti" => details.title = value,
-        "ar" => details.artist = value,
-        "al" => details.album = value,
+fn tag(line: &str) -> Option<(String, &str)> {
+    let inside = line.strip_prefix('[')?.strip_suffix(']')?;
+    let (key, value) = inside.split_once(':')?;
+    let key = key.trim();
+    if key.is_empty() || key.len() > 10 || !key.chars().all(|c| c.is_ascii_alphabetic()) {
+        return None;
+    }
+    Some((key.to_ascii_lowercase(), value))
+}
+
+fn read_tag(key: &str, value: &str, details: &mut Details, offset: &mut i64) {
+    match key {
+        "ar" => details.artist = detail_text(value),
+        "ti" => details.title = detail_text(value),
+        "al" => details.album = detail_text(value),
+        "offset" => *offset = value.trim().parse::<i64>().unwrap_or(0).saturating_neg(),
         _ => {}
     }
+}
+
+fn shift(time: Duration, millis: i64) -> Duration {
+    let by = Duration::from_millis(millis.unsigned_abs());
+    if millis < 0 {
+        time.saturating_sub(by)
+    } else {
+        time.saturating_add(by)
+    }
+}
+
+fn remove_word_times(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(start) = rest.find('<') {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+        match after.find('>') {
+            Some(end) if parse_time(&after[..end]).is_some() => rest = &after[end + 1..],
+            _ => {
+                out.push('<');
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    detail_text(&out)
 }
 
 fn split_times(mut line: &str) -> (Vec<Duration>, &str) {
@@ -336,13 +375,14 @@ fn split_times(mut line: &str) -> (Vec<Duration>, &str) {
 
 fn parse_time(tag: &str) -> Option<Duration> {
     let (minutes, rest) = tag.split_once(':')?;
-    let (seconds, fraction) = rest.split_once('.').unwrap_or((rest, ""));
+    let (seconds, fraction) = rest.split_once(['.', ':']).unwrap_or((rest, ""));
     let minutes: u64 = minutes.parse().ok()?;
     let seconds: u64 = seconds.parse().ok()?;
-    if seconds >= 60 || fraction.len() > 3 || !fraction.chars().all(|c| c.is_ascii_digit()) {
+    if seconds >= 60 || !fraction.chars().all(|c| c.is_ascii_digit()) {
         return None;
     }
-    let millis: u64 = format!("{fraction:0<3}").parse().ok()?;
+    let millis = format!("{fraction:0<3}");
+    let millis: u64 = millis.get(..3)?.parse().ok()?;
     let whole = minutes.checked_mul(60)?.checked_add(seconds)?;
     Duration::from_secs(whole).checked_add(Duration::from_millis(millis))
 }
@@ -728,6 +768,72 @@ mod tests {
         lyrics.stamp_next(secs(5));
         assert_eq!(lyrics.to_lrc(), "[00:01.00]One\n[00:05.00]\n");
         assert!(Lyrics::from_lrc(&lyrics.to_lrc()).lines[1].is_break());
+    }
+
+    fn times(lyrics: &Lyrics) -> Vec<Option<Duration>> {
+        let mut times = Vec::new();
+        for line in &lyrics.lines {
+            times.push(line.time);
+        }
+        times
+    }
+
+    #[test]
+    fn reads_other_ways_of_writing_a_time() {
+        let lyrics = Lyrics::from_lrc("[00:01:50]A\n[00:02.123456]B");
+        assert_eq!(
+            times(&lyrics),
+            [
+                Some(Duration::from_millis(1_500)),
+                Some(Duration::from_millis(2_123))
+            ]
+        );
+    }
+
+    #[test]
+    fn an_offset_moves_every_time() {
+        let lyrics = Lyrics::from_lrc("[offset:+200]\n[00:01.00]One\n[00:00.10]Early");
+        assert_eq!(
+            times(&lyrics),
+            [Some(Duration::from_millis(800)), Some(Duration::ZERO)]
+        );
+        let lyrics = Lyrics::from_lrc("[offset:-500]\n[00:01.00]One");
+        assert_eq!(times(&lyrics), [Some(Duration::from_millis(1_500))]);
+    }
+
+    #[test]
+    fn a_huge_offset_does_not_overflow() {
+        let lyrics = Lyrics::from_lrc("[offset:-9223372036854775808]\n[00:01.00]One");
+        assert!(lyrics.lines[0].time > Some(secs(1)));
+    }
+
+    #[test]
+    fn word_times_are_taken_out() {
+        let lyrics = Lyrics::from_lrc("[00:01.00]<00:01.00>Hold <00:01.50>on <tight>");
+        assert_eq!(texts(&lyrics), ["Hold on <tight>"]);
+    }
+
+    #[test]
+    fn a_section_name_in_brackets_stays_in_the_lyrics() {
+        let lyrics = Lyrics::from_lrc("[Chorus]\n[00:01.00][Verse 2: Someone]");
+        assert_eq!(texts(&lyrics), ["[Chorus]", "[Verse 2: Someone]"]);
+        assert_eq!(times(&lyrics), [None, Some(secs(1))]);
+    }
+
+    #[test]
+    fn empty_lines_without_a_time_become_one_break() {
+        let lyrics = Lyrics::from_lrc("\nOne\n\n\nTwo\n[00:05.00]\n\n\n[00:09.00]Three\n\n");
+        assert_eq!(texts(&lyrics), ["One", "", "Two", "", "Three"]);
+        assert_eq!(
+            times(&lyrics),
+            [None, None, None, Some(secs(5)), Some(secs(9))]
+        );
+    }
+
+    #[test]
+    fn lines_out_of_order_stay_where_they_are() {
+        let lyrics = Lyrics::from_lrc("[00:05.00]B\n[00:01.00]A");
+        assert_eq!(texts(&lyrics), ["B", "A"]);
     }
 
     #[test]
