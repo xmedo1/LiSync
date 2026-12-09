@@ -13,6 +13,12 @@ pub struct Line {
     pub time: Option<Duration>,
 }
 
+impl Line {
+    pub fn is_break(&self) -> bool {
+        self.text.is_empty()
+    }
+}
+
 #[derive(Clone, Default, PartialEq)]
 pub struct Details {
     pub title: String,
@@ -29,16 +35,19 @@ pub struct Lyrics {
 
 impl Lyrics {
     pub fn from_text(text: &str) -> Lyrics {
-        let mut lines = Vec::new();
+        let mut lines: Vec<Line> = Vec::new();
         for raw in text.lines() {
             let line = raw.trim();
-            if line.is_empty() {
+            if line.is_empty() && lines.last().is_none_or(Line::is_break) {
                 continue;
             }
             lines.push(Line {
                 text: line.to_string(),
                 time: None,
             });
+        }
+        if lines.last().is_some_and(Line::is_break) {
+            lines.pop();
         }
         Lyrics {
             lines,
@@ -51,19 +60,22 @@ impl Lyrics {
         let mut details = Details::default();
         for raw in text.lines() {
             let (times, text) = split_times(raw.trim());
-            let Some(text) = line_text(text) else {
-                continue;
-            };
             if times.is_empty() {
-                if text.starts_with('[') && text.ends_with(']') {
-                    read_tag(&text, &mut details);
+                if text.is_empty() {
                     continue;
                 }
-                lines.push(Line { text, time: None });
+                if text.starts_with('[') && text.ends_with(']') {
+                    read_tag(text, &mut details);
+                    continue;
+                }
+                lines.push(Line {
+                    text: text.to_string(),
+                    time: None,
+                });
             } else {
                 for time in times {
                     lines.push(Line {
-                        text: text.clone(),
+                        text: text.to_string(),
                         time: Some(time),
                     });
                 }
@@ -212,7 +224,7 @@ impl Lyrics {
             return;
         }
         let text = format!("{} {}", self.lines[index].text, self.lines[index + 1].text);
-        self.lines[index].text = text;
+        self.lines[index].text = text.trim().to_string();
         self.delete(index + 1);
     }
 
@@ -358,8 +370,21 @@ mod tests {
     }
 
     #[test]
-    fn trims_lines_and_leaves_out_empty_ones() {
-        let lyrics = Lyrics::from_text("  One  \n\n\tTwo\n   \n");
+    fn trims_lines() {
+        let lyrics = Lyrics::from_text("  One  \n\tTwo\n");
+        assert_eq!(texts(&lyrics), ["One", "Two"]);
+    }
+
+    #[test]
+    fn empty_lines_between_verses_become_one_break() {
+        let lyrics = Lyrics::from_text("One\n\nTwo\n\n \n\nThree");
+        assert_eq!(texts(&lyrics), ["One", "", "Two", "", "Three"]);
+        assert!(lyrics.lines[1].is_break());
+    }
+
+    #[test]
+    fn empty_lines_at_the_start_and_end_are_left_out() {
+        let lyrics = Lyrics::from_text("\n\nOne\nTwo\n\n\n");
         assert_eq!(texts(&lyrics), ["One", "Two"]);
     }
 
@@ -649,6 +674,13 @@ mod tests {
     }
 
     #[test]
+    fn merging_with_a_break_leaves_no_extra_space() {
+        let mut lyrics = Lyrics::from_text("One\n\nTwo");
+        lyrics.merge(0);
+        assert_eq!(texts(&lyrics), ["One", "Two"]);
+    }
+
+    #[test]
     fn merging_the_last_line_changes_nothing() {
         let mut lyrics = Lyrics::from_text("One\nTwo");
         lyrics.merge(1);
@@ -678,8 +710,24 @@ mod tests {
 
     #[test]
     fn skips_tags_and_empty_lines() {
-        let lyrics = Lyrics::from_lrc("[ar:Someone]\n[ti:Song]\n\n[00:01.00]One\n[00:02.00]\n");
+        let lyrics = Lyrics::from_lrc("[ar:Someone]\n[ti:Song]\n\n[00:01.00]One\n");
         assert_eq!(texts(&lyrics), ["One"]);
+    }
+
+    #[test]
+    fn a_bare_time_is_a_break() {
+        let lyrics = Lyrics::from_lrc("[00:01.00]One\n[00:05.00]\n[00:09.00]Two");
+        assert_eq!(texts(&lyrics), ["One", "", "Two"]);
+        assert_eq!(lyrics.lines[1].time, Some(secs(5)));
+    }
+
+    #[test]
+    fn a_synced_break_is_saved_as_a_bare_time() {
+        let mut lyrics = Lyrics::from_text("One\n\nTwo");
+        lyrics.stamp_next(secs(1));
+        lyrics.stamp_next(secs(5));
+        assert_eq!(lyrics.to_lrc(), "[00:01.00]One\n[00:05.00]\n");
+        assert!(Lyrics::from_lrc(&lyrics.to_lrc()).lines[1].is_break());
     }
 
     #[test]
