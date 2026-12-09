@@ -172,7 +172,6 @@ async fn open_audio(
     let player = AudioPlayer::open(&path).map_err(|error| error.to_string())?;
     player.set_volume(*lock(&state.volume));
     player.set_speed(*lock(&state.speed));
-    player.play();
     let length = player.duration().map(format_time);
     *lock(&state.audio) = Some(player);
     *lock(&state.lrc_path) = Some(path.with_extension("lrc"));
