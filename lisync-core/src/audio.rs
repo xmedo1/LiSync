@@ -38,10 +38,6 @@ impl AudioPlayer {
         &self.path
     }
 
-    pub fn play(&self) {
-        self.player.play();
-    }
-
     pub fn toggle_pause(&self) -> Result<()> {
         if self.is_finished() {
             append_song(&self.player, &self.path, &self.control)?;
@@ -117,7 +113,7 @@ pub(crate) fn decode(path: &Path) -> Result<Decoder<BufReader<File>>> {
 fn append_song(player: &Player, path: &Path, control: &Control) -> Result<Duration> {
     let source = decode(path)?;
     let duration = source.total_duration().unwrap_or(Duration::MAX);
-    player.append(Stretch::new(source, control.clone())?);
+    player.append(Stretch::new(source, control.clone()));
     Ok(duration)
 }
 
