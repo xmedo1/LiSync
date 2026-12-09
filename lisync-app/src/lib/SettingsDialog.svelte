@@ -1,6 +1,12 @@
 <script lang="ts">
   import { Check } from "@lucide/svelte";
-  import { saveSettings, settings, type Accent, type Theme } from "#lib/app.svelte.js";
+  import {
+    saveSettings,
+    settings,
+    type Accent,
+    type Theme,
+    type TitleBar,
+  } from "#lib/app.svelte.js";
 
   let dialog: HTMLDialogElement | undefined = $state();
 
@@ -18,12 +24,22 @@
     { id: "rose", label: "Rose" },
   ];
 
+  const titleBars: { id: TitleBar; label: string }[] = [
+    { id: "custom", label: "LiSync" },
+    { id: "system", label: "System" },
+  ];
+
   export function open() {
     dialog?.showModal();
   }
 
   function setTheme(theme: Theme) {
     settings.theme = theme;
+    saveSettings();
+  }
+
+  function setTitleBar(titleBar: TitleBar) {
+    settings.titleBar = titleBar;
     saveSettings();
   }
 
@@ -68,6 +84,21 @@
         </button>
       {/each}
     </div>
+  </fieldset>
+  <fieldset>
+    <legend>Title bar</legend>
+    <p class="note">Changes the next time LiSync starts.</p>
+    {#each titleBars as titleBar (titleBar.id)}
+      <label>
+        <input
+          type="radio"
+          name="title-bar"
+          checked={settings.titleBar === titleBar.id}
+          onchange={() => setTitleBar(titleBar.id)}
+        />
+        {titleBar.label}
+      </label>
+    {/each}
   </fieldset>
   <form method="dialog">
     <button class="primary">Close</button>
@@ -146,6 +177,12 @@
   .swatch :global(svg) {
     width: 1rem;
     height: 1rem;
+  }
+
+  .note {
+    margin: 0 0 0.2rem;
+    color: var(--muted);
+    font-size: 0.85rem;
   }
 
   form {

@@ -7,8 +7,15 @@ type Position = { time: string; seconds: number; line: number | null; paused: bo
 export type Tab = "text" | "sync" | "preview";
 export type Theme = "system" | "light" | "dark";
 export type Accent = "green" | "blue" | "violet" | "orange" | "rose";
+export type TitleBar = "custom" | "system";
 // Must match `Settings` in lisync-core/src/settings.rs
-export type Settings = { theme: Theme; accent: Accent; volume: number; speed: number };
+export type Settings = {
+  theme: Theme;
+  accent: Accent;
+  titleBar: TitleBar;
+  volume: number;
+  speed: number;
+};
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 type Song = {
@@ -22,6 +29,7 @@ type Song = {
 
 export const app = $state({
   tab: "sync" as Tab,
+  systemFrame: false,
   song: "",
   length: null as string | null,
   title: null as string | null,
@@ -159,6 +167,7 @@ export async function setDetails(details: Details) {
 export const settings: Settings = $state({
   theme: "system",
   accent: "green",
+  titleBar: "custom",
   volume: 1,
   speed: 1,
 });

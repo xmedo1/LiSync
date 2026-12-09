@@ -2,12 +2,13 @@
   import { Redo2, Settings, Undo2 } from "@lucide/svelte";
   import SettingsDialog from "#lib/SettingsDialog.svelte";
   import SongCard from "#lib/SongCard.svelte";
+  import WindowControls from "#lib/WindowControls.svelte";
   import { app, openLyrics, openSong, redo, save, undo } from "#lib/app.svelte.js";
 
   let settingsDialog: SettingsDialog | undefined = $state();
 </script>
 
-<header>
+<header data-tauri-drag-region="deep">
   <SongCard />
   <button class="icon" onclick={undo} aria-label="Undo" title="Undo (Ctrl + Z)">
     <Undo2 />
@@ -26,6 +27,9 @@
   <button onclick={openSong}>Open song</button>
   <button onclick={openLyrics}>Open lyrics</button>
   <button class="primary" onclick={save} disabled={!app.song}>Save LRC</button>
+  {#if !app.systemFrame}
+    <WindowControls />
+  {/if}
 </header>
 
 <SettingsDialog bind:this={settingsDialog} />
@@ -38,6 +42,7 @@
     padding: 0.6rem 1rem;
     border-bottom: 1px solid var(--border);
     background: var(--surface);
+    user-select: none;
   }
 
   .icon {

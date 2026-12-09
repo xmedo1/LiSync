@@ -9,12 +9,12 @@ use std::time::Duration;
 use lisync_core::audio::AudioPlayer;
 use lisync_core::history::History;
 use lisync_core::lyrics::{Details, Lyrics, format_time};
-use lisync_core::settings::Settings;
+use lisync_core::settings::{Settings, TitleBar};
 use lisync_core::tags::{Cover, read_tags};
 use lisync_core::waveform::load_peaks;
 use serde::Serialize;
 use tauri::ipc::Response;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, State, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
 const SEEK_STEP: Duration = Duration::from_secs(5);
@@ -424,6 +424,19 @@ async fn save_lrc(app: AppHandle, state: State<'_, AppState>) -> Result<Option<S
 fn main() -> ExitCode {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let title_bar = settings_path(app.handle())
+                .ok()
+                .and_then(|path| Settings::load(&path).ok())
+                .unwrap_or_default()
+                .title_bar;
+            if let Some(config) = app.config().app.windows.first() {
+                WebviewWindowBuilder::from_config(app.handle(), config)?
+                    .decorations(title_bar == TitleBar::System)
+                    .build()?;
+            }
+            Ok(())
+        })
         .manage(AppState {
             audio: Mutex::new(None),
             lyrics: Mutex::new(Lyrics::default()),
