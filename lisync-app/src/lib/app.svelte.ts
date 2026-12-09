@@ -28,7 +28,7 @@ type Song = {
 };
 
 export const app = $state({
-  tab: "sync" as Tab,
+  tab: "text" as Tab,
   systemFrame: false,
   song: "",
   length: null as string | null,
