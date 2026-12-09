@@ -69,6 +69,7 @@ impl AudioPlayer {
             return Ok(());
         }
         if self.is_finished() {
+            self.player.pause();
             append_song(&self.player, &self.path, &self.control)?;
         }
         self.player.try_seek(position)?;
