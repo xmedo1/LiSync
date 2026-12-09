@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX } from "@lucide/svelte";
+  import { Minus, Pause, Play, Plus, RotateCcw, RotateCw, Volume2, VolumeX } from "@lucide/svelte";
   import {
     app,
     call,
@@ -10,8 +10,14 @@
     SPEEDS,
   } from "#lib/app.svelte.js";
 
-  function onSpeedChange(event: Event & { currentTarget: HTMLSelectElement }) {
-    setSpeed(Number(event.currentTarget.value));
+  const slower = $derived(SPEEDS.findLast((speed) => speed < settings.speed));
+  const faster = $derived(SPEEDS.find((speed) => speed > settings.speed));
+
+  function changeSpeed(speed: number | undefined) {
+    if (speed === undefined) {
+      return;
+    }
+    setSpeed(speed);
     saveSettings();
   }
 
@@ -59,11 +65,25 @@
     {/if}
   </span>
 
-  <select class="speed" value={settings.speed} onchange={onSpeedChange} aria-label="Speed" title="Speed">
-    {#each SPEEDS as speed (speed)}
-      <option value={speed}>{speed}×</option>
-    {/each}
-  </select>
+  <div class="speed" title="Speed">
+    <button
+      class="step"
+      onclick={() => changeSpeed(slower)}
+      disabled={slower === undefined}
+      aria-label="Slower"
+    >
+      <Minus size={16} />
+    </button>
+    <span class="value">{settings.speed}×</span>
+    <button
+      class="step"
+      onclick={() => changeSpeed(faster)}
+      disabled={faster === undefined}
+      aria-label="Faster"
+    >
+      <Plus size={16} />
+    </button>
+  </div>
 
   <label class="volume" title="Volume">
     {#if settings.volume === 0}
@@ -123,13 +143,27 @@
   }
 
   .speed {
+    display: flex;
+    align-items: center;
+    gap: 2px;
     margin-left: auto;
-    padding: 0.3rem 0.4rem;
+    padding: 2px;
     border: 1px solid var(--border);
-    border-radius: 0.4rem;
+    border-radius: var(--radius-small);
     background: var(--surface);
-    color: var(--text);
-    font: inherit;
+  }
+
+  .step {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-color: transparent;
+    background: none;
+  }
+
+  .value {
+    min-width: 3rem;
+    font-family: var(--font-mono);
+    text-align: center;
   }
 
   .volume {
