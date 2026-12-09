@@ -4,6 +4,7 @@
   import SongCard from "#lib/SongCard.svelte";
   import WindowControls from "#lib/WindowControls.svelte";
   import { app, openLyrics, openSong, redo, save, undo, type Tab } from "#lib/app.svelte.js";
+  import logo from "../../src-tauri/icons/128x128.png?no-inline";
 
   let settingsDialog: SettingsDialog | undefined = $state();
 
@@ -16,6 +17,7 @@
 
 <header data-tauri-drag-region="deep">
   <div class="song">
+    <img class="logo" src={logo} alt="LiSync" />
     <SongCard />
   </div>
 
@@ -74,7 +76,16 @@
 
   .song {
     display: flex;
+    align-items: center;
+    gap: 14px;
     min-width: 0;
+    overflow: hidden;
+  }
+
+  .logo {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
   }
 
   .tabs {
