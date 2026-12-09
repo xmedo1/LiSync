@@ -27,7 +27,9 @@
   <button onclick={openSong}>Open song</button>
   <button onclick={openLyrics}>Open lyrics</button>
   <button class="primary" onclick={save} disabled={!app.song}>Save LRC</button>
-  <WindowControls />
+  {#if !app.systemFrame}
+    <WindowControls />
+  {/if}
 </header>
 
 <SettingsDialog bind:this={settingsDialog} />

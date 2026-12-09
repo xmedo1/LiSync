@@ -16,7 +16,7 @@
         "height": 600,
         "minWidth": 480,
         "minHeight": 360,
-        "decorations": false
+        "create": false
       }
     ],
     "security": {

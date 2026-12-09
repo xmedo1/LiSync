@@ -5,6 +5,7 @@
   import Tabs from "#lib/Tabs.svelte";
   import TextTab from "#lib/TextTab.svelte";
   import TopBar from "#lib/TopBar.svelte";
+  import { getCurrentWindow } from "@tauri-apps/api/window";
   import Waveform from "#lib/Waveform.svelte";
   import {
     app,
@@ -20,6 +21,10 @@
   } from "#lib/app.svelte.js";
 
   loadSettings();
+
+  getCurrentWindow()
+    .isDecorated()
+    .then((decorated) => (app.systemFrame = decorated));
 
   $effect.pre(() => {
     document.documentElement.dataset.theme = settings.theme;
@@ -82,7 +87,7 @@
 
 <svelte:window onkeydown={onKeyDown} />
 
-<main>
+<main class:framed={!app.systemFrame}>
   <TopBar />
   <Tabs />
   {#if app.tab === "sync"}
@@ -185,6 +190,9 @@
     flex-direction: column;
     box-sizing: border-box;
     height: 100vh;
+  }
+
+  .framed {
     border: 1px solid var(--window-border);
   }
 

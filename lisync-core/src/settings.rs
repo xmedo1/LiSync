@@ -26,11 +26,20 @@ pub enum Accent {
     Rose,
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TitleBar {
+    #[default]
+    Custom,
+    System,
+}
+
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     pub theme: Theme,
     pub accent: Accent,
+    pub title_bar: TitleBar,
     pub volume: f32,
     pub speed: f32,
 }
@@ -40,6 +49,7 @@ impl Default for Settings {
         Settings {
             theme: Theme::default(),
             accent: Accent::default(),
+            title_bar: TitleBar::default(),
             volume: 1.0,
             speed: 1.0,
         }
@@ -107,6 +117,7 @@ mod tests {
         let settings = Settings {
             theme: Theme::Dark,
             accent: Accent::Rose,
+            title_bar: TitleBar::System,
             volume: 0.5,
             speed: 0.75,
         };
@@ -123,6 +134,7 @@ mod tests {
         let settings: Settings = serde_json::from_str("{}").unwrap();
         assert!(settings.theme == Theme::System);
         assert!(settings.accent == Accent::Green);
+        assert!(settings.title_bar == TitleBar::Custom);
         assert_eq!(settings.volume, 1.0);
         assert_eq!(settings.speed, 1.0);
         let settings: Settings =
