@@ -60,10 +60,13 @@ struct DetailsView {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct LyricsView {
     lines: Vec<LineView>,
     next: usize,
     details: DetailsView,
+    can_undo: bool,
+    can_redo: bool,
 }
 
 #[derive(Serialize)]
@@ -76,7 +79,7 @@ struct SongView {
     lyrics: LyricsView,
 }
 
-fn lyrics_view(lyrics: &Lyrics) -> LyricsView {
+fn lyrics_view(lyrics: &Lyrics, history: &History<Lyrics>) -> LyricsView {
     let mut lines = Vec::new();
     for line in &lyrics.lines {
         lines.push(LineView {
@@ -94,6 +97,8 @@ fn lyrics_view(lyrics: &Lyrics) -> LyricsView {
             artist: details.artist.clone(),
             album: details.album.clone(),
         },
+        can_undo: history.can_undo(lyrics),
+        can_redo: history.can_redo(lyrics),
     }
 }
 
@@ -102,10 +107,11 @@ fn change(state: &AppState, apply: impl FnOnce(&mut Lyrics)) -> LyricsView {
     let mut lyrics = lock(&state.lyrics);
     let before = lyrics.clone();
     apply(&mut lyrics);
+    let mut history = lock(&state.history);
     if *lyrics != before {
-        lock(&state.history).record(before);
+        history.record(before);
     }
-    lyrics_view(&lyrics)
+    lyrics_view(&lyrics, &history)
 }
 
 fn pick_file(
@@ -212,10 +218,11 @@ async fn open_lyrics(
 
     let mut lyrics = Lyrics::load(&path).map_err(|error| error.to_string())?;
     lyrics.fill_details(&lock(&state.song_details));
-    let view = lyrics_view(&lyrics);
-    *lock(&state.lyrics) = lyrics;
-    lock(&state.history).clear();
-    Ok(Some(view))
+    let mut current = lock(&state.lyrics);
+    *current = lyrics;
+    let mut history = lock(&state.history);
+    history.clear();
+    Ok(Some(lyrics_view(&current, &history)))
 }
 
 #[tauri::command]
@@ -328,7 +335,7 @@ fn set_time(index: usize, seconds: f64, state: State<'_, AppState>) -> Result<Ly
     let time = Duration::try_from_secs_f64(seconds).map_err(|error| error.to_string())?;
     let mut lyrics = lock(&state.lyrics);
     lyrics.set_time(index, time);
-    Ok(lyrics_view(&lyrics))
+    Ok(lyrics_view(&lyrics, &lock(&state.history)))
 }
 
 #[tauri::command]
@@ -379,15 +386,17 @@ fn set_details(
 #[tauri::command]
 fn undo(state: State<'_, AppState>) -> LyricsView {
     let mut lyrics = lock(&state.lyrics);
-    lock(&state.history).undo(&mut lyrics);
-    lyrics_view(&lyrics)
+    let mut history = lock(&state.history);
+    history.undo(&mut lyrics);
+    lyrics_view(&lyrics, &history)
 }
 
 #[tauri::command]
 fn redo(state: State<'_, AppState>) -> LyricsView {
     let mut lyrics = lock(&state.lyrics);
-    lock(&state.history).redo(&mut lyrics);
-    lyrics_view(&lyrics)
+    let mut history = lock(&state.history);
+    history.redo(&mut lyrics);
+    lyrics_view(&lyrics, &history)
 }
 
 #[tauri::command]
