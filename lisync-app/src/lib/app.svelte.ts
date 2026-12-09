@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 
 export type Line = { text: string; time: string | null; seconds: number | null };
 export type Details = { title: string; artist: string; album: string };
-export type Lyrics = { lines: Line[]; next: number; details: Details };
+export type Lyrics = { lines: Line[]; next: number; details: Details; canUndo: boolean; canRedo: boolean };
 type Position = { time: string; seconds: number; line: number | null; paused: boolean; finished: boolean };
 export type Tab = "text" | "sync" | "preview";
 export type Theme = "system" | "light" | "dark";
@@ -35,7 +35,13 @@ export const app = $state({
   title: null as string | null,
   artist: null as string | null,
   cover: "",
-  lyrics: { lines: [], next: 0, details: { title: "", artist: "", album: "" } } as Lyrics,
+  lyrics: {
+    lines: [],
+    next: 0,
+    details: { title: "", artist: "", album: "" },
+    canUndo: false,
+    canRedo: false,
+  } as Lyrics,
   position: "00:00.00",
   seconds: 0,
   current: null as number | null,
@@ -214,7 +220,14 @@ function keepSelection() {
   }
 }
 
+export function canSave() {
+  return app.song !== "" && app.lyrics.lines.some((line) => line.time !== null);
+}
+
 export async function save() {
+  if (!canSave()) {
+    return;
+  }
   const path = await call<string | null>("save_lrc");
   if (path) {
     app.saved = `Saved ${path}`;

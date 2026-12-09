@@ -18,18 +18,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Instrumental breaks: an empty line between verses can be synced, and is saved as a bare time
 - LRC files with an `[offset]`, word times like `<01:02.34>` or times written as `01:02:34` open correctly
 - Several artists in a song's tags are joined with commas, and the lyricist is read too
+- The app logo in the top bar
+- A hint above the waveform: Ctrl + mouse wheel zooms, the mouse wheel scrolls
 
 ### Changed
 
 - Songs open paused
 - Changing the speed sounds cleaner, and normal speed plays the song untouched
 - In LRC files, lines like `[Chorus]` stay in the lyrics, and lines out of order stay where they are
+- New fonts and colors: Inter for the interface, JetBrains Mono for times and keys
+- The tabs moved into the top bar and are numbered
+- The window opens at 1200 × 800 and can't be made smaller than 1120 × 560, so the top bar always fits
+- Undo and redo are greyed out when there is nothing to undo or redo
+- Save LRC has an icon and stays disabled, also for Ctrl+S, until a line has a time
+- The speed is changed with − and + buttons instead of a list
+- The zoom buttons moved from the corner of the waveform to a row above it
 
 ### Fixed
 
 - Seeking after the song ended no longer starts playing it
 - The length is shown for MP3 files whose decoder does not know it
 - The waveform no longer drifts away from the song at some sample rates
+- A long song title and button labels no longer wrap or overlap the tabs when the window is narrow
 
 ## [0.5.0] - 2026-12-08
 

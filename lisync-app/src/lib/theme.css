@@ -1,0 +1,105 @@
+:root {
+  color-scheme: light dark;
+  --font-ui: "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --radius: 10px;
+  --radius-small: 7px;
+
+  --background: light-dark(#f6f7f9, #0f1115);
+  --surface: light-dark(#ffffff, #171a21);
+  --surface-2: light-dark(#e9ecf0, #232833);
+  --border: light-dark(#e1e4ea, #2a2f3a);
+  --window-border: light-dark(#aab1bd, #4a5160);
+  --text: light-dark(#14171c, #e8eaf0);
+  --muted: light-dark(#5b6472, #9aa3b2);
+  --faint: light-dark(#7a8392, #6f7889);
+  --wave: light-dark(#cbd1da, #3a4252);
+  --on-accent: light-dark(#ffffff, #0b0f14);
+  --error: light-dark(#b91c1c, #f87171);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root,
+[data-accent="green"] {
+  --accent: light-dark(#047857, #34d399);
+  --accent-soft: light-dark(rgb(4 120 87 / 0.1), rgb(52 211 153 / 0.14));
+  --wave-played: light-dark(#7fbfa5, #2e7a5f);
+}
+
+[data-accent="blue"] {
+  --accent: light-dark(#1d4ed8, #60a5fa);
+  --accent-soft: light-dark(rgb(29 78 216 / 0.1), rgb(96 165 250 / 0.14));
+  --wave-played: light-dark(#8fb0e8, #2f5a96);
+}
+
+[data-accent="violet"] {
+  --accent: light-dark(#6d28d9, #a78bfa);
+  --accent-soft: light-dark(rgb(109 40 217 / 0.1), rgb(167 139 250 / 0.14));
+  --wave-played: light-dark(#b4a3e6, #5b4a99);
+}
+
+[data-accent="orange"] {
+  --accent: light-dark(#c2410c, #fb923c);
+  --accent-soft: light-dark(rgb(194 65 12 / 0.1), rgb(251 146 60 / 0.14));
+  --wave-played: light-dark(#e8ae8c, #8f5330);
+}
+
+[data-accent="rose"] {
+  --accent: light-dark(#be123c, #fb7185);
+  --accent-soft: light-dark(rgb(190 18 60 / 0.1), rgb(251 113 133 / 0.14));
+  --wave-played: light-dark(#e89aab, #8f3d50);
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+}
+
+button {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button:hover {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  border-color: var(--border);
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+kbd {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 0.3rem;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}

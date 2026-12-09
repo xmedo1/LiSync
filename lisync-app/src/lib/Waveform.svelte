@@ -270,6 +270,33 @@
 
 {#if app.song}
   <div class="waveform">
+    <div class="zoom">
+      <button
+        onclick={() => zoomButton(1 / BUTTON_ZOOM)}
+        disabled={viewLength <= minViewLength}
+        aria-label="Zoom in"
+        title="Zoom in"
+      >
+        <ZoomIn />
+      </button>
+      <button
+        onclick={() => zoomButton(BUTTON_ZOOM)}
+        disabled={viewLength >= duration}
+        aria-label="Zoom out"
+        title="Zoom out"
+      >
+        <ZoomOut />
+      </button>
+      <button
+        onclick={() => setView(0, duration)}
+        disabled={viewLength >= duration}
+        aria-label="Show the whole song"
+        title="Show the whole song"
+      >
+        <Maximize2 />
+      </button>
+      <span class="hint"><kbd>Ctrl</kbd> + wheel: zoom · wheel: scroll</span>
+    </div>
     <canvas
       class:marker={overMarker}
       bind:this={canvas}
@@ -281,47 +308,19 @@
       onpointercancel={endDrag}
       onwheel={onWheel}
     ></canvas>
-    <div class="zoom">
-      <button
-        onclick={() => zoomButton(BUTTON_ZOOM)}
-        disabled={viewLength >= duration}
-        aria-label="Zoom out"
-        title="Zoom out (Ctrl + wheel)"
-      >
-        <ZoomOut />
-      </button>
-      <button
-        onclick={() => zoomButton(1 / BUTTON_ZOOM)}
-        disabled={viewLength <= minViewLength}
-        aria-label="Zoom in"
-        title="Zoom in (Ctrl + wheel)"
-      >
-        <ZoomIn />
-      </button>
-      <button
-        onclick={() => setView(0, duration)}
-        disabled={viewLength >= duration}
-        aria-label="Show the whole song"
-        title="Show the whole song"
-      >
-        <Maximize2 />
-      </button>
-    </div>
   </div>
 {/if}
 
 <style>
   .waveform {
-    position: relative;
     padding: 0.75rem 1rem 0;
   }
 
   .zoom {
-    position: absolute;
-    top: 1.1rem;
-    right: 1.35rem;
     display: flex;
+    align-items: center;
     gap: 0.25rem;
+    margin-bottom: 0.4rem;
   }
 
   .zoom button {
@@ -330,6 +329,13 @@
     width: 1.75rem;
     height: 1.75rem;
     padding: 0;
+    background: transparent;
+  }
+
+  .hint {
+    margin-left: 0.5rem;
+    color: var(--muted);
+    font-size: 0.8rem;
   }
 
   .zoom :global(svg) {

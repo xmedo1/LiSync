@@ -56,7 +56,8 @@
   }
 
   .title,
-  .artist {
+  .artist,
+  .empty {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;

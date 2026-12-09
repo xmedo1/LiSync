@@ -25,6 +25,14 @@ impl<T: PartialEq> History<T> {
         step(&mut self.redo, &mut self.undo, current)
     }
 
+    pub fn can_undo(&self, current: &T) -> bool {
+        self.undo.iter().any(|version| version != current)
+    }
+
+    pub fn can_redo(&self, current: &T) -> bool {
+        self.redo.iter().any(|version| version != current)
+    }
+
     pub fn clear(&mut self) {
         self.undo.clear();
         self.redo.clear();
@@ -67,6 +75,28 @@ mod tests {
         assert!(history.redo(&mut text));
         assert_eq!(text, "one two three");
         assert!(!history.redo(&mut text));
+    }
+
+    #[test]
+    fn tells_whether_there_is_anything_to_undo_or_redo() {
+        let mut history = History::default();
+        let mut number = 1;
+        assert!(!history.can_undo(&number));
+        history.record(number);
+        number = 2;
+        assert!(history.can_undo(&number));
+        assert!(!history.can_redo(&number));
+        history.undo(&mut number);
+        assert!(!history.can_undo(&number));
+        assert!(history.can_redo(&number));
+    }
+
+    #[test]
+    fn a_version_equal_to_the_current_one_is_nothing_to_undo() {
+        let mut history = History::default();
+        let number = 1;
+        history.record(number);
+        assert!(!history.can_undo(&number));
     }
 
     #[test]

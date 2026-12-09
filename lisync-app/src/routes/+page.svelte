@@ -1,8 +1,10 @@
 <script lang="ts">
+  import "@fontsource-variable/inter";
+  import "@fontsource-variable/jetbrains-mono";
+  import "#lib/theme.css";
   import PlayerBar from "#lib/PlayerBar.svelte";
   import PreviewTab from "#lib/PreviewTab.svelte";
   import SyncTab from "#lib/SyncTab.svelte";
-  import Tabs from "#lib/Tabs.svelte";
   import TextTab from "#lib/TextTab.svelte";
   import TopBar from "#lib/TopBar.svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -89,7 +91,6 @@
 
 <main class:framed={!app.systemFrame}>
   <TopBar />
-  <Tabs />
   {#if app.tab === "sync"}
     <SyncTab />
   {:else if app.tab === "preview"}
@@ -104,87 +105,6 @@
 </main>
 
 <style>
-  :global(:root) {
-    color-scheme: light dark;
-    --background: light-dark(#f6f7f9, #0f1115);
-    --surface: light-dark(#ffffff, #171a21);
-    --border: light-dark(#e1e4ea, #2a2f3a);
-    --text: light-dark(#14171c, #e8eaf0);
-    --muted: light-dark(#5f6672, #9aa3b2);
-    --wave: light-dark(#c3c8d1, #3a4150);
-    --window-border: light-dark(#aab1bd, #4a5160);
-    --on-accent: light-dark(#ffffff, #06140e);
-    --error: light-dark(#c5221f, #f28b82);
-  }
-
-  :global(:root),
-  :global([data-accent="green"]) {
-    --accent: light-dark(#047857, #34d399);
-    --wave-played: light-dark(#5fb894, #2f7d5f);
-  }
-
-  :global([data-accent="blue"]) {
-    --accent: light-dark(#1d4ed8, #60a5fa);
-    --wave-played: light-dark(#8fb0e8, #2f5a96);
-  }
-
-  :global([data-accent="violet"]) {
-    --accent: light-dark(#6d28d9, #a78bfa);
-    --wave-played: light-dark(#b4a3e6, #5b4a99);
-  }
-
-  :global([data-accent="orange"]) {
-    --accent: light-dark(#c2410c, #fb923c);
-    --wave-played: light-dark(#e8ae8c, #8f5330);
-  }
-
-  :global([data-accent="rose"]) {
-    --accent: light-dark(#be123c, #fb7185);
-    --wave-played: light-dark(#e89aab, #8f3d50);
-  }
-
-  :global(:root[data-theme="light"]) {
-    color-scheme: light;
-  }
-
-  :global(:root[data-theme="dark"]) {
-    color-scheme: dark;
-  }
-
-  :global(body) {
-    margin: 0;
-    background: var(--background);
-    color: var(--text);
-    font-family: system-ui, sans-serif;
-  }
-
-  :global(button) {
-    padding: 0.35rem 0.8rem;
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  :global(button:hover) {
-    border-color: var(--accent);
-  }
-
-  :global(button:disabled) {
-    border-color: var(--border);
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  :global(button.primary) {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
-  }
-
   main {
     display: flex;
     flex-direction: column;
@@ -196,17 +116,6 @@
     border: 1px solid var(--window-border);
   }
 
-  :global(kbd) {
-    padding: 0.05rem 0.4rem;
-    border: 1px solid var(--border);
-    border-bottom-width: 2px;
-    border-radius: 0.3rem;
-    background: var(--surface);
-    color: var(--text);
-    font-family: ui-monospace, monospace;
-    font-size: 0.8rem;
-  }
-  
   .bottom {
     margin-top: auto;
     border-top: 1px solid var(--border);
