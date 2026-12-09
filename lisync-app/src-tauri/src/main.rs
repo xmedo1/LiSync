@@ -172,12 +172,11 @@ async fn open_audio(
     let player = AudioPlayer::open(&path).map_err(|error| error.to_string())?;
     player.set_volume(*lock(&state.volume));
     player.set_speed(*lock(&state.speed));
-    player.play();
-    let length = player.duration().map(format_time);
+    let tags = read_tags(&path).unwrap_or_default();
+    let length = player.duration().or(tags.length).map(format_time);
     *lock(&state.audio) = Some(player);
     *lock(&state.lrc_path) = Some(path.with_extension("lrc"));
 
-    let tags = read_tags(&path).unwrap_or_default();
     let cover_type = tags.cover.as_ref().map(|cover| cover.mime_type.clone());
     *lock(&state.cover) = tags.cover;
     let details = Details {
