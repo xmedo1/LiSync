@@ -6,6 +6,7 @@
     editLine,
     insertLine,
     mergeLine,
+    openLyrics,
     redo,
     splitLine,
     undo,
@@ -13,6 +14,8 @@
   import SongPanel from "#lib/SongPanel.svelte";
   
   let inserting: number | null = $state(null);
+  const total = $derived(app.lyrics.lines.length);
+  const synced = $derived(app.lyrics.lines.filter((line) => line.time !== null).length);
   const inputs: HTMLInputElement[] = [];
 
   function startInsert(below: boolean) {
@@ -143,6 +146,13 @@
 
 <section>
   <SongPanel />
+  <div class="bar">
+    <span class="heading">Lyrics</span>
+    {#if total > 0}
+      <span class="count">{total} {total === 1 ? "line" : "lines"} · {synced} synced</span>
+    {/if}
+    <button class="load" onclick={openLyrics}>Load lyrics…</button>
+  </div>
   <div class="tools">
     <button onclick={() => startInsert(false)}>Add above</button>
     <button onclick={() => startInsert(true)}>Add below</button>
@@ -173,7 +183,7 @@
     {/if}
   </ol>
   {#if app.lyrics.lines.length === 0 && inserting === null}
-    <p class="empty">No lyrics yet. Open them with the button at the top, or add the first line.</p>
+    <p class="empty">No lyrics yet. Load them with the button above, or add the first line.</p>
   {/if}
 </section>
 
@@ -182,6 +192,26 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0.75rem 1rem 0;
+  }
+
+  .heading {
+    font-weight: 600;
+  }
+
+  .count {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .load {
+    margin-left: auto;
   }
 
   .tools {

@@ -3,7 +3,7 @@
   import SettingsDialog from "#lib/SettingsDialog.svelte";
   import SongCard from "#lib/SongCard.svelte";
   import WindowControls from "#lib/WindowControls.svelte";
-  import { app, canSave, openLyrics, redo, save, undo, type Tab } from "#lib/app.svelte.js";
+  import { app, canSave, redo, save, undo, type Tab } from "#lib/app.svelte.js";
   import logo from "../../src-tauri/icons/128x128.png?no-inline";
 
   let settingsDialog: SettingsDialog | undefined = $state();
@@ -50,7 +50,6 @@
     >
       <Settings />
     </button>
-    <button onclick={openLyrics}>Open lyrics</button>
     <button class="primary save" onclick={save} disabled={!canSave()}>
       <Save />
       Save LRC
