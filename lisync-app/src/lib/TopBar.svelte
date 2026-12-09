@@ -2,6 +2,7 @@
   import { Redo2, Settings, Undo2 } from "@lucide/svelte";
   import SettingsDialog from "#lib/SettingsDialog.svelte";
   import SongCard from "#lib/SongCard.svelte";
+  import WindowControls from "#lib/WindowControls.svelte";
   import { app, openLyrics, openSong, redo, save, undo } from "#lib/app.svelte.js";
 
   let settingsDialog: SettingsDialog | undefined = $state();
@@ -26,6 +27,7 @@
   <button onclick={openSong}>Open song</button>
   <button onclick={openLyrics}>Open lyrics</button>
   <button class="primary" onclick={save} disabled={!app.song}>Save LRC</button>
+  <WindowControls />
 </header>
 
 <SettingsDialog bind:this={settingsDialog} />
