@@ -214,7 +214,14 @@ function keepSelection() {
   }
 }
 
+export function canSave() {
+  return app.song !== "" && app.lyrics.lines.some((line) => line.time !== null);
+}
+
 export async function save() {
+  if (!canSave()) {
+    return;
+  }
   const path = await call<string | null>("save_lrc");
   if (path) {
     app.saved = `Saved ${path}`;

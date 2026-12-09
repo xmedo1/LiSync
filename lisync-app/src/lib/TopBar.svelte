@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { Redo2, Settings, Undo2 } from "@lucide/svelte";
+  import { Redo2, Save, Settings, Undo2 } from "@lucide/svelte";
   import SettingsDialog from "#lib/SettingsDialog.svelte";
   import SongCard from "#lib/SongCard.svelte";
   import WindowControls from "#lib/WindowControls.svelte";
-  import { app, openLyrics, openSong, redo, save, undo, type Tab } from "#lib/app.svelte.js";
+  import { app, canSave, openLyrics, openSong, redo, save, undo, type Tab } from "#lib/app.svelte.js";
   import logo from "../../src-tauri/icons/128x128.png?no-inline";
 
   let settingsDialog: SettingsDialog | undefined = $state();
@@ -52,7 +52,10 @@
     </button>
     <button onclick={openSong}>Open song</button>
     <button onclick={openLyrics}>Open lyrics</button>
-    <button class="primary" onclick={save} disabled={!app.song}>Save LRC</button>
+    <button class="primary save" onclick={save} disabled={!canSave()}>
+      <Save />
+      Save LRC
+    </button>
     {#if !app.systemFrame}
       <WindowControls />
     {/if}
@@ -136,6 +139,17 @@
     justify-content: flex-end;
     align-items: center;
     gap: 8px;
+  }
+
+  .save {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .save :global(svg) {
+    width: 1rem;
+    height: 1rem;
   }
 
   .icon {
