@@ -5,7 +5,6 @@
   import PlayerBar from "#lib/PlayerBar.svelte";
   import PreviewTab from "#lib/PreviewTab.svelte";
   import SyncTab from "#lib/SyncTab.svelte";
-  import Tabs from "#lib/Tabs.svelte";
   import TextTab from "#lib/TextTab.svelte";
   import TopBar from "#lib/TopBar.svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -92,7 +91,6 @@
 
 <main class:framed={!app.systemFrame}>
   <TopBar />
-  <Tabs />
   {#if app.tab === "sync"}
     <SyncTab />
   {:else if app.tab === "preview"}
@@ -117,7 +115,7 @@
   .framed {
     border: 1px solid var(--window-border);
   }
-  
+
   .bottom {
     margin-top: auto;
     border-top: 1px solid var(--border);

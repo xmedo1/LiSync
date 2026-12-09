@@ -3,46 +3,128 @@
   import SettingsDialog from "#lib/SettingsDialog.svelte";
   import SongCard from "#lib/SongCard.svelte";
   import WindowControls from "#lib/WindowControls.svelte";
-  import { app, openLyrics, openSong, redo, save, undo } from "#lib/app.svelte.js";
+  import { app, openLyrics, openSong, redo, save, undo, type Tab } from "#lib/app.svelte.js";
 
   let settingsDialog: SettingsDialog | undefined = $state();
+
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "text", label: "Text" },
+    { id: "sync", label: "Sync" },
+    { id: "preview", label: "Preview" },
+  ];
 </script>
 
 <header data-tauri-drag-region="deep">
-  <SongCard />
-  <button class="icon" onclick={undo} aria-label="Undo" title="Undo (Ctrl + Z)">
-    <Undo2 />
-  </button>
-  <button class="icon" onclick={redo} aria-label="Redo" title="Redo (Ctrl + Y)">
-    <Redo2 />
-  </button>
-  <button
-    class="icon"
-    onclick={() => settingsDialog?.open()}
-    aria-label="Settings"
-    title="Settings"
-  >
-    <Settings />
-  </button>
-  <button onclick={openSong}>Open song</button>
-  <button onclick={openLyrics}>Open lyrics</button>
-  <button class="primary" onclick={save} disabled={!app.song}>Save LRC</button>
-  {#if !app.systemFrame}
-    <WindowControls />
-  {/if}
+  <div class="song">
+    <SongCard />
+  </div>
+
+  <div class="tabs" role="tablist">
+    {#each tabs as tab, index (tab.id)}
+      <button
+        role="tab"
+        aria-selected={app.tab === tab.id}
+        class:active={app.tab === tab.id}
+        onclick={() => (app.tab = tab.id)}
+      >
+        <span class="number">{index + 1}</span>
+        {tab.label}
+      </button>
+    {/each}
+  </div>
+
+  <div class="actions">
+    <button class="icon" onclick={undo} aria-label="Undo" title="Undo (Ctrl + Z)">
+      <Undo2 />
+    </button>
+    <button class="icon" onclick={redo} aria-label="Redo" title="Redo (Ctrl + Y)">
+      <Redo2 />
+    </button>
+    <button
+      class="icon"
+      onclick={() => settingsDialog?.open()}
+      aria-label="Settings"
+      title="Settings"
+    >
+      <Settings />
+    </button>
+    <button onclick={openSong}>Open song</button>
+    <button onclick={openLyrics}>Open lyrics</button>
+    <button class="primary" onclick={save} disabled={!app.song}>Save LRC</button>
+    {#if !app.systemFrame}
+      <WindowControls />
+    {/if}
+  </div>
 </header>
 
 <SettingsDialog bind:this={settingsDialog} />
 
 <style>
   header {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.6rem 1rem;
+    gap: 16px;
+    height: 60px;
+    padding: 0 10px 0 16px;
     border-bottom: 1px solid var(--border);
     background: var(--surface);
     user-select: none;
+  }
+
+  .song {
+    display: flex;
+    min-width: 0;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--surface-2);
+  }
+
+  .tabs button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 16px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .tabs button.active {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  }
+
+  .number {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--border);
+    font-size: 11px;
+  }
+
+  .active .number {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
   }
 
   .icon {
@@ -55,5 +137,4 @@
     width: 1.1rem;
     height: 1.1rem;
   }
-
 </style>
