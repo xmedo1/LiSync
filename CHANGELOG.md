@@ -15,6 +15,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Play the song from 0.5x to 2x speed without changing its pitch; the times you stamp are still in the song's own time, and the speed is remembered.
 - Choose the accent color in the settings: green, blue, violet, orange or rose, each made to read well in both themes.
 - LiSync's own title bar: drag the top bar to move the window, double-click it to maximize, and use the minimize, maximize and close buttons on the right. The system's title bar can be chosen in the settings instead.
+- Instrumental breaks: an empty line between verses can be synced, and is saved as a bare time
+- LRC files with an `[offset]`, word times like `<01:02.34>` or times written as `01:02:34` open correctly
+- Several artists in a song's tags are joined with commas, and the lyricist is read too
+
+### Changed
+
+- Songs open paused
+- Changing the speed sounds cleaner, and normal speed plays the song untouched
+- In LRC files, lines like `[Chorus]` stay in the lyrics, and lines out of order stay where they are
+
+### Fixed
+
+- Seeking after the song ended no longer starts playing it
+- The length is shown for MP3 files whose decoder does not know it
+- The waveform no longer drifts away from the song at some sample rates
 
 ## [0.5.0] - 2026-12-08
 
