@@ -13,8 +13,10 @@ export type Accent = "green" | "blue" | "violet" | "orange" | "rose";
 export type TitleBar = "custom" | "system";
 export type TextSize = "small" | "normal" | "large";
 export type WaveformLook = "bars" | "peaks" | "smooth";
+export type SettingsSection = "general" | "appearance";
 // Must match `Settings` in lisync-core/src/settings.rs
 export type Settings = {
+  rememberVolume: boolean;
   theme: Theme;
   accent: Accent;
   titleBar: TitleBar;
@@ -56,6 +58,8 @@ export const app = $state({
   finished: false,
   speed: 1,
   shortcutsOpen: false,
+  settingsOpen: false,
+  settingsSection: "general" as SettingsSection,
   saved: "",
   error: "",
 });
@@ -207,6 +211,7 @@ export async function setDetails(details: Details) {
 }
 
 export const settings: Settings = $state({
+  rememberVolume: true,
   theme: "system",
   accent: "green",
   titleBar: "custom",
@@ -266,6 +271,19 @@ export function stepTextSize(bigger: boolean) {
 
 export async function saveSettings() {
   await call("save_settings", { settings });
+}
+
+export function openSettings(section: SettingsSection = "general") {
+  app.settingsSection = section;
+  app.settingsOpen = true;
+}
+
+export async function resetSettings() {
+  const defaults = await call<Settings>("reset_settings");
+  if (defaults) {
+    Object.assign(settings, defaults);
+    setVolume(settings.volume);
+  }
 }
 
 export async function undo() {
