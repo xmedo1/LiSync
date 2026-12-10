@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lyrics by `[au]` and Synced by `[by]` fields, saved in the LRC file and read back from it. Lyrics by is filled from the song's tags
 - The Text tab shows how many lines there are and how many are synced, and Clear removes them all (Ctrl+Z brings them back)
 - The number and time of each line beside the lyrics. A line whose text changed after it was synced is marked, and syncing it again clears the mark
+- Click a line in the Sync tab to make it the line to stamp next. The line tools work on it, or on the line above while it has no time yet
+- Play a line from the Sync tab: from its time to the next line's, then pause
+- Move a line's time and every later one by 0.1 s at once
+- A line whose time is earlier than the line above is marked in red, in the Sync tab and beside the lyrics
 
 ### Changed
 
@@ -44,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - The Add above, Add below and Delete buttons; the text field does what they did
+- Selecting a line in the Sync tab apart from the line to stamp; one cursor does both
 
 ### Fixed
 
