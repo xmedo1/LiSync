@@ -2,10 +2,12 @@
   import { Music } from "@lucide/svelte";
   import { app, openSong, setDetails, type Details } from "#lib/app.svelte.js";
 
-  const fields: { key: keyof Details; label: string; tag: string }[] = [
+  const fields: { key: keyof Details; label: string; tag: string; placeholder?: string }[] = [
     { key: "title", label: "Title", tag: "[ti]" },
     { key: "artist", label: "Artist", tag: "[ar]" },
     { key: "album", label: "Album", tag: "[al]" },
+    { key: "lyricist", label: "Lyrics by", tag: "[au]", placeholder: "Songwriter (optional)" },
+    { key: "syncedBy", label: "Synced by", tag: "[by]", placeholder: "Your name" },
   ];
 
   function onFieldChange(event: Event & { currentTarget: HTMLInputElement }, key: keyof Details) {
@@ -34,6 +36,7 @@
           <input
             spellcheck="false"
             value={app.lyrics.details[field.key]}
+            placeholder={field.placeholder}
             onchange={(event) => onFieldChange(event, field.key)}
           />
         </label>
@@ -150,6 +153,10 @@
     background: var(--background);
     color: var(--text);
     font: inherit;
+  }
+
+  input::placeholder {
+    color: var(--faint);
   }
 
   input:focus {

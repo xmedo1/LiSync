@@ -24,6 +24,8 @@ pub struct Details {
     pub title: String,
     pub artist: String,
     pub album: String,
+    pub lyricist: String,
+    pub synced_by: String,
 }
 
 #[derive(Clone, Default, PartialEq)]
@@ -262,6 +264,8 @@ impl Lyrics {
             title: detail_text(&details.title),
             artist: detail_text(&details.artist),
             album: detail_text(&details.album),
+            lyricist: detail_text(&details.lyricist),
+            synced_by: detail_text(&details.synced_by),
         };
     }
 
@@ -276,6 +280,9 @@ impl Lyrics {
         if details.album.is_empty() {
             details.album = from.album.clone();
         }
+        if details.lyricist.is_empty() {
+            details.lyricist = from.lyricist.clone();
+        }
         self.set_details(details);
     }
 
@@ -285,6 +292,8 @@ impl Lyrics {
             ("ti", &self.details.title),
             ("ar", &self.details.artist),
             ("al", &self.details.album),
+            ("au", &self.details.lyricist),
+            ("by", &self.details.synced_by),
         ];
         for (key, value) in tags {
             if !value.is_empty() {
@@ -334,6 +343,8 @@ fn read_tag(key: &str, value: &str, details: &mut Details, offset: &mut i64) {
         "ar" => details.artist = detail_text(value),
         "ti" => details.title = detail_text(value),
         "al" => details.album = detail_text(value),
+        "au" => details.lyricist = detail_text(value),
+        "by" => details.synced_by = detail_text(value),
         "offset" => *offset = value.trim().parse::<i64>().unwrap_or(0).saturating_neg(),
         _ => {}
     }
@@ -910,15 +921,36 @@ mod tests {
             title: title.to_string(),
             artist: artist.to_string(),
             album: album.to_string(),
+            ..Details::default()
         }
     }
 
     #[test]
     fn reads_the_details_of_an_lrc() {
         let lyrics =
-            Lyrics::from_lrc("[ti:Song]\n[AR: Some  one ]\n[al:Album]\n[by:me]\n[00:01.00]One");
+            Lyrics::from_lrc("[ti:Song]\n[AR: Some  one ]\n[al:Album]\n[00:01.00]One");
         assert!(*lyrics.details() == details("Song", "Some one", "Album"));
         assert_eq!(texts(&lyrics), ["One"]);
+    }
+
+    #[test]
+    fn reads_who_wrote_and_who_synced_the_lyrics() {
+        let lyrics = Lyrics::from_lrc("[au:Writer]\n[by: Me ]\n[00:01.00]One");
+        assert_eq!(lyrics.details().lyricist, "Writer");
+        assert_eq!(lyrics.details().synced_by, "Me");
+    }
+
+    #[test]
+    fn saves_who_wrote_and_who_synced_the_lyrics_after_the_album() {
+        let mut lyrics = Lyrics::from_text("One");
+        lyrics.stamp_next(secs(1));
+        lyrics.set_details(Details {
+            album: String::from("Album"),
+            lyricist: String::from("Writer"),
+            synced_by: String::from("Me"),
+            ..Details::default()
+        });
+        assert_eq!(lyrics.to_lrc(), "[al:Album]\n[au:Writer]\n[by:Me]\n[00:01.00]One\n");
     }
 
     #[test]
@@ -942,6 +974,18 @@ mod tests {
         lyrics.set_details(details("Own title", "", ""));
         lyrics.fill_details(&details("Tag title", "Tag artist", ""));
         assert!(*lyrics.details() == details("Own title", "Tag artist", ""));
+    }
+
+    #[test]
+    fn filling_details_takes_the_lyricist_but_not_who_synced() {
+        let mut lyrics = Lyrics::default();
+        lyrics.fill_details(&Details {
+            lyricist: String::from("Writer"),
+            synced_by: String::from("Someone"),
+            ..Details::default()
+        });
+        assert_eq!(lyrics.details().lyricist, "Writer");
+        assert_eq!(lyrics.details().synced_by, "");
     }
 
     #[test]

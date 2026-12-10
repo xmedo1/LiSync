@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 export type Line = { text: string; time: string | null; seconds: number | null };
-export type Details = { title: string; artist: string; album: string };
+export type Details = { title: string; artist: string; album: string; lyricist: string; syncedBy: string };
 export type Lyrics = { lines: Line[]; next: number; details: Details; canUndo: boolean; canRedo: boolean };
 type Position = { time: string; seconds: number; line: number | null; paused: boolean; finished: boolean };
 export type Tab = "text" | "sync" | "preview";
@@ -38,7 +38,7 @@ export const app = $state({
   lyrics: {
     lines: [],
     next: 0,
-    details: { title: "", artist: "", album: "" },
+    details: { title: "", artist: "", album: "", lyricist: "", syncedBy: "" },
     canUndo: false,
     canRedo: false,
   } as Lyrics,

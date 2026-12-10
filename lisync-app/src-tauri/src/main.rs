@@ -53,10 +53,13 @@ struct PositionView {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct DetailsView {
     title: String,
     artist: String,
     album: String,
+    lyricist: String,
+    synced_by: String,
 }
 
 #[derive(Serialize)]
@@ -96,6 +99,8 @@ fn lyrics_view(lyrics: &Lyrics, history: &History<Lyrics>) -> LyricsView {
             title: details.title.clone(),
             artist: details.artist.clone(),
             album: details.album.clone(),
+            lyricist: details.lyricist.clone(),
+            synced_by: details.synced_by.clone(),
         },
         can_undo: history.can_undo(lyrics),
         can_redo: history.can_redo(lyrics),
@@ -189,6 +194,8 @@ async fn open_audio(
         title: tags.title.clone().unwrap_or_default(),
         artist: tags.artist.clone().unwrap_or_default(),
         album: tags.album.unwrap_or_default(),
+        lyricist: tags.lyricist.unwrap_or_default(),
+        synced_by: String::new(),
     };
     let lyrics = change(&state, |lyrics| lyrics.fill_details(&details));
     *lock(&state.song_details) = details;
@@ -378,12 +385,16 @@ fn set_details(
     title: String,
     artist: String,
     album: String,
+    lyricist: String,
+    synced_by: String,
     state: State<'_, AppState>,
 ) -> LyricsView {
     let details = Details {
         title,
         artist,
         album,
+        lyricist,
+        synced_by,
     };
     change(&state, |lyrics| lyrics.set_details(details))
 }
