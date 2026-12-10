@@ -7,6 +7,7 @@
   import ShortcutsDialog from "#lib/ShortcutsDialog.svelte";
   import SyncTab from "#lib/SyncTab.svelte";
   import TextTab from "#lib/TextTab.svelte";
+  import Toast from "#lib/Toast.svelte";
   import TopBar from "#lib/TopBar.svelte";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -134,6 +135,7 @@
     <TextTab />
   {/if}
   <div class="bottom">
+    <Toast />
     <Waveform />
     <PlayerBar />
   </div>
@@ -154,6 +156,7 @@
   }
 
   .bottom {
+    position: relative;
     margin-top: auto;
     border-top: 1px solid var(--border);
     background: var(--surface);
