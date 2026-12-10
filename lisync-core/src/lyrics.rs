@@ -13,6 +13,7 @@ const NUDGE: Duration = Duration::from_millis(100);
 pub struct Line {
     pub text: String,
     pub time: Option<Duration>,
+    pub edited: bool,
 }
 
 impl Line {
@@ -48,6 +49,7 @@ impl Lyrics {
             lines.push(Line {
                 text: line.to_string(),
                 time: None,
+                edited: false,
             });
         }
         if lines.last().is_some_and(Line::is_break) {
@@ -75,13 +77,18 @@ impl Lyrics {
                 if text.is_empty() && lines.last().is_none_or(Line::is_break) {
                     continue;
                 }
-                lines.push(Line { text, time: None });
+                lines.push(Line {
+                    text,
+                    time: None,
+                    edited: false,
+                });
             } else {
                 sung_again |= times.len() > 1;
                 for time in times {
                     lines.push(Line {
                         text: text.clone(),
                         time: Some(time),
+                        edited: false,
                     });
                 }
             }
@@ -133,6 +140,7 @@ impl Lyrics {
         match self.lines.get_mut(self.next) {
             Some(line) => {
                 line.time = Some(time);
+                line.edited = false;
                 self.next += 1;
                 true
             }
@@ -143,6 +151,7 @@ impl Lyrics {
     pub fn unstamp(&mut self) -> Option<Duration> {
         let index = self.next.checked_sub(1)?;
         self.next = index;
+        self.lines[index].edited = false;
         let time = self.lines[index].time.take()?;
         Some(time.saturating_sub(REWIND))
     }
@@ -164,6 +173,7 @@ impl Lyrics {
             } else {
                 Some(time.saturating_sub(NUDGE))
             };
+            line.edited = false;
         }
     }
 
@@ -189,6 +199,7 @@ impl Lyrics {
         }
 
         self.lines[index].time = Some(time.max(earliest).min(latest));
+        self.lines[index].edited = false;
     }
 
     pub fn clear(&mut self) {
@@ -205,7 +216,10 @@ impl Lyrics {
         let mut next = None;
         for change in changes {
             for (old, new) in change.old_range().zip(change.new_range()) {
-                lines[new].time = self.lines[old].time;
+                let old_line = &self.lines[old];
+                let changed = old_line.time.is_some() && old_line.text != lines[new].text;
+                lines[new].time = old_line.time;
+                lines[new].edited = old_line.edited || changed;
                 if old == self.next {
                     next = Some(new);
                 }
@@ -637,6 +651,47 @@ mod tests {
         let mut lyrics = Lyrics::default();
         lyrics.set_text("One\n\n\n\nTwo\n");
         assert_eq!(texts(&lyrics), ["One", "", "Two"]);
+    }
+
+    fn edited(lyrics: &Lyrics) -> Vec<bool> {
+        let mut edited = Vec::new();
+        for line in &lyrics.lines {
+            edited.push(line.edited);
+        }
+        edited
+    }
+
+    #[test]
+    fn changing_a_synced_line_marks_it_edited() {
+        let mut lyrics = Lyrics::from_text("Helo\nWorld");
+        lyrics.stamp_next(secs(1));
+        lyrics.set_text("Hello\nWorld");
+        assert_eq!(edited(&lyrics), [true, false]);
+        lyrics.set_text("Hello\nWorld\nAgain");
+        assert_eq!(edited(&lyrics), [true, false, false]);
+    }
+
+    #[test]
+    fn changing_a_line_without_a_time_is_no_edit() {
+        let mut lyrics = Lyrics::from_text("One\nTow");
+        lyrics.stamp_next(secs(1));
+        lyrics.set_text("One\nTwo");
+        assert_eq!(edited(&lyrics), [false, false]);
+    }
+
+    #[test]
+    fn a_new_time_clears_the_edited_mark() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree\nFour");
+        for second in 1..=4 {
+            lyrics.stamp_next(secs(second));
+        }
+        lyrics.set_text("One!\nTwo!\nThree!\nFour!");
+        lyrics.nudge(0, true);
+        lyrics.set_time(1, secs(2));
+        lyrics.unstamp();
+        lyrics.move_next(false);
+        lyrics.stamp_next(secs(3));
+        assert_eq!(edited(&lyrics), [false, false, false, false]);
     }
 
     #[test]

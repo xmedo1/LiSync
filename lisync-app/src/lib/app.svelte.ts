@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 
-export type Line = { text: string; time: string | null; seconds: number | null };
+export type Line = { text: string; time: string | null; seconds: number | null; edited: boolean };
 export type Details = { title: string; artist: string; album: string; lyricist: string; syncedBy: string };
 export type Lyrics = { lines: Line[]; next: number; details: Details; canUndo: boolean; canRedo: boolean };
 type Position = { time: string; seconds: number; line: number | null; paused: boolean; finished: boolean };

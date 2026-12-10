@@ -5,6 +5,7 @@
 
   const total = $derived(app.lyrics.lines.length);
   const synced = $derived(app.lyrics.lines.filter((line) => line.time !== null).length);
+  const edited = $derived(app.lyrics.lines.filter((line) => line.edited).length);
   let scrollTop = $state(0);
 
   const rows = $derived.by(() => {
@@ -56,6 +57,12 @@
     {#if total > 0}
       <span class="count">{total} {total === 1 ? "line" : "lines"} · {synced} synced</span>
     {/if}
+    {#if edited > 0}
+      <span class="count legend">
+        <span class="mark"></span>
+        {edited} edited, time kept
+      </span>
+    {/if}
     <button
       class="clear"
       onclick={clearLyrics}
@@ -73,8 +80,9 @@
           {@const line = index === null ? undefined : app.lyrics.lines[index]}
           <div class="row">
             {#if index !== null}
+              <span class="mark" class:edited={line?.edited}></span>
               <span class="number">{index + 1}</span>
-              <span class="time" class:synced={line?.time}>{line?.time ?? "--:--.--"}</span>
+              <span class="time" class:synced={line?.time} class:edited={line?.edited}>{line?.time ?? "--:--.--"}</span>
             {/if}
           </div>
         {/each}
@@ -118,6 +126,17 @@
     font-size: 12px;
   }
 
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legend .mark {
+    height: 10px;
+    background: var(--edited);
+  }
+
   .clear {
     margin-left: auto;
   }
@@ -149,11 +168,21 @@
   .row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     height: 24px;
-    padding: 0 10px;
+    padding: 0 10px 0 6px;
     font-family: var(--font-mono);
     font-size: 11px;
+  }
+
+  .mark {
+    width: 3px;
+    height: 18px;
+    border-radius: 2px;
+  }
+
+  .mark.edited {
+    background: var(--edited);
   }
 
   .number {
@@ -168,6 +197,10 @@
 
   .time.synced {
     color: var(--accent);
+  }
+
+  .time.edited {
+    color: var(--edited);
   }
 
   textarea {

@@ -41,6 +41,7 @@ struct LineView {
     text: String,
     time: Option<String>,
     seconds: Option<f64>,
+    edited: bool,
 }
 
 #[derive(Serialize)]
@@ -89,6 +90,7 @@ fn lyrics_view(lyrics: &Lyrics, history: &History<Lyrics>) -> LyricsView {
             text: line.text.clone(),
             time: line.time.map(format_time),
             seconds: line.time.map(|time| time.as_secs_f64()),
+            edited: line.edited,
         });
     }
     let details = lyrics.details();
