@@ -1,12 +1,9 @@
 <script lang="ts">
   import { Keyboard, Redo2, Save, Settings, Undo2 } from "@lucide/svelte";
-  import SettingsDialog from "#lib/SettingsDialog.svelte";
   import SongCard from "#lib/SongCard.svelte";
   import WindowControls from "#lib/WindowControls.svelte";
-  import { app, canSave, redo, save, undo, type Tab } from "#lib/app.svelte.js";
+  import { app, canSave, openSettings, redo, save, undo, type Tab } from "#lib/app.svelte.js";
   import logo from "../../src-tauri/icons/128x128.png?no-inline";
-
-  let settingsDialog: SettingsDialog | undefined = $state();
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "text", label: "Text" },
@@ -56,7 +53,7 @@
     </button>
     <button
       class="icon"
-      onclick={() => settingsDialog?.open()}
+      onclick={() => openSettings()}
       aria-label="Settings"
       title="Settings"
     >
@@ -71,8 +68,6 @@
     {/if}
   </div>
 </header>
-
-<SettingsDialog bind:this={settingsDialog} />
 
 <style>
   header {

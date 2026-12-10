@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use lisync_core::audio::AudioPlayer;
 use lisync_core::history::History;
 use lisync_core::lyrics::{Details, Lyrics, format_time};
-use lisync_core::settings::{Settings, TitleBar};
+use lisync_core::settings::{DEFAULT_VOLUME, Settings, TitleBar};
 use lisync_core::tags::{Cover, read_tags};
 use lisync_core::waveform::load_peaks;
 use serde::Serialize;
@@ -160,7 +160,9 @@ fn settings_path(app: &AppHandle) -> Result<PathBuf, String> {
 
 #[tauri::command]
 fn load_settings(app: AppHandle) -> Result<Settings, String> {
-    Settings::load(&settings_path(&app)?).map_err(|error| error.to_string())
+    let mut settings = Settings::load(&settings_path(&app)?).map_err(|error| error.to_string())?;
+    settings.volume = settings.start_volume();
+    Ok(settings)
 }
 
 #[tauri::command]
@@ -168,6 +170,15 @@ fn save_settings(settings: Settings, app: AppHandle) -> Result<(), String> {
     settings
         .save(&settings_path(&app)?)
         .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn reset_settings(app: AppHandle) -> Result<Settings, String> {
+    let settings = Settings::default();
+    settings
+        .save(&settings_path(&app)?)
+        .map_err(|error| error.to_string())?;
+    Ok(settings)
 }
 
 #[tauri::command]
@@ -523,11 +534,12 @@ fn main() -> ExitCode {
             saved_lrc: Mutex::new(String::new()),
             cover: Mutex::new(None),
             song_details: Mutex::new(Details::default()),
-            volume: Mutex::new(1.0),
+            volume: Mutex::new(DEFAULT_VOLUME),
         })
         .invoke_handler(tauri::generate_handler![
             load_settings,
             save_settings,
+            reset_settings,
             open_audio,
             cover,
             open_lyrics,

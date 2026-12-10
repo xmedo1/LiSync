@@ -4,6 +4,7 @@
   import "#lib/theme.css";
   import PlayerBar from "#lib/PlayerBar.svelte";
   import PreviewTab from "#lib/PreviewTab.svelte";
+  import SettingsDialog from "#lib/SettingsDialog.svelte";
   import ShortcutsDialog from "#lib/ShortcutsDialog.svelte";
   import SyncTab from "#lib/SyncTab.svelte";
   import TextTab from "#lib/TextTab.svelte";
@@ -146,6 +147,7 @@
 </main>
 
 <ShortcutsDialog />
+<SettingsDialog />
 
 {#if dropping}
   <div class="drop-overlay">
