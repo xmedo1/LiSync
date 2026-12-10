@@ -1,11 +1,20 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { app, clearLyrics, openLyrics, redo, setText, undo } from "#lib/app.svelte.js";
+  import {
+    app,
+    clearLyrics,
+    openLyrics,
+    outOfOrder,
+    redo,
+    setText,
+    undo,
+  } from "#lib/app.svelte.js";
   import SongPanel from "#lib/SongPanel.svelte";
 
   const total = $derived(app.lyrics.lines.length);
   const synced = $derived(app.lyrics.lines.filter((line) => line.time !== null).length);
   const edited = $derived(app.lyrics.lines.filter((line) => line.edited).length);
+  const early = $derived(outOfOrder(app.lyrics.lines));
   let scrollTop = $state(0);
 
   const rows = $derived.by(() => {
@@ -82,7 +91,14 @@
             {#if index !== null}
               <span class="mark" class:edited={line?.edited}></span>
               <span class="number">{index + 1}</span>
-              <span class="time" class:synced={line?.time} class:edited={line?.edited}>{line?.time ?? "--:--.--"}</span>
+              <span
+                class="time"
+                class:synced={line?.time}
+                class:edited={line?.edited}
+                class:early={early[index]}
+              >
+                {line?.time ?? "--:--.--"}
+              </span>
             {/if}
           </div>
         {/each}
@@ -201,6 +217,11 @@
 
   .time.edited {
     color: var(--edited);
+  }
+
+  .time.early {
+    color: var(--error);
+    font-weight: 600;
   }
 
   textarea {

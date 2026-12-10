@@ -216,6 +216,18 @@ export async function redo() {
   await changeLyrics("redo");
 }
 
+export function outOfOrder(lines: Line[]): boolean[] {
+  const marks: boolean[] = [];
+  let previous: number | null = null;
+  for (const line of lines) {
+    marks.push(line.seconds !== null && previous !== null && line.seconds < previous);
+    if (line.seconds !== null) {
+      previous = line.seconds;
+    }
+  }
+  return marks;
+}
+
 export function canSave() {
   return app.song !== "" && app.lyrics.lines.some((line) => line.time !== null);
 }

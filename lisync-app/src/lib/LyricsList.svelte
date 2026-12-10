@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { app, setNext } from "#lib/app.svelte.js";
+  import { app, outOfOrder, setNext } from "#lib/app.svelte.js";
 
   let list: HTMLOListElement | undefined = $state();
   const items: HTMLLIElement[] = [];
+  const early = $derived(outOfOrder(app.lyrics.lines));
 
   function showInMiddle(index: number | null) {
     const item = index === null ? undefined : items[index];
@@ -29,11 +30,16 @@
       >
         <button class="row" onclick={() => setNext(index)}>
           <span class="number">{index + 1}</span>
-          <span
+           <span
             class="time"
             class:empty={line.time === null}
             class:edited={line.edited}
-            title={line.edited ? "Text changed after syncing" : undefined}
+            class:early={early[index]}
+            title={early[index]
+              ? "Earlier than the line above"
+              : line.edited
+                ? "Text changed after syncing"
+                : undefined}
           >
             {line.time ?? "--:--.--"}
           </span>
@@ -141,5 +147,10 @@
 
   .current .time {
     color: var(--accent);
+  }
+
+  .time.early {
+    color: var(--error);
+    font-weight: 600;
   }
 </style>
