@@ -354,6 +354,11 @@ fn delete_line(index: usize, state: State<'_, AppState>) -> LyricsView {
 }
 
 #[tauri::command]
+fn clear_lyrics(state: State<'_, AppState>) -> LyricsView {
+    change(&state, Lyrics::clear)
+}
+
+#[tauri::command]
 fn split_line(
     index: usize,
     first: String,
@@ -475,6 +480,7 @@ fn main() -> ExitCode {
             edit_line,
             insert_line,
             delete_line,
+            clear_lyrics,
             split_line,
             merge_line,
             set_details,

@@ -22,7 +22,7 @@
         <div class="no-cover"><Music /></div>
       {/if}
       <span class="name" title={app.song}>{app.song}</span>
-      <button onclick={openSong}>Change file…</button>
+      <button onclick={openSong}>Change file...</button>
     </div>
     <div class="fields">
       {#each fields as field (field.key)}
@@ -47,7 +47,7 @@
       <span class="heading">Load an audio file</span>
       <span class="hint">MP3, FLAC, OGG, WAV or M4A</span>
     </div>
-    <button class="primary" onclick={openSong}>Choose file…</button>
+    <button class="primary" onclick={openSong}>Choose file...</button>
   </section>
 {/if}
 

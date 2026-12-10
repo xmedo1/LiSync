@@ -218,6 +218,11 @@ impl Lyrics {
         }
     }
 
+    pub fn clear(&mut self) {
+        self.lines.clear();
+        self.next = 0;
+    }
+
     pub fn split(&mut self, index: usize, first: &str, second: &str) {
         if index >= self.lines.len() || line_text(first).is_none() || line_text(second).is_none() {
             return;
@@ -670,6 +675,20 @@ mod tests {
         lyrics.delete(1);
         assert_eq!(texts(&lyrics), ["One"]);
         Lyrics::default().delete(0);
+    }
+
+    #[test]
+    fn clearing_removes_every_line_but_keeps_the_details() {
+        let mut lyrics = Lyrics::from_text("One\nTwo");
+        lyrics.stamp_next(secs(5));
+        lyrics.set_details(Details {
+            title: String::from("Song"),
+            ..Details::default()
+        });
+        lyrics.clear();
+        assert!(lyrics.lines.is_empty());
+        assert_eq!(lyrics.next(), 0);
+        assert_eq!(lyrics.details().title, "Song");
     }
 
     #[test]

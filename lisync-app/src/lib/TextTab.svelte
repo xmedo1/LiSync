@@ -2,6 +2,7 @@
   import { tick } from "svelte";
   import {
     app,
+    clearLyrics,
     deleteLine,
     editLine,
     insertLine,
@@ -12,7 +13,7 @@
     undo,
   } from "#lib/app.svelte.js";
   import SongPanel from "#lib/SongPanel.svelte";
-  
+
   let inserting: number | null = $state(null);
   const total = $derived(app.lyrics.lines.length);
   const synced = $derived(app.lyrics.lines.filter((line) => line.time !== null).length);
@@ -151,7 +152,15 @@
     {#if total > 0}
       <span class="count">{total} {total === 1 ? "line" : "lines"} · {synced} synced</span>
     {/if}
-    <button class="load" onclick={openLyrics}>Load lyrics…</button>
+    <button
+      class="clear"
+      onclick={clearLyrics}
+      disabled={total === 0}
+      title="Remove all lines"
+    >
+      Clear
+    </button>
+    <button onclick={openLyrics}>Load lyrics...</button>
   </div>
   <div class="tools">
     <button onclick={() => startInsert(false)}>Add above</button>
@@ -210,7 +219,7 @@
     font-size: 12px;
   }
 
-  .load {
+  .clear {
     margin-left: auto;
   }
 

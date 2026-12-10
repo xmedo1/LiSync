@@ -154,6 +154,12 @@ export async function deleteLine(index: number) {
   }
 }
 
+export async function clearLyrics() {
+  if (await changeLyrics("clear_lyrics")) {
+    app.selected = null;
+  }
+}
+
 export async function splitLine(index: number, first: string, second: string) {
   if (await changeLyrics("split_line", { index, first, second })) {
     app.selected = index + 1;
