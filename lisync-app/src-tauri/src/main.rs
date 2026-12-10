@@ -171,11 +171,16 @@ fn save_settings(settings: Settings, app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 async fn open_audio(
+    path: Option<PathBuf>,
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Option<SongView>, String> {
-    let Some(path) = pick_file(&app, "Audio", &AUDIO_EXTENSIONS)? else {
-        return Ok(None);
+    let path = match path {
+        Some(path) => path,
+        None => match pick_file(&app, "Audio", &AUDIO_EXTENSIONS)? {
+            Some(path) => path,
+            None => return Ok(None),
+        },
     };
 
     let player = AudioPlayer::open(&path).map_err(|error| error.to_string())?;
@@ -213,11 +218,16 @@ async fn open_audio(
 
 #[tauri::command]
 async fn open_lyrics(
+    path: Option<PathBuf>,
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Option<LyricsView>, String> {
-    let Some(path) = pick_file(&app, "Lyrics", &["txt", "lrc"])? else {
-        return Ok(None);
+    let path = match path {
+        Some(path) => path,
+        None => match pick_file(&app, "Lyrics", &["txt", "lrc"])? {
+            Some(path) => path,
+            None => return Ok(None),
+        },
     };
 
     let mut lyrics = Lyrics::load(&path).map_err(|error| error.to_string())?;

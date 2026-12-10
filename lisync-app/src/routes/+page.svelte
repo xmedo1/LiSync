@@ -8,6 +8,7 @@
   import SyncTab from "#lib/SyncTab.svelte";
   import TextTab from "#lib/TextTab.svelte";
   import TopBar from "#lib/TopBar.svelte";
+  import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import Waveform from "#lib/Waveform.svelte";
   import {
@@ -15,6 +16,7 @@
     applyTextSize,
     call,
     loadSettings,
+    openDropped,
     moveNext,
     redo,
     save,
@@ -39,6 +41,17 @@
 
   $effect(() => {
     applyTextSize(settings.textSize);
+  });
+
+  $effect(() => {
+    const stopListening = getCurrentWebview().onDragDropEvent((event) => {
+      if (event.payload.type === "drop") {
+        openDropped(event.payload.paths);
+      }
+    });
+    return () => {
+      stopListening.then((stop) => stop());
+    };
   });
 
   $effect(() => {

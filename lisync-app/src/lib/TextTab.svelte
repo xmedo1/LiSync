@@ -80,7 +80,7 @@
     >
       Clear
     </button>
-    <button onclick={openLyrics}>Load lyrics…</button>
+    <button onclick={() => openLyrics()}>Load lyrics...</button>
   </div>
   <div class="editor">
     <div class="gutter" aria-hidden="true">

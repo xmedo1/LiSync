@@ -75,8 +75,8 @@ export async function call<T>(command: string, args?: Record<string, unknown>): 
   }
 }
 
-export async function openSong() {
-  const song = await call<Song | null>("open_audio");
+export async function openSong(path?: string) {
+  const song = await call<Song | null>("open_audio", { path });
   if (song) {
     app.song = song.name;
     app.length = song.length;
@@ -110,10 +110,30 @@ async function loadWaveform(song: string) {
   }
 }
 
-export async function openLyrics() {
-  const loaded = await call<Lyrics | null>("open_lyrics");
+export async function openLyrics(path?: string) {
+  const loaded = await call<Lyrics | null>("open_lyrics", { path });
   if (loaded) {
     showLyrics(loaded);
+  }
+}
+
+// Must match AUDIO_EXTENSIONS in src-tauri/src/main.rs
+const AUDIO_EXTENSIONS = ["mp3", "flac", "ogg", "wav", "m4a"];
+const LYRICS_EXTENSIONS = ["txt", "lrc"];
+
+export async function openDropped(paths: string[]) {
+  const extension = (path: string) => path.split(".").pop()?.toLowerCase() ?? "";
+  const song = paths.find((path) => AUDIO_EXTENSIONS.includes(extension(path)));
+  const lyrics = paths.find((path) => LYRICS_EXTENSIONS.includes(extension(path)));
+  if (!song && !lyrics) {
+    app.error = "LiSync opens audio files (MP3, FLAC, OGG, WAV, M4A) and lyrics (TXT, LRC)";
+    return;
+  }
+  if (song) {
+    await openSong(song);
+  }
+  if (lyrics) {
+    await openLyrics(lyrics);
   }
 }
 
