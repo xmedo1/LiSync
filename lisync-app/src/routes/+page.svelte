@@ -44,8 +44,12 @@
     applyTextSize(settings.textSize);
   });
 
+  let dropping = $state(false);
+
   $effect(() => {
     const stopListening = getCurrentWebview().onDragDropEvent((event) => {
+      const type = event.payload.type;
+      dropping = type === "enter" || type === "over";
       if (event.payload.type === "drop") {
         openDropped(event.payload.paths);
       }
@@ -143,6 +147,13 @@
 
 <ShortcutsDialog />
 
+{#if dropping}
+  <div class="drop-overlay">
+    <span class="drop-title">Drop to open</span>
+    <span>An audio file, lyrics (.txt or .lrc), or both</span>
+  </div>
+{/if}
+
 <style>
   main {
     display: flex;
@@ -160,5 +171,27 @@
     margin-top: auto;
     border-top: 1px solid var(--border);
     background: var(--surface);
+  }
+
+  .drop-overlay {
+    position: fixed;
+    inset: 12px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 2px dashed var(--accent);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--background) 85%, transparent);
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .drop-title {
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 700;
   }
 </style>
