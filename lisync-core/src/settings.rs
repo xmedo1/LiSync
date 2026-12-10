@@ -43,6 +43,15 @@ pub enum TextSize {
     Large,
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum WaveformLook {
+    #[default]
+    Bars,
+    Peaks,
+    Smooth,
+}
+
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
@@ -50,6 +59,7 @@ pub struct Settings {
     pub accent: Accent,
     pub title_bar: TitleBar,
     pub text_size: TextSize,
+    pub waveform: WaveformLook,
     pub volume: f32,
 }
 
@@ -60,6 +70,7 @@ impl Default for Settings {
             accent: Accent::default(),
             title_bar: TitleBar::default(),
             text_size: TextSize::default(),
+            waveform: WaveformLook::default(),
             volume: 1.0,
         }
     }
@@ -128,6 +139,7 @@ mod tests {
             accent: Accent::Rose,
             title_bar: TitleBar::System,
             text_size: TextSize::Large,
+            waveform: WaveformLook::Smooth,
             volume: 0.5,
         };
 
@@ -145,6 +157,7 @@ mod tests {
         assert!(settings.accent == Accent::Green);
         assert!(settings.title_bar == TitleBar::Custom);
         assert!(settings.text_size == TextSize::Normal);
+        assert!(settings.waveform == WaveformLook::Bars);
         assert_eq!(settings.volume, 1.0);
         let settings: Settings =
             serde_json::from_str(r#"{ "theme": "light", "fromTheFuture": true }"#).unwrap();

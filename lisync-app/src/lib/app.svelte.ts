@@ -12,12 +12,14 @@ export type Theme = "system" | "light" | "dark";
 export type Accent = "green" | "blue" | "violet" | "orange" | "rose";
 export type TitleBar = "custom" | "system";
 export type TextSize = "small" | "normal" | "large";
+export type WaveformLook = "bars" | "peaks" | "smooth";
 // Must match `Settings` in lisync-core/src/settings.rs
 export type Settings = {
   theme: Theme;
   accent: Accent;
   titleBar: TitleBar;
   textSize: TextSize;
+  waveform: WaveformLook;
   volume: number;
 };
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -188,6 +190,7 @@ export const settings: Settings = $state({
   accent: "green",
   titleBar: "custom",
   textSize: "normal",
+  waveform: "bars",
   volume: 1,
 });
 

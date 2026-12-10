@@ -10,6 +10,7 @@
     type TextSize,
     type Theme,
     type TitleBar,
+    type WaveformLook,
   } from "#lib/app.svelte.js";
 
   let dialog: HTMLDialogElement | undefined = $state();
@@ -34,6 +35,12 @@
     { value: "large", label: "Large" },
   ];
 
+  const waveforms: { value: WaveformLook; label: string }[] = [
+    { value: "bars", label: "Bars" },
+    { value: "peaks", label: "Peaks" },
+    { value: "smooth", label: "Smooth" },
+  ];
+
   const titleBars: { value: TitleBar; label: string }[] = [
     { value: "custom", label: "LiSync" },
     { value: "system", label: "System" },
@@ -52,6 +59,11 @@
 
   function setAccent(accent: Accent) {
     settings.accent = accent;
+    saveSettings();
+  }
+
+  function setWaveform(look: WaveformLook) {
+    settings.waveform = look;
     saveSettings();
   }
 
@@ -112,6 +124,16 @@
         options={textSizes}
         value={settings.textSize}
         onchange={setTextSize}
+      />
+    </div>
+
+    <div class="row">
+      {@render heading("Waveform", "How the song is drawn under the lyrics")}
+      <Segmented
+        label="Waveform"
+        options={waveforms}
+        value={settings.waveform}
+        onchange={setWaveform}
       />
     </div>
 
