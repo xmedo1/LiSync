@@ -153,11 +153,8 @@ async fn waveform(state: State<'_, AppState>) -> Result<Vec<f32>, String> {
 }
 
 fn settings_path(app: &AppHandle) -> Result<PathBuf, String> {
-    let folder = app
-        .path()
-        .app_config_dir()
-        .map_err(|error| error.to_string())?;
-    Ok(folder.join("settings.json"))
+    let folder = app.path().config_dir().map_err(|error| error.to_string())?;
+    Ok(folder.join("LiSync").join("settings.json"))
 }
 
 #[tauri::command]
