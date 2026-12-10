@@ -140,7 +140,7 @@ fn pick_file(
 }
 
 #[tauri::command]
-async fn waveform(state: State<'_, AppState>) -> Result<Vec<f32>, String> {
+async fn waveform(state: State<'_, AppState>) -> Result<Vec<[f32; 2]>, String> {
     let path = match lock(&state.audio).as_ref() {
         Some(player) => player.path().to_path_buf(),
         None => return Ok(Vec::new()),

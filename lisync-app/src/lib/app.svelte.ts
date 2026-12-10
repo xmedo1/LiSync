@@ -58,7 +58,7 @@ export const app = $state({
 });
 
 class Waveform {
-  peaks = $state.raw<number[]>([]);
+  peaks = $state.raw<[number, number][]>([]);
 }
 
 export const waveform = new Waveform();
@@ -101,7 +101,7 @@ async function loadCover(type: string | null) {
 
 async function loadWaveform(song: string) {
   waveform.peaks = [];
-  const peaks = await call<number[]>("waveform");
+  const peaks = await call<[number, number][]>("waveform");
   if (peaks && app.song === song) {
     waveform.peaks = peaks;
   }

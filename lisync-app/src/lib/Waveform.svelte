@@ -248,17 +248,18 @@
     return closest;
   }
 
-  function average(peaks: number[], start: number, end: number): number {
+  function average(peaks: [number, number][], start: number, end: number): number {
     const first = Math.floor(start);
     const last = Math.max(Math.floor(end), first + 1);
     let sum = 0;
     for (let index = first; index < last; index++) {
-      sum += peaks[index] ?? 0;
+      const [lowest, highest] = peaks[index] ?? [0, 0];
+      sum += (highest - lowest) / 2;
     }
     return sum / (last - first);
   }
 
-  function loudestWindow(peaks: number[]): number {
+  function loudestWindow(peaks: [number, number][]): number {
     let loudest = 0;
     for (let start = 0; start < peaks.length; start += LOUDEST_WINDOW) {
       loudest = Math.max(loudest, average(peaks, start, Math.min(start + LOUDEST_WINDOW, peaks.length)));
