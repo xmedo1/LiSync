@@ -17,8 +17,12 @@
 
 <header data-tauri-drag-region="deep">
   <div class="song">
-    <img class="logo" src={logo} alt="LiSync" />
-    <SongCard />
+    <img class="logo" src={logo} alt="" />
+    {#if app.song}
+      <SongCard />
+    {:else}
+      <span class="app-name">LiSync</span>
+    {/if}
   </div>
 
   <div class="tabs" role="tablist">
@@ -79,7 +83,7 @@
     height: 60px;
     padding: 0 10px 0 16px;
     border-bottom: 1px solid var(--border);
-    background: var(--surface);
+    background: var(--background);
     user-select: none;
   }
 
@@ -95,6 +99,11 @@
     flex-shrink: 0;
     width: 28px;
     height: 28px;
+  }
+
+  .app-name {
+    font-size: 15px;
+    font-weight: 700;
   }
 
   .tabs {

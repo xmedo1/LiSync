@@ -9,16 +9,12 @@
   {:else}
     <div class="no-cover"><Music /></div>
   {/if}
-  {#if app.song}
-    <div class="text">
-      <span class="title">{app.title ?? app.song}</span>
-      {#if app.artist}
-        <span class="artist">{app.artist}</span>
-      {/if}
-    </div>
-  {:else}
-    <span class="empty">No song open</span>
-  {/if}
+  <div class="text">
+    <span class="title">{app.title ?? app.song}</span>
+    {#if app.artist}
+      <span class="artist">{app.artist}</span>
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -45,7 +41,7 @@
   .no-cover {
     display: grid;
     place-items: center;
-    background: var(--background);
+    background: var(--surface-2);
     color: var(--muted);
   }
 
@@ -56,8 +52,7 @@
   }
 
   .title,
-  .artist,
-  .empty {
+  .artist {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -67,8 +62,7 @@
     font-weight: 600;
   }
 
-  .artist,
-  .empty {
+  .artist {
     color: var(--muted);
     font-size: 0.9rem;
   }
