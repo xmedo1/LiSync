@@ -14,7 +14,7 @@
         "title": "LiSync",
         "width": 1200,
         "height": 800,
-        "minWidth": 1120,
+        "minWidth": 900,
         "minHeight": 560,
         "create": false
       }

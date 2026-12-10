@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Several artists in a song's tags are joined with commas, and the lyricist is read too
 - The app logo in the top bar
 - A hint above the waveform: Ctrl + mouse wheel zooms, the mouse wheel scrolls
+- A song card in the Text tab: choose an audio file there, or see the open one, change it and fill in its details
+- Lyrics by `[au]` and Synced by `[by]` fields, saved in the LRC file and read back from it. Lyrics by is filled from the song's tags
+- The Text tab shows how many lines there are and how many are synced, and Clear removes them all (Ctrl+Z brings them back)
+- The number and time of each line beside the lyrics. A line whose text changed after it was synced is marked, and syncing it again clears the mark
 
 ### Changed
 
@@ -28,11 +32,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In LRC files, lines like `[Chorus]` stay in the lyrics, and lines out of order stay where they are
 - New fonts and colors: Inter for the interface, JetBrains Mono for times and keys
 - The tabs moved into the top bar and are numbered
-- The window opens at 1200 × 800 and can't be made smaller than 1120 × 560, so the top bar always fits
+- The window opens at 1200 × 800 and can't be made smaller than 900 × 560, so the top bar always fits
 - Undo and redo are greyed out when there is nothing to undo or redo
 - Save LRC has an icon and stays disabled, also for Ctrl+S, until a line has a time
 - The speed is changed with − and + buttons instead of a list
 - The zoom buttons moved from the corner of the waveform to a row above it
+- The lyrics are edited in one big text field. Lines that stay keep their times, and typing without a pause is undone in one step
+- Songs and lyrics are opened from the Text tab instead of the top bar, and LiSync starts in the Text tab
+- The title, artist and album fields moved into the song card, shown once a song is open
+
+### Removed
+
+- The Add above, Add below and Delete buttons; the text field does what they did
 
 ### Fixed
 

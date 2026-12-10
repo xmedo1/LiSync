@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
-export type Line = { text: string; time: string | null; seconds: number | null };
-export type Details = { title: string; artist: string; album: string };
+export type Line = { text: string; time: string | null; seconds: number | null; edited: boolean };
+export type Details = { title: string; artist: string; album: string; lyricist: string; syncedBy: string };
 export type Lyrics = { lines: Line[]; next: number; details: Details; canUndo: boolean; canRedo: boolean };
 type Position = { time: string; seconds: number; line: number | null; paused: boolean; finished: boolean };
 export type Tab = "text" | "sync" | "preview";
@@ -28,7 +28,7 @@ type Song = {
 };
 
 export const app = $state({
-  tab: "sync" as Tab,
+  tab: "text" as Tab,
   systemFrame: false,
   song: "",
   length: null as string | null,
@@ -38,10 +38,11 @@ export const app = $state({
   lyrics: {
     lines: [],
     next: 0,
-    details: { title: "", artist: "", album: "" },
+    details: { title: "", artist: "", album: "", lyricist: "", syncedBy: "" },
     canUndo: false,
     canRedo: false,
   } as Lyrics,
+  text: "",
   position: "00:00.00",
   seconds: 0,
   current: null as number | null,
@@ -74,7 +75,7 @@ export async function openSong() {
     app.length = song.length;
     app.title = song.title;
     app.artist = song.artist;
-    app.lyrics = song.lyrics;
+    showLyrics(song.lyrics);
     app.saved = "";
     loadCover(song.cover_type);
     loadWaveform(song.name);
@@ -104,7 +105,7 @@ async function loadWaveform(song: string) {
 export async function openLyrics() {
   const loaded = await call<Lyrics | null>("open_lyrics");
   if (loaded) {
-    app.lyrics = loaded;
+    showLyrics(loaded);
     app.selected = null;
   }
 }
@@ -114,8 +115,21 @@ async function changeLyrics(command: string, args?: Record<string, unknown>): Pr
   if (!updated) {
     return false;
   }
-  app.lyrics = updated;
+  showLyrics(updated);
   return true;
+}
+
+function showLyrics(lyrics: Lyrics) {
+  app.lyrics = lyrics;
+  app.text = lyrics.lines.map((line) => line.text).join("\n");
+}
+
+export async function setText(text: string) {
+  app.text = text;
+  const updated = await call<Lyrics>("set_text", { text });
+  if (updated) {
+    app.lyrics = updated;
+  }
 }
 
 export async function sync(command: "stamp" | "unstamp") {
@@ -136,33 +150,9 @@ export async function setTime(index: number, seconds: number) {
   await changeLyrics("set_time", { index, seconds });
 }
 
-export async function editLine(index: number, text: string) {
-  await changeLyrics("edit_line", { index, text });
-}
-
-export async function insertLine(index: number, text: string) {
-  if (await changeLyrics("insert_line", { index, text })) {
-    app.selected = index;
-  }
-}
-
-export async function deleteLine(index: number) {
-  if (await changeLyrics("delete_line", { index })) {
-    // Select the line that took its place, or the new last one
-    const last = app.lyrics.lines.length - 1;
-    app.selected = last < 0 ? null : Math.min(index, last);
-  }
-}
-
-export async function splitLine(index: number, first: string, second: string) {
-  if (await changeLyrics("split_line", { index, first, second })) {
-    app.selected = index + 1;
-  }
-}
-
-export async function mergeLine(index: number) {
-  if (await changeLyrics("merge_line", { index })) {
-    app.selected = index;
+export async function clearLyrics() {
+  if (await changeLyrics("clear_lyrics")) {
+    app.selected = null;
   }
 }
 

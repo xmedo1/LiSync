@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use lisync_core::audio::AudioPlayer;
 use lisync_core::history::History;
@@ -41,6 +41,7 @@ struct LineView {
     text: String,
     time: Option<String>,
     seconds: Option<f64>,
+    edited: bool,
 }
 
 #[derive(Serialize)]
@@ -53,10 +54,13 @@ struct PositionView {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct DetailsView {
     title: String,
     artist: String,
     album: String,
+    lyricist: String,
+    synced_by: String,
 }
 
 #[derive(Serialize)]
@@ -86,6 +90,7 @@ fn lyrics_view(lyrics: &Lyrics, history: &History<Lyrics>) -> LyricsView {
             text: line.text.clone(),
             time: line.time.map(format_time),
             seconds: line.time.map(|time| time.as_secs_f64()),
+            edited: line.edited,
         });
     }
     let details = lyrics.details();
@@ -96,6 +101,8 @@ fn lyrics_view(lyrics: &Lyrics, history: &History<Lyrics>) -> LyricsView {
             title: details.title.clone(),
             artist: details.artist.clone(),
             album: details.album.clone(),
+            lyricist: details.lyricist.clone(),
+            synced_by: details.synced_by.clone(),
         },
         can_undo: history.can_undo(lyrics),
         can_redo: history.can_redo(lyrics),
@@ -189,6 +196,8 @@ async fn open_audio(
         title: tags.title.clone().unwrap_or_default(),
         artist: tags.artist.clone().unwrap_or_default(),
         album: tags.album.unwrap_or_default(),
+        lyricist: tags.lyricist.unwrap_or_default(),
+        synced_by: String::new(),
     };
     let lyrics = change(&state, |lyrics| lyrics.fill_details(&details));
     *lock(&state.song_details) = details;
@@ -339,33 +348,20 @@ fn set_time(index: usize, seconds: f64, state: State<'_, AppState>) -> Result<Ly
 }
 
 #[tauri::command]
-fn edit_line(index: usize, text: String, state: State<'_, AppState>) -> LyricsView {
-    change(&state, |lyrics| lyrics.edit(index, &text))
+fn set_text(text: String, state: State<'_, AppState>) -> LyricsView {
+    let mut lyrics = lock(&state.lyrics);
+    let before = lyrics.clone();
+    lyrics.set_text(&text);
+    let mut history = lock(&state.history);
+    if *lyrics != before {
+        history.record_typing(before, Instant::now());
+    }
+    lyrics_view(&lyrics, &history)
 }
 
 #[tauri::command]
-fn insert_line(index: usize, text: String, state: State<'_, AppState>) -> LyricsView {
-    change(&state, |lyrics| lyrics.insert(index, &text))
-}
-
-#[tauri::command]
-fn delete_line(index: usize, state: State<'_, AppState>) -> LyricsView {
-    change(&state, |lyrics| lyrics.delete(index))
-}
-
-#[tauri::command]
-fn split_line(
-    index: usize,
-    first: String,
-    second: String,
-    state: State<'_, AppState>,
-) -> LyricsView {
-    change(&state, |lyrics| lyrics.split(index, &first, &second))
-}
-
-#[tauri::command]
-fn merge_line(index: usize, state: State<'_, AppState>) -> LyricsView {
-    change(&state, |lyrics| lyrics.merge(index))
+fn clear_lyrics(state: State<'_, AppState>) -> LyricsView {
+    change(&state, Lyrics::clear)
 }
 
 #[tauri::command]
@@ -373,12 +369,16 @@ fn set_details(
     title: String,
     artist: String,
     album: String,
+    lyricist: String,
+    synced_by: String,
     state: State<'_, AppState>,
 ) -> LyricsView {
     let details = Details {
         title,
         artist,
         album,
+        lyricist,
+        synced_by,
     };
     change(&state, |lyrics| lyrics.set_details(details))
 }
@@ -472,11 +472,8 @@ fn main() -> ExitCode {
             move_next,
             nudge,
             set_time,
-            edit_line,
-            insert_line,
-            delete_line,
-            split_line,
-            merge_line,
+            clear_lyrics,
+            set_text,
             set_details,
             waveform,
             seek_to,

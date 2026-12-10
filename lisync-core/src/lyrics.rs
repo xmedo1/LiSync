@@ -2,6 +2,8 @@ use std::fs;
 use std::path::Path;
 use std::time::Duration;
 
+use similar::{Algorithm, capture_diff_slices};
+
 use crate::error::{Error, Result};
 
 const REWIND: Duration = Duration::from_secs(3);
@@ -11,6 +13,7 @@ const NUDGE: Duration = Duration::from_millis(100);
 pub struct Line {
     pub text: String,
     pub time: Option<Duration>,
+    pub edited: bool,
 }
 
 impl Line {
@@ -24,6 +27,8 @@ pub struct Details {
     pub title: String,
     pub artist: String,
     pub album: String,
+    pub lyricist: String,
+    pub synced_by: String,
 }
 
 #[derive(Clone, Default, PartialEq)]
@@ -44,6 +49,7 @@ impl Lyrics {
             lines.push(Line {
                 text: line.to_string(),
                 time: None,
+                edited: false,
             });
         }
         if lines.last().is_some_and(Line::is_break) {
@@ -71,13 +77,18 @@ impl Lyrics {
                 if text.is_empty() && lines.last().is_none_or(Line::is_break) {
                     continue;
                 }
-                lines.push(Line { text, time: None });
+                lines.push(Line {
+                    text,
+                    time: None,
+                    edited: false,
+                });
             } else {
                 sung_again |= times.len() > 1;
                 for time in times {
                     lines.push(Line {
                         text: text.clone(),
                         time: Some(time),
+                        edited: false,
                     });
                 }
             }
@@ -129,6 +140,7 @@ impl Lyrics {
         match self.lines.get_mut(self.next) {
             Some(line) => {
                 line.time = Some(time);
+                line.edited = false;
                 self.next += 1;
                 true
             }
@@ -139,6 +151,7 @@ impl Lyrics {
     pub fn unstamp(&mut self) -> Option<Duration> {
         let index = self.next.checked_sub(1)?;
         self.next = index;
+        self.lines[index].edited = false;
         let time = self.lines[index].time.take()?;
         Some(time.saturating_sub(REWIND))
     }
@@ -160,6 +173,7 @@ impl Lyrics {
             } else {
                 Some(time.saturating_sub(NUDGE))
             };
+            line.edited = false;
         }
     }
 
@@ -185,55 +199,41 @@ impl Lyrics {
         }
 
         self.lines[index].time = Some(time.max(earliest).min(latest));
+        self.lines[index].edited = false;
     }
 
-    pub fn edit(&mut self, index: usize, text: &str) {
-        if let Some(line) = self.lines.get_mut(index)
-            && let Some(text) = line_text(text)
-        {
-            line.text = text;
-        }
+    pub fn clear(&mut self) {
+        self.lines.clear();
+        self.next = 0;
     }
 
-    pub fn insert(&mut self, index: usize, text: &str) {
-        if index > self.lines.len() {
-            return;
+    pub fn set_text(&mut self, text: &str) {
+        let mut lines = Lyrics::from_text(text).lines;
+        let old_texts: Vec<&str> = self.lines.iter().map(|line| line.text.as_str()).collect();
+        let new_texts: Vec<&str> = lines.iter().map(|line| line.text.as_str()).collect();
+        let changes = capture_diff_slices(Algorithm::Myers, &old_texts, &new_texts);
+
+        let mut next = None;
+        for change in changes {
+            for (old, new) in change.old_range().zip(change.new_range()) {
+                let old_line = &self.lines[old];
+                let changed = old_line.time.is_some() && old_line.text != lines[new].text;
+                lines[new].time = old_line.time;
+                lines[new].edited = old_line.edited || changed;
+                if old == self.next {
+                    next = Some(new);
+                }
+            }
         }
-        let Some(text) = line_text(text) else {
-            return;
+
+        self.next = match next {
+            Some(next) => next,
+            None => lines
+                .iter()
+                .position(|line| line.time.is_none())
+                .unwrap_or(lines.len()),
         };
-        self.lines.insert(index, Line { text, time: None });
-        if index < self.next {
-            self.next += 1;
-        }
-    }
-
-    pub fn delete(&mut self, index: usize) {
-        if index >= self.lines.len() {
-            return;
-        }
-        self.lines.remove(index);
-        if index < self.next {
-            self.next -= 1;
-        }
-    }
-
-    pub fn split(&mut self, index: usize, first: &str, second: &str) {
-        if index >= self.lines.len() || line_text(first).is_none() || line_text(second).is_none() {
-            return;
-        }
-        self.edit(index, first);
-        self.insert(index + 1, second);
-    }
-
-    // Joins a line with the one below it, keeping the first line's time
-    pub fn merge(&mut self, index: usize) {
-        if index >= self.lines.len().saturating_sub(1) {
-            return;
-        }
-        let text = format!("{} {}", self.lines[index].text, self.lines[index + 1].text);
-        self.lines[index].text = text.trim().to_string();
-        self.delete(index + 1);
+        self.lines = lines;
     }
 
     pub fn line_at(&self, time: Duration) -> Option<usize> {
@@ -257,6 +257,8 @@ impl Lyrics {
             title: detail_text(&details.title),
             artist: detail_text(&details.artist),
             album: detail_text(&details.album),
+            lyricist: detail_text(&details.lyricist),
+            synced_by: detail_text(&details.synced_by),
         };
     }
 
@@ -271,6 +273,9 @@ impl Lyrics {
         if details.album.is_empty() {
             details.album = from.album.clone();
         }
+        if details.lyricist.is_empty() {
+            details.lyricist = from.lyricist.clone();
+        }
         self.set_details(details);
     }
 
@@ -280,6 +285,8 @@ impl Lyrics {
             ("ti", &self.details.title),
             ("ar", &self.details.artist),
             ("al", &self.details.album),
+            ("au", &self.details.lyricist),
+            ("by", &self.details.synced_by),
         ];
         for (key, value) in tags {
             if !value.is_empty() {
@@ -302,14 +309,6 @@ impl Lyrics {
     }
 }
 
-fn line_text(text: &str) -> Option<String> {
-    let text = text.trim();
-    if text.is_empty() || text.contains(['\n', '\r']) {
-        return None;
-    }
-    Some(text.to_string())
-}
-
 fn detail_text(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
@@ -329,6 +328,8 @@ fn read_tag(key: &str, value: &str, details: &mut Details, offset: &mut i64) {
         "ar" => details.artist = detail_text(value),
         "ti" => details.title = detail_text(value),
         "al" => details.album = detail_text(value),
+        "au" => details.lyricist = detail_text(value),
+        "by" => details.synced_by = detail_text(value),
         "offset" => *offset = value.trim().parse::<i64>().unwrap_or(0).saturating_neg(),
         _ => {}
     }
@@ -588,145 +589,109 @@ mod tests {
     }
 
     #[test]
-    fn editing_changes_the_text_and_keeps_the_time() {
+    fn clearing_removes_every_line_but_keeps_the_details() {
         let mut lyrics = Lyrics::from_text("One\nTwo");
         lyrics.stamp_next(secs(5));
-        lyrics.edit(0, "  First  ");
-        assert_eq!(texts(&lyrics), ["First", "Two"]);
-        assert_eq!(lyrics.lines[0].time, Some(secs(5)));
+        lyrics.set_details(Details {
+            title: String::from("Song"),
+            ..Details::default()
+        });
+        lyrics.clear();
+        assert!(lyrics.lines.is_empty());
+        assert_eq!(lyrics.next(), 0);
+        assert_eq!(lyrics.details().title, "Song");
     }
 
     #[test]
-    fn editing_to_an_empty_or_broken_text_changes_nothing() {
-        let mut lyrics = Lyrics::from_text("One");
-        lyrics.edit(0, "   ");
-        lyrics.edit(0, "Two\nThree");
-        lyrics.edit(5, "Four");
-        assert_eq!(texts(&lyrics), ["One"]);
+    fn new_text_keeps_the_times_of_lines_that_stay() {
+        let mut lyrics = Lyrics::from_text("One\nTwo");
+        lyrics.stamp_next(secs(1));
+        lyrics.stamp_next(secs(2));
+        lyrics.set_text("Zero\nOne\nTwo\nThree");
+        assert_eq!(texts(&lyrics), ["Zero", "One", "Two", "Three"]);
+        assert_eq!(times(&lyrics), [None, Some(secs(1)), Some(secs(2)), None]);
     }
 
     #[test]
-    fn inserting_adds_a_line_without_a_time() {
-        let mut lyrics = Lyrics::from_text("One\nThree");
-        lyrics.stamp_next(secs(5));
-        lyrics.stamp_next(secs(10));
-        lyrics.insert(1, "Two");
-        lyrics.insert(3, "Four");
-        assert_eq!(texts(&lyrics), ["One", "Two", "Three", "Four"]);
-        assert_eq!(lyrics.lines[1].time, None);
-        assert_eq!(lyrics.lines[2].time, Some(secs(10)));
-    }
-
-    #[test]
-    fn inserting_above_the_next_line_keeps_it_next() {
+    fn new_text_keeps_the_time_of_a_line_changed_in_place() {
         let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
-        lyrics.stamp_next(secs(5));
-        lyrics.stamp_next(secs(10));
-        lyrics.insert(0, "Zero");
-        assert_eq!(lyrics.next(), 3);
-        assert_eq!(lyrics.lines[lyrics.next()].text, "Three");
+        lyrics.stamp_next(secs(1));
+        lyrics.stamp_next(secs(2));
+        lyrics.set_text("One\nTwo, fixed\nThree");
+        assert_eq!(times(&lyrics), [Some(secs(1)), Some(secs(2)), None]);
     }
 
     #[test]
-    fn a_line_inserted_right_before_the_next_one_is_synced_first() {
-        let mut lyrics = Lyrics::from_text("One\nThree");
-        lyrics.stamp_next(secs(5));
-        lyrics.insert(1, "Two");
-        assert_eq!(lyrics.next(), 1);
+    fn new_text_drops_the_times_of_removed_lines() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp_next(secs(1));
+        lyrics.stamp_next(secs(2));
+        lyrics.set_text("Two\nThree");
+        assert_eq!(times(&lyrics), [Some(secs(2)), None]);
+    }
+
+    #[test]
+    fn new_text_keeps_the_next_line_where_it_is() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp_next(secs(1));
+        lyrics.set_text("New\nOne\nTwo\nThree");
         assert_eq!(lyrics.lines[lyrics.next()].text, "Two");
     }
 
     #[test]
-    fn inserting_past_the_end_or_an_empty_line_changes_nothing() {
-        let mut lyrics = Lyrics::from_text("One");
-        lyrics.insert(5, "Two");
-        lyrics.insert(0, "  ");
-        assert_eq!(texts(&lyrics), ["One"]);
-    }
-
-    #[test]
-    fn deleting_removes_the_line_and_keeps_the_next_one() {
+    fn new_text_without_the_next_line_makes_the_first_line_without_a_time_next() {
         let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
-        lyrics.stamp_next(secs(5));
-        lyrics.stamp_next(secs(10));
-        lyrics.delete(0);
-        assert_eq!(texts(&lyrics), ["Two", "Three"]);
-        assert_eq!(lyrics.next(), 1);
+        lyrics.stamp_next(secs(1));
+        lyrics.set_text("One\nThree");
         assert_eq!(lyrics.lines[lyrics.next()].text, "Three");
     }
 
     #[test]
-    fn deleting_the_next_line_makes_the_one_below_next() {
-        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
-        lyrics.stamp_next(secs(5));
-        lyrics.delete(1);
-        assert_eq!(lyrics.next(), 1);
-        assert_eq!(lyrics.lines[lyrics.next()].text, "Three");
+    fn new_text_keeps_one_break_between_verses() {
+        let mut lyrics = Lyrics::default();
+        lyrics.set_text("One\n\n\n\nTwo\n");
+        assert_eq!(texts(&lyrics), ["One", "", "Two"]);
+    }
+
+    fn edited(lyrics: &Lyrics) -> Vec<bool> {
+        let mut edited = Vec::new();
+        for line in &lyrics.lines {
+            edited.push(line.edited);
+        }
+        edited
     }
 
     #[test]
-    fn deleting_past_the_end_changes_nothing() {
-        let mut lyrics = Lyrics::from_text("One");
-        lyrics.delete(1);
-        assert_eq!(texts(&lyrics), ["One"]);
-        Lyrics::default().delete(0);
+    fn changing_a_synced_line_marks_it_edited() {
+        let mut lyrics = Lyrics::from_text("Helo\nWorld");
+        lyrics.stamp_next(secs(1));
+        lyrics.set_text("Hello\nWorld");
+        assert_eq!(edited(&lyrics), [true, false]);
+        lyrics.set_text("Hello\nWorld\nAgain");
+        assert_eq!(edited(&lyrics), [true, false, false]);
     }
 
     #[test]
-    fn splitting_gives_the_time_to_the_first_part() {
-        let mut lyrics = Lyrics::from_text("One two\nThree");
-        lyrics.stamp_next(secs(5));
-        lyrics.split(0, "One ", " two");
-        assert_eq!(texts(&lyrics), ["One", "two", "Three"]);
-        assert_eq!(lyrics.lines[0].time, Some(secs(5)));
-        assert_eq!(lyrics.lines[1].time, None);
+    fn changing_a_line_without_a_time_is_no_edit() {
+        let mut lyrics = Lyrics::from_text("One\nTow");
+        lyrics.stamp_next(secs(1));
+        lyrics.set_text("One\nTwo");
+        assert_eq!(edited(&lyrics), [false, false]);
     }
 
     #[test]
-    fn splitting_with_an_empty_part_changes_nothing() {
-        let mut lyrics = Lyrics::from_text("One two");
-        lyrics.split(0, "One two", " ");
-        lyrics.split(0, "", "One two");
-        lyrics.split(1, "One", "two");
-        assert_eq!(texts(&lyrics), ["One two"]);
-    }
-
-    #[test]
-    fn splitting_above_the_next_line_keeps_it_next() {
-        let mut lyrics = Lyrics::from_text("One two\nThree\nFour");
-        lyrics.stamp_next(secs(5));
-        lyrics.stamp_next(secs(10));
-        lyrics.split(0, "One", "two");
-        assert_eq!(lyrics.next(), 3);
-        assert_eq!(lyrics.lines[lyrics.next()].text, "Four");
-    }
-
-    #[test]
-    fn merging_joins_with_a_space_and_keeps_the_first_time() {
-        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
-        lyrics.stamp_next(secs(5));
-        lyrics.stamp_next(secs(10));
-        lyrics.merge(0);
-        assert_eq!(texts(&lyrics), ["One Two", "Three"]);
-        assert_eq!(lyrics.lines[0].time, Some(secs(5)));
-        assert_eq!(lyrics.next(), 1);
-        assert_eq!(lyrics.lines[lyrics.next()].text, "Three");
-    }
-
-    #[test]
-    fn merging_with_a_break_leaves_no_extra_space() {
-        let mut lyrics = Lyrics::from_text("One\n\nTwo");
-        lyrics.merge(0);
-        assert_eq!(texts(&lyrics), ["One", "Two"]);
-    }
-
-    #[test]
-    fn merging_the_last_line_changes_nothing() {
-        let mut lyrics = Lyrics::from_text("One\nTwo");
-        lyrics.merge(1);
-        lyrics.merge(usize::MAX);
-        assert_eq!(texts(&lyrics), ["One", "Two"]);
-        Lyrics::default().merge(0);
+    fn a_new_time_clears_the_edited_mark() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree\nFour");
+        for second in 1..=4 {
+            lyrics.stamp_next(secs(second));
+        }
+        lyrics.set_text("One!\nTwo!\nThree!\nFour!");
+        lyrics.nudge(0, true);
+        lyrics.set_time(1, secs(2));
+        lyrics.unstamp();
+        lyrics.move_next(false);
+        lyrics.stamp_next(secs(3));
+        assert_eq!(edited(&lyrics), [false, false, false, false]);
     }
 
     #[test]
@@ -891,15 +856,38 @@ mod tests {
             title: title.to_string(),
             artist: artist.to_string(),
             album: album.to_string(),
+            ..Details::default()
         }
     }
 
     #[test]
     fn reads_the_details_of_an_lrc() {
-        let lyrics =
-            Lyrics::from_lrc("[ti:Song]\n[AR: Some  one ]\n[al:Album]\n[by:me]\n[00:01.00]One");
+        let lyrics = Lyrics::from_lrc("[ti:Song]\n[AR: Some  one ]\n[al:Album]\n[00:01.00]One");
         assert!(*lyrics.details() == details("Song", "Some one", "Album"));
         assert_eq!(texts(&lyrics), ["One"]);
+    }
+
+    #[test]
+    fn reads_who_wrote_and_who_synced_the_lyrics() {
+        let lyrics = Lyrics::from_lrc("[au:Writer]\n[by: Me ]\n[00:01.00]One");
+        assert_eq!(lyrics.details().lyricist, "Writer");
+        assert_eq!(lyrics.details().synced_by, "Me");
+    }
+
+    #[test]
+    fn saves_who_wrote_and_who_synced_the_lyrics_after_the_album() {
+        let mut lyrics = Lyrics::from_text("One");
+        lyrics.stamp_next(secs(1));
+        lyrics.set_details(Details {
+            album: String::from("Album"),
+            lyricist: String::from("Writer"),
+            synced_by: String::from("Me"),
+            ..Details::default()
+        });
+        assert_eq!(
+            lyrics.to_lrc(),
+            "[al:Album]\n[au:Writer]\n[by:Me]\n[00:01.00]One\n"
+        );
     }
 
     #[test]
@@ -923,6 +911,18 @@ mod tests {
         lyrics.set_details(details("Own title", "", ""));
         lyrics.fill_details(&details("Tag title", "Tag artist", ""));
         assert!(*lyrics.details() == details("Own title", "Tag artist", ""));
+    }
+
+    #[test]
+    fn filling_details_takes_the_lyricist_but_not_who_synced() {
+        let mut lyrics = Lyrics::default();
+        lyrics.fill_details(&Details {
+            lyricist: String::from("Writer"),
+            synced_by: String::from("Someone"),
+            ..Details::default()
+        });
+        assert_eq!(lyrics.details().lyricist, "Writer");
+        assert_eq!(lyrics.details().synced_by, "");
     }
 
     #[test]

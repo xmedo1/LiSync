@@ -16,6 +16,7 @@
   --wave: light-dark(#cbd1da, #3a4252);
   --on-accent: light-dark(#ffffff, #0b0f14);
   --error: light-dark(#b91c1c, #f87171);
+  --edited: light-dark(#b45309, #fbbf24);
 }
 
 :root[data-theme="light"] {
