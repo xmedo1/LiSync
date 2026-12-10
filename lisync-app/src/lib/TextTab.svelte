@@ -5,6 +5,29 @@
 
   const total = $derived(app.lyrics.lines.length);
   const synced = $derived(app.lyrics.lines.filter((line) => line.time !== null).length);
+  let scrollTop = $state(0);
+
+  const rows = $derived.by(() => {
+    const texts = app.text.split("\n");
+    const rows: (number | null)[] = [];
+    let index = 0;
+    let previousEmpty = true;
+    for (const text of texts) {
+      const empty = text.trim() === "";
+      if (empty && previousEmpty) {
+        rows.push(null);
+      } else {
+        rows.push(index);
+        index += 1;
+      }
+      previousEmpty = empty;
+    }
+    const last = rows.findLastIndex((row) => row !== null);
+    if (last !== -1 && texts[last].trim() === "") {
+      rows[last] = null;
+    }
+    return rows;
+  });
 
   async function onKeyDown(event: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) {
     const key = event.key.toLowerCase();
@@ -43,15 +66,31 @@
     </button>
     <button onclick={openLyrics}>Load lyrics…</button>
   </div>
-  <textarea
-    aria-label="Lyrics"
-    spellcheck="false"
-    wrap="off"
-    placeholder={"Paste or type the lyrics here.\n\n"}
-    value={app.text}
-    oninput={(event) => setText(event.currentTarget.value)}
-    onkeydown={onKeyDown}
-  ></textarea>
+  <div class="editor">
+    <div class="gutter" aria-hidden="true">
+      <div style:transform="translateY({-scrollTop}px)">
+        {#each rows as index, row (row)}
+          {@const line = index === null ? undefined : app.lyrics.lines[index]}
+          <div class="row">
+            {#if index !== null}
+              <span class="number">{index + 1}</span>
+              <span class="time" class:synced={line?.time}>{line?.time ?? "--:--.--"}</span>
+            {/if}
+          </div>
+        {/each}
+      </div>
+    </div>
+    <textarea
+      aria-label="Lyrics"
+      spellcheck="false"
+      wrap="off"
+      placeholder={"Paste or type the lyrics here...\n\nAn empty line between verses is a break, which you can sync too."}
+      value={app.text}
+      oninput={(event) => setText(event.currentTarget.value)}
+      onkeydown={onKeyDown}
+      onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
+    ></textarea>
+  </div>
 </section>
 
 <style>
@@ -83,14 +122,59 @@
     margin-left: auto;
   }
 
-  textarea {
+  .editor {
+    display: flex;
     flex: 1;
     min-height: 220px;
     margin: 0.75rem 1rem;
-    padding: 12px 14px;
+    overflow: hidden;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
+  }
+
+  .editor:focus-within {
+    border-color: var(--accent);
+  }
+
+  .gutter {
+    flex-shrink: 0;
+    width: 112px;
+    padding: 12px 0;
+    overflow: hidden;
+    border-right: 1px solid var(--border);
+    background: var(--background);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 24px;
+    padding: 0 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .number {
+    width: 2.5ch;
+    color: var(--faint);
+    text-align: right;
+  }
+
+  .time {
+    color: var(--faint);
+  }
+
+  .time.synced {
+    color: var(--accent);
+  }
+
+  textarea {
+    flex: 1;
+    padding: 12px 14px;
+    border: none;
+    background: none;
     color: var(--text);
     font: inherit;
     font-size: 15px;
@@ -103,7 +187,6 @@
   }
 
   textarea:focus {
-    border-color: var(--accent);
     outline: none;
   }
 </style>
