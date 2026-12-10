@@ -34,14 +34,33 @@ pub enum TitleBar {
     System,
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TextSize {
+    Small,
+    #[default]
+    Normal,
+    Large,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum WaveformLook {
+    #[default]
+    Bars,
+    Peaks,
+    Smooth,
+}
+
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     pub theme: Theme,
     pub accent: Accent,
     pub title_bar: TitleBar,
+    pub text_size: TextSize,
+    pub waveform: WaveformLook,
     pub volume: f32,
-    pub speed: f32,
 }
 
 impl Default for Settings {
@@ -50,8 +69,9 @@ impl Default for Settings {
             theme: Theme::default(),
             accent: Accent::default(),
             title_bar: TitleBar::default(),
+            text_size: TextSize::default(),
+            waveform: WaveformLook::default(),
             volume: 1.0,
-            speed: 1.0,
         }
     }
 }
@@ -118,8 +138,9 @@ mod tests {
             theme: Theme::Dark,
             accent: Accent::Rose,
             title_bar: TitleBar::System,
+            text_size: TextSize::Large,
+            waveform: WaveformLook::Smooth,
             volume: 0.5,
-            speed: 0.75,
         };
 
         settings.save(&path).unwrap();
@@ -135,8 +156,9 @@ mod tests {
         assert!(settings.theme == Theme::System);
         assert!(settings.accent == Accent::Green);
         assert!(settings.title_bar == TitleBar::Custom);
+        assert!(settings.text_size == TextSize::Normal);
+        assert!(settings.waveform == WaveformLook::Bars);
         assert_eq!(settings.volume, 1.0);
-        assert_eq!(settings.speed, 1.0);
         let settings: Settings =
             serde_json::from_str(r#"{ "theme": "light", "fromTheFuture": true }"#).unwrap();
         assert!(settings.theme == Theme::Light);

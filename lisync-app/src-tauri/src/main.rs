@@ -14,8 +14,8 @@ use lisync_core::tags::{Cover, read_tags};
 use lisync_core::waveform::load_peaks;
 use serde::Serialize;
 use tauri::ipc::Response;
-use tauri::{AppHandle, Manager, State, WebviewWindowBuilder};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+use tauri::{AppHandle, Manager, State, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogResult};
 
 const SEEK_STEP: Duration = Duration::from_secs(5);
 const AUDIO_EXTENSIONS: [&str; 5] = ["mp3", "flac", "ogg", "wav", "m4a"];
@@ -26,10 +26,10 @@ struct AppState {
     lyrics: Mutex<Lyrics>,
     history: Mutex<History<Lyrics>>,
     lrc_path: Mutex<Option<PathBuf>>,
+    saved_lrc: Mutex<String>,
     cover: Mutex<Option<Cover>>,
     song_details: Mutex<Details>,
     volume: Mutex<f32>,
-    speed: Mutex<f32>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -141,7 +141,7 @@ fn pick_file(
 }
 
 #[tauri::command]
-async fn waveform(state: State<'_, AppState>) -> Result<Vec<f32>, String> {
+async fn waveform(state: State<'_, AppState>) -> Result<Vec<[f32; 2]>, String> {
     let path = match lock(&state.audio).as_ref() {
         Some(player) => player.path().to_path_buf(),
         None => return Ok(Vec::new()),
@@ -154,11 +154,8 @@ async fn waveform(state: State<'_, AppState>) -> Result<Vec<f32>, String> {
 }
 
 fn settings_path(app: &AppHandle) -> Result<PathBuf, String> {
-    let folder = app
-        .path()
-        .app_config_dir()
-        .map_err(|error| error.to_string())?;
-    Ok(folder.join("settings.json"))
+    let folder = app.path().config_dir().map_err(|error| error.to_string())?;
+    Ok(folder.join("LiSync").join("settings.json"))
 }
 
 #[tauri::command]
@@ -175,16 +172,20 @@ fn save_settings(settings: Settings, app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 async fn open_audio(
+    path: Option<PathBuf>,
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Option<SongView>, String> {
-    let Some(path) = pick_file(&app, "Audio", &AUDIO_EXTENSIONS)? else {
-        return Ok(None);
+    let path = match path {
+        Some(path) => path,
+        None => match pick_file(&app, "Audio", &AUDIO_EXTENSIONS)? {
+            Some(path) => path,
+            None => return Ok(None),
+        },
     };
 
     let player = AudioPlayer::open(&path).map_err(|error| error.to_string())?;
     player.set_volume(*lock(&state.volume));
-    player.set_speed(*lock(&state.speed));
     let tags = read_tags(&path).unwrap_or_default();
     let length = player.duration().or(tags.length).map(format_time);
     *lock(&state.audio) = Some(player);
@@ -218,16 +219,25 @@ async fn open_audio(
 
 #[tauri::command]
 async fn open_lyrics(
+    path: Option<PathBuf>,
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Option<LyricsView>, String> {
-    let Some(path) = pick_file(&app, "Lyrics", &["txt", "lrc"])? else {
+    if !may_lose_changes(&app, &state) {
         return Ok(None);
+    }
+    let path = match path {
+        Some(path) => path,
+        None => match pick_file(&app, "Lyrics", &["txt", "lrc"])? {
+            Some(path) => path,
+            None => return Ok(None),
+        },
     };
 
     let mut lyrics = Lyrics::load(&path).map_err(|error| error.to_string())?;
     lyrics.fill_details(&lock(&state.song_details));
     let mut current = lock(&state.lyrics);
+    *lock(&state.saved_lrc) = lyrics.to_lrc();
     *current = lyrics;
     let mut history = lock(&state.history);
     history.clear();
@@ -262,7 +272,6 @@ fn set_volume(volume: f32, state: State<'_, AppState>) {
 
 #[tauri::command]
 fn set_speed(speed: f32, state: State<'_, AppState>) {
-    *lock(&state.speed) = speed;
     if let Some(player) = lock(&state.audio).as_ref() {
         player.set_speed(speed);
     }
@@ -416,6 +425,10 @@ fn nudge(index: usize, later: bool, state: State<'_, AppState>) -> LyricsView {
 
 #[tauri::command]
 async fn save_lrc(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
+    save(&app, &state)
+}
+
+fn save(app: &AppHandle, state: &AppState) -> Result<Option<String>, String> {
     let Some(path) = lock(&state.lrc_path).clone() else {
         return Err("open a song first".to_string());
     };
@@ -436,12 +449,59 @@ async fn save_lrc(app: AppHandle, state: State<'_, AppState>) -> Result<Option<S
 
     let lyrics = lock(&state.lyrics);
     lyrics.save_lrc(&path).map_err(|error| error.to_string())?;
+    *lock(&state.saved_lrc) = lyrics.to_lrc();
     Ok(Some(path.display().to_string()))
+}
+
+fn has_unsaved_changes(state: &AppState) -> bool {
+    let lyrics = lock(&state.lyrics);
+    let synced = lyrics.lines.iter().any(|line| line.time.is_some());
+    synced && lyrics.to_lrc() != *lock(&state.saved_lrc)
+}
+
+fn may_lose_changes(app: &AppHandle, state: &AppState) -> bool {
+    if !has_unsaved_changes(state) {
+        return true;
+    }
+    const SAVE: &str = "Save";
+    const DONT_SAVE: &str = "Don't save";
+    let answer = app
+        .dialog()
+        .message("The synced lines aren't saved.")
+        .title("Save the LRC file?")
+        .buttons(MessageDialogButtons::YesNoCancelCustom(
+            SAVE.to_string(),
+            DONT_SAVE.to_string(),
+            "Cancel".to_string(),
+        ))
+        .blocking_show_with_result();
+    match answer {
+        MessageDialogResult::Custom(label) if label == SAVE => {
+            matches!(save(app, state), Ok(Some(_)))
+        }
+        MessageDialogResult::Custom(label) => label == DONT_SAVE,
+        _ => false,
+    }
 }
 
 fn main() -> ExitCode {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event
+                && has_unsaved_changes(&window.state::<AppState>())
+            {
+                api.prevent_close();
+                let window = window.clone();
+                std::thread::spawn(move || {
+                    if may_lose_changes(window.app_handle(), &window.state::<AppState>())
+                        && let Err(error) = window.destroy()
+                    {
+                        eprintln!("Error: {error}");
+                    }
+                });
+            }
+        })
         .setup(|app| {
             let title_bar = settings_path(app.handle())
                 .ok()
@@ -460,10 +520,10 @@ fn main() -> ExitCode {
             lyrics: Mutex::new(Lyrics::default()),
             history: Mutex::new(History::default()),
             lrc_path: Mutex::new(None),
+            saved_lrc: Mutex::new(String::new()),
             cover: Mutex::new(None),
             song_details: Mutex::new(Details::default()),
             volume: Mutex::new(1.0),
-            speed: Mutex::new(1.0),
         })
         .invoke_handler(tauri::generate_handler![
             load_settings,

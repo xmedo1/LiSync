@@ -1,4 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
+import { LogicalSize } from "@tauri-apps/api/dpi";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export type Line = { text: string; time: string | null; seconds: number | null; edited: boolean };
 export type Details = { title: string; artist: string; album: string; lyricist: string; syncedBy: string };
@@ -8,13 +11,16 @@ export type Tab = "text" | "sync" | "preview";
 export type Theme = "system" | "light" | "dark";
 export type Accent = "green" | "blue" | "violet" | "orange" | "rose";
 export type TitleBar = "custom" | "system";
+export type TextSize = "small" | "normal" | "large";
+export type WaveformLook = "bars" | "peaks" | "smooth";
 // Must match `Settings` in lisync-core/src/settings.rs
 export type Settings = {
   theme: Theme;
   accent: Accent;
   titleBar: TitleBar;
+  textSize: TextSize;
+  waveform: WaveformLook;
   volume: number;
-  speed: number;
 };
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -48,12 +54,14 @@ export const app = $state({
   current: null as number | null,
   paused: false,
   finished: false,
+  speed: 1,
+  shortcutsOpen: false,
   saved: "",
   error: "",
 });
 
 class Waveform {
-  peaks = $state.raw<number[]>([]);
+  peaks = $state.raw<[number, number][]>([]);
 }
 
 export const waveform = new Waveform();
@@ -67,13 +75,14 @@ export async function call<T>(command: string, args?: Record<string, unknown>): 
   }
 }
 
-export async function openSong() {
-  const song = await call<Song | null>("open_audio");
+export async function openSong(path?: string) {
+  const song = await call<Song | null>("open_audio", { path });
   if (song) {
     app.song = song.name;
     app.length = song.length;
     app.title = song.title;
     app.artist = song.artist;
+    app.speed = 1;
     showLyrics(song.lyrics);
     app.saved = "";
     loadCover(song.cover_type);
@@ -95,16 +104,36 @@ async function loadCover(type: string | null) {
 
 async function loadWaveform(song: string) {
   waveform.peaks = [];
-  const peaks = await call<number[]>("waveform");
+  const peaks = await call<[number, number][]>("waveform");
   if (peaks && app.song === song) {
     waveform.peaks = peaks;
   }
 }
 
-export async function openLyrics() {
-  const loaded = await call<Lyrics | null>("open_lyrics");
+export async function openLyrics(path?: string) {
+  const loaded = await call<Lyrics | null>("open_lyrics", { path });
   if (loaded) {
     showLyrics(loaded);
+  }
+}
+
+// Must match AUDIO_EXTENSIONS in src-tauri/src/main.rs
+const AUDIO_EXTENSIONS = ["mp3", "flac", "ogg", "wav", "m4a"];
+const LYRICS_EXTENSIONS = ["txt", "lrc"];
+
+export async function openDropped(paths: string[]) {
+  const extension = (path: string) => path.split(".").pop()?.toLowerCase() ?? "";
+  const song = paths.find((path) => AUDIO_EXTENSIONS.includes(extension(path)));
+  const lyrics = paths.find((path) => LYRICS_EXTENSIONS.includes(extension(path)));
+  if (!song && !lyrics) {
+    app.error = "LiSync opens audio files (MP3, FLAC, OGG, WAV, M4A) and lyrics (TXT, LRC)";
+    return;
+  }
+  if (song) {
+    await openSong(song);
+  }
+  if (lyrics) {
+    await openLyrics(lyrics);
   }
 }
 
@@ -181,8 +210,9 @@ export const settings: Settings = $state({
   theme: "system",
   accent: "green",
   titleBar: "custom",
+  textSize: "normal",
+  waveform: "bars",
   volume: 1,
-  speed: 1,
 });
 
 export async function loadSettings() {
@@ -191,7 +221,6 @@ export async function loadSettings() {
     Object.assign(settings, loaded);
   }
   setVolume(settings.volume);
-  setSpeed(settings.speed);
 }
 
 export function setVolume(volume: number) {
@@ -200,8 +229,39 @@ export function setVolume(volume: number) {
 }
 
 export function setSpeed(speed: number) {
-  settings.speed = speed;
+  app.speed = speed;
   call("set_speed", { speed });
+}
+
+const TEXT_SIZES: TextSize[] = ["small", "normal", "large"];
+const ZOOM: Record<TextSize, number> = { small: 0.9, normal: 1, large: 1.15 };
+// Must match the window's minWidth and minHeight in tauri.conf.json
+const MIN_WIDTH = 900;
+const MIN_HEIGHT = 560;
+
+// Scales the whole window like browser zoom, and its smallest size with it, so everything still fits
+export async function applyTextSize(size: TextSize) {
+  const zoom = ZOOM[size];
+  try {
+    await getCurrentWebview().setZoom(zoom);
+    await getCurrentWindow().setMinSize(new LogicalSize(MIN_WIDTH * zoom, MIN_HEIGHT * zoom));
+  } catch (error) {
+    app.error = String(error);
+  }
+}
+
+export function setTextSize(size: TextSize) {
+  settings.textSize = size;
+  saveSettings();
+}
+
+// One size bigger or smaller, stopping at both ends
+export function stepTextSize(bigger: boolean) {
+  const index = TEXT_SIZES.indexOf(settings.textSize) + (bigger ? 1 : -1);
+  const size = TEXT_SIZES[index];
+  if (size !== undefined) {
+    setTextSize(size);
+  }
 }
 
 export async function saveSettings() {

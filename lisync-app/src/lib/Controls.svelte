@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Play } from "@lucide/svelte";
-  import { app, nudge, nudgeTarget, playLine, shiftFrom } from "#lib/app.svelte.js";
+  import { nudge, nudgeTarget, playLine, shiftFrom } from "#lib/app.svelte.js";
 
   const target = $derived(nudgeTarget());
 </script>
@@ -50,14 +50,6 @@
   </div>
 </div>
 
-{#if app.saved}
-  <p>{app.saved}</p>
-{/if}
-
-{#if app.error}
-  <p class="error">{app.error}</p>
-{/if}
-
 <style>
   .toolbar {
     display: flex;
@@ -93,13 +85,5 @@
 
   .label.later {
     margin-left: 8px;
-  }
-
-  p {
-    margin: 0;
-  }
-
-  .error {
-    color: var(--error);
   }
 </style>

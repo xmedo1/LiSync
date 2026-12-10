@@ -24,7 +24,7 @@
         <div class="no-cover"><Music /></div>
       {/if}
       <span class="name" title={app.song}>{app.song}</span>
-      <button onclick={openSong}>Change file...</button>
+      <button onclick={() => openSong()}>Change file...</button>
     </div>
     <div class="fields">
       {#each fields as field (field.key)}
@@ -45,12 +45,12 @@
   </section>
 {:else}
   <section class="card empty">
-    <div class="no-cover"><Music /></div>
+    <div class="drop-icon"><Music size={28} /></div>
     <div class="text">
       <span class="heading">Load an audio file</span>
-      <span class="hint">MP3, FLAC, OGG, WAV or M4A</span>
+      <span class="hint">MP3, FLAC, OGG, WAV or M4A - or drop it anywhere on this window</span>
     </div>
-    <button class="primary" onclick={openSong}>Choose file...</button>
+    <button class="primary choose" onclick={() => openSong()}>Choose file...</button>
   </section>
 {/if}
 
@@ -67,9 +67,26 @@
   }
 
   .card.empty {
-    flex-direction: row;
+    flex-flow: row wrap;
     align-items: center;
-    border-style: dashed;
+    justify-content: center;
+    gap: 20px;
+    box-sizing: border-box;
+    min-height: 150px;
+    padding: 20px;
+    border: 2px dashed var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .drop-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--on-accent);
   }
 
   .file {
@@ -108,18 +125,24 @@
 
   .text {
     display: flex;
-    flex: 1;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
   }
 
   .heading {
-    font-weight: 600;
+    font-size: 20px;
+    font-weight: 700;
   }
 
   .hint {
     color: var(--muted);
     font-size: 12px;
+  }
+
+  .choose {
+    height: 42px;
+    padding: 0 20px;
+    font-size: 15px;
   }
 
   .fields {

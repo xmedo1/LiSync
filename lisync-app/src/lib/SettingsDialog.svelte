@@ -1,33 +1,52 @@
 <script lang="ts">
-  import { Check } from "@lucide/svelte";
+  import { Check, X } from "@lucide/svelte";
+  import Segmented from "#lib/Segmented.svelte";
   import {
+    app,
     saveSettings,
+    setTextSize,
     settings,
     type Accent,
+    type TextSize,
     type Theme,
     type TitleBar,
+    type WaveformLook,
   } from "#lib/app.svelte.js";
 
   let dialog: HTMLDialogElement | undefined = $state();
 
-  const themes: { id: Theme; label: string }[] = [
-    { id: "system", label: "System" },
-    { id: "light", label: "Light" },
-    { id: "dark", label: "Dark" },
+  const themes: { value: Theme; label: string }[] = [
+    { value: "system", label: "System" },
+    { value: "light", label: "Light" },
+    { value: "dark", label: "Dark" },
   ];
 
-  const accents: { id: Accent; label: string }[] = [
-    { id: "green", label: "Green" },
-    { id: "blue", label: "Blue" },
-    { id: "violet", label: "Violet" },
-    { id: "orange", label: "Orange" },
-    { id: "rose", label: "Rose" },
+  const accents: { value: Accent; label: string }[] = [
+    { value: "green", label: "Green" },
+    { value: "blue", label: "Blue" },
+    { value: "violet", label: "Violet" },
+    { value: "orange", label: "Orange" },
+    { value: "rose", label: "Rose" },
   ];
 
-  const titleBars: { id: TitleBar; label: string }[] = [
-    { id: "custom", label: "LiSync" },
-    { id: "system", label: "System" },
+  const textSizes: { value: TextSize; label: string }[] = [
+    { value: "small", label: "Small" },
+    { value: "normal", label: "Normal" },
+    { value: "large", label: "Large" },
   ];
+
+  const waveforms: { value: WaveformLook; label: string }[] = [
+    { value: "bars", label: "Bars" },
+    { value: "peaks", label: "Peaks" },
+    { value: "smooth", label: "Smooth" },
+  ];
+
+  const titleBars: { value: TitleBar; label: string }[] = [
+    { value: "custom", label: "LiSync" },
+    { value: "system", label: "System" },
+  ];
+
+  const titleBarWaits = $derived((settings.titleBar === "system") !== app.systemFrame);
 
   export function open() {
     dialog?.showModal();
@@ -38,79 +57,107 @@
     saveSettings();
   }
 
-  function setTitleBar(titleBar: TitleBar) {
-    settings.titleBar = titleBar;
-    saveSettings();
-  }
-
   function setAccent(accent: Accent) {
     settings.accent = accent;
     saveSettings();
   }
+
+  function setWaveform(look: WaveformLook) {
+    settings.waveform = look;
+    saveSettings();
+  }
+
+  function setTitleBar(titleBar: TitleBar) {
+    settings.titleBar = titleBar;
+    saveSettings();
+  }
 </script>
 
-<dialog bind:this={dialog}>
-  <h2>Settings</h2>
-  <fieldset>
-    <legend>Theme</legend>
-    {#each themes as theme (theme.id)}
-      <label>
-        <input
-          type="radio"
-          name="theme"
-          checked={settings.theme === theme.id}
-          onchange={() => setTheme(theme.id)}
-        />
-        {theme.label}
-      </label>
-    {/each}
-  </fieldset>
-  <fieldset>
-    <legend>Accent colour</legend>
-    <div class="swatches" role="radiogroup" aria-label="Accent colour">
-      {#each accents as accent (accent.id)}
-        <button
-          class="swatch"
-          data-accent={accent.id}
-          role="radio"
-          aria-checked={settings.accent === accent.id}
-          aria-label={accent.label}
-          title={accent.label}
-          onclick={() => setAccent(accent.id)}
-        >
-          {#if settings.accent === accent.id}
-            <Check />
-          {/if}
-        </button>
-      {/each}
+{#snippet heading(name: string, hint: string)}
+  <div class="heading">
+    <span class="name">{name}</span>
+    <span class="hint">{hint}</span>
+  </div>
+{/snippet}
+
+<dialog bind:this={dialog} aria-label="Settings">
+  <header>
+    <h2>Settings</h2>
+    <form method="dialog">
+      <button class="icon" aria-label="Close settings" title="Close">
+        <X size={18} />
+      </button>
+    </form>
+  </header>
+
+  <div class="rows">
+    <div class="row">
+      {@render heading("Theme", "Follow the system or pick one")}
+      <Segmented label="Theme" options={themes} value={settings.theme} onchange={setTheme} />
     </div>
-  </fieldset>
-  <fieldset>
-    <legend>Title bar</legend>
-    <p class="note">Changes the next time LiSync starts.</p>
-    {#each titleBars as titleBar (titleBar.id)}
-      <label>
-        <input
-          type="radio"
-          name="title-bar"
-          checked={settings.titleBar === titleBar.id}
-          onchange={() => setTitleBar(titleBar.id)}
-        />
-        {titleBar.label}
-      </label>
-    {/each}
-  </fieldset>
-  <form method="dialog">
-    <button class="primary">Close</button>
-  </form>
+
+    <div class="row">
+      {@render heading("Accent color", "Buttons, markers, the current line")}
+      <div class="swatches" role="radiogroup" aria-label="Accent color">
+        {#each accents as accent (accent.value)}
+          <button
+            class="swatch"
+            data-accent={accent.value}
+            role="radio"
+            aria-checked={settings.accent === accent.value}
+            aria-label={accent.label}
+            title={accent.label}
+            onclick={() => setAccent(accent.value)}
+          >
+            {#if settings.accent === accent.value}
+              <Check size={14} />
+            {/if}
+          </button>
+        {/each}
+      </div>
+    </div>
+
+    <div class="row">
+      {@render heading("Text size", "Also Ctrl + and Ctrl -, Ctrl 0 for normal")}
+      <Segmented
+        label="Text size"
+        options={textSizes}
+        value={settings.textSize}
+        onchange={setTextSize}
+      />
+    </div>
+
+    <div class="row">
+      {@render heading("Waveform", "How the song is drawn under the lyrics")}
+      <Segmented
+        label="Waveform"
+        options={waveforms}
+        value={settings.waveform}
+        onchange={setWaveform}
+      />
+    </div>
+
+    <div class="row">
+      {@render heading("Title bar", "System: your desktop's own frame, shadow and buttons")}
+      <Segmented
+        label="Title bar"
+        options={titleBars}
+        value={settings.titleBar}
+        onchange={setTitleBar}
+      />
+    </div>
+    {#if titleBarWaits}
+      <p class="note" role="status">The title bar changes the next time LiSync starts.</p>
+    {/if}
+  </div>
 </dialog>
 
 <style>
   dialog {
-    width: min(26rem, 90vw);
-    padding: 1.25rem;
+    width: min(560px, 90vw);
+    padding: 0;
     border: 1px solid var(--border);
-    border-radius: 0.75rem;
+    border-radius: var(--radius);
     background: var(--surface);
     color: var(--text);
   }
@@ -119,46 +166,68 @@
     background: rgb(0 0 0 / 0.4);
   }
 
-  h2 {
-    margin: 0 0 1rem;
-    font-size: 1.2rem;
-  }
-
-  fieldset {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-    margin: 0 0 1rem;
-    padding: 0;
-    border: none;
-  }
-
-  legend {
-    margin-bottom: 0.4rem;
-    color: var(--muted);
-    font-size: 0.85rem;
-  }
-
-  label {
+  header {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    justify-content: space-between;
+    padding: 14px 16px 14px 24px;
+    border-bottom: 1px solid var(--border);
   }
 
-  input {
-    accent-color: var(--accent);
+  h2 {
+    margin: 0;
+    font-size: 17px;
+  }
+
+  .icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .rows {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 24px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: minmax(160px, 220px) max-content;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .heading {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .name {
+    font-weight: 600;
+  }
+
+  .hint {
+    color: var(--muted);
+    font-size: 12px;
   }
 
   .swatches {
     display: flex;
-    gap: 0.6rem;
+    gap: 8px;
   }
 
   .swatch {
     display: grid;
     place-items: center;
-    width: 1.9rem;
-    height: 1.9rem;
+    width: 30px;
+    height: 30px;
     padding: 0;
     border: 3px solid var(--surface);
     border-radius: 50%;
@@ -174,20 +243,12 @@
     box-shadow: 0 0 0 2px var(--text);
   }
 
-  .swatch :global(svg) {
-    width: 1rem;
-    height: 1rem;
-  }
-
   .note {
-    margin: 0 0 0.2rem;
-    color: var(--muted);
-    font-size: 0.85rem;
-  }
-
-  form {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 0.25rem;
+    margin: -8px 0 0;
+    padding: 8px 12px;
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-small);
+    background: var(--accent-soft);
+    font-size: 13px;
   }
 </style>

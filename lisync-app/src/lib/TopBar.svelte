@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Redo2, Save, Settings, Undo2 } from "@lucide/svelte";
+  import { Keyboard, Redo2, Save, Settings, Undo2 } from "@lucide/svelte";
   import SettingsDialog from "#lib/SettingsDialog.svelte";
   import SongCard from "#lib/SongCard.svelte";
   import WindowControls from "#lib/WindowControls.svelte";
@@ -17,8 +17,12 @@
 
 <header data-tauri-drag-region="deep">
   <div class="song">
-    <img class="logo" src={logo} alt="LiSync" />
-    <SongCard />
+    <img class="logo" src={logo} alt="" />
+    {#if app.song}
+      <SongCard />
+    {:else}
+      <span class="app-name">LiSync</span>
+    {/if}
   </div>
 
   <div class="tabs" role="tablist">
@@ -41,6 +45,14 @@
     </button>
     <button class="icon" onclick={redo} disabled={!app.lyrics.canRedo} aria-label="Redo" title="Redo (Ctrl + Y)">
       <Redo2 />
+    </button>
+    <button
+      class="icon"
+      onclick={() => (app.shortcutsOpen = true)}
+      aria-label="Keyboard shortcuts"
+      title="Keyboard shortcuts (?)"
+    >
+      <Keyboard />
     </button>
     <button
       class="icon"
@@ -71,7 +83,7 @@
     height: 60px;
     padding: 0 10px 0 16px;
     border-bottom: 1px solid var(--border);
-    background: var(--surface);
+    background: var(--background);
     user-select: none;
   }
 
@@ -87,6 +99,11 @@
     flex-shrink: 0;
     width: 28px;
     height: 28px;
+  }
+
+  .app-name {
+    font-size: 15px;
+    font-weight: 700;
   }
 
   .tabs {

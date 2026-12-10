@@ -6,6 +6,8 @@
   const BAR_WIDTH = 3;
   const BAR_GAP = 2;
   const MAX_BAR_HEIGHT = 0.95;
+  // Distance between the points of the smooth outline
+  const SMOOTH_STEP = 3;
   // Must match PEAKS_PER_SECOND in lisync-core/src/waveform.rs
   const PEAKS_PER_SECOND = 100;
   const LOUDEST_WINDOW = PEAKS_PER_SECOND / 10;
@@ -118,16 +120,16 @@
     context.scale(scale, scale);
     const waveHeight = height - RULER_HEIGHT;
 
-    const bars = new Path2D();
-    for (let x = 0; x < width; x += BAR_WIDTH + BAR_GAP) {
-      const from = xToTime(x) * PEAKS_PER_SECOND;
-      const to = xToTime(x + BAR_WIDTH + BAR_GAP) * PEAKS_PER_SECOND;
-      const loudness = average(waveform.peaks, from, to);
-      const barHeight = Math.max(BAR_WIDTH, Math.min(1, loudness / loudest) * waveHeight * MAX_BAR_HEIGHT);
-      bars.roundRect(x, (waveHeight - barHeight) / 2, BAR_WIDTH, barHeight, BAR_WIDTH / 2);
+    let wave: Path2D;
+    if (settings.waveform === "peaks") {
+      wave = peaksPath(waveHeight);
+    } else if (settings.waveform === "smooth") {
+      wave = smoothPath(waveHeight);
+    } else {
+      wave = barsPath(waveHeight);
     }
     context.fillStyle = cssColor(canvas, "--wave");
-    context.fill(bars);
+    context.fill(wave);
 
     const playedX = timeToX(app.seconds);
     context.save();
@@ -135,7 +137,7 @@
     context.rect(0, 0, Math.max(0, playedX), waveHeight);
     context.clip();
     context.fillStyle = cssColor(canvas, "--wave-played");
-    context.fill(bars);
+    context.fill(wave);
     context.restore();
 
     const accent = cssColor(canvas, "--accent");
@@ -159,6 +161,61 @@
 
     context.fillStyle = text;
     context.fillRect(Math.round(playedX) - 1, 0, 2, waveHeight);
+  }
+
+  // The times of the peaks between two x positions
+  function peakRange(x: number, toX: number): [number, number] {
+    return [xToTime(x) * PEAKS_PER_SECOND, xToTime(toX) * PEAKS_PER_SECOND];
+  }
+
+  // Rounded bars, as tall as the music is loud
+  function barsPath(waveHeight: number): Path2D {
+    const path = new Path2D();
+    for (let x = 0; x < width; x += BAR_WIDTH + BAR_GAP) {
+      const loudness = average(waveform.peaks, ...peakRange(x, x + BAR_WIDTH + BAR_GAP));
+      const barHeight = Math.max(BAR_WIDTH, Math.min(1, loudness / loudest) * waveHeight * MAX_BAR_HEIGHT);
+      path.roundRect(x, (waveHeight - barHeight) / 2, BAR_WIDTH, barHeight, BAR_WIDTH / 2);
+    }
+    return path;
+  }
+
+  // The real shape of the sound: one pixel wide line from the lowest to the highest point
+  function peaksPath(waveHeight: number): Path2D {
+    const path = new Path2D();
+    const middle = waveHeight / 2;
+    for (let x = 0; x < width; x++) {
+      const [lowest, highest] = extremes(waveform.peaks, ...peakRange(x, x + 1));
+      const top = middle - highest * middle;
+      const bottom = middle - lowest * middle;
+      path.rect(x, top, 1, Math.max(1, bottom - top));
+    }
+    return path;
+  }
+
+  // A soft outline of the loudness, mirrored around the middle
+  function smoothPath(waveHeight: number): Path2D {
+    const middle = waveHeight / 2;
+    const xs: number[] = [];
+    const heights: number[] = [];
+    for (let x = 0; x <= width; x += SMOOTH_STEP) {
+      const loudness = average(waveform.peaks, ...peakRange(x, x + SMOOTH_STEP));
+      xs.push(x);
+      heights.push(Math.max(0.5, Math.min(1, loudness / loudest) * middle * MAX_BAR_HEIGHT));
+    }
+    const path = new Path2D();
+    path.moveTo(xs[0], middle - heights[0]);
+    for (let index = 1; index < xs.length; index++) {
+      const between = (xs[index - 1] + xs[index]) / 2;
+      const level = (heights[index - 1] + heights[index]) / 2;
+      path.quadraticCurveTo(xs[index - 1], middle - heights[index - 1], between, middle - level);
+    }
+    for (let index = xs.length - 1; index > 0; index--) {
+      const between = (xs[index - 1] + xs[index]) / 2;
+      const level = (heights[index - 1] + heights[index]) / 2;
+      path.quadraticCurveTo(xs[index], middle + heights[index], between, middle + level);
+    }
+    path.closePath();
+    return path;
   }
 
   function drawRuler(context: CanvasRenderingContext2D) {
@@ -248,17 +305,31 @@
     return closest;
   }
 
-  function average(peaks: number[], start: number, end: number): number {
+  function average(peaks: [number, number][], start: number, end: number): number {
     const first = Math.floor(start);
     const last = Math.max(Math.floor(end), first + 1);
     let sum = 0;
     for (let index = first; index < last; index++) {
-      sum += peaks[index] ?? 0;
+      const [lowest, highest] = peaks[index] ?? [0, 0];
+      sum += (highest - lowest) / 2;
     }
     return sum / (last - first);
   }
+  
+  function extremes(peaks: [number, number][], start: number, end: number): [number, number] {
+    const first = Math.floor(start);
+    const last = Math.max(Math.floor(end), first + 1);
+    let lowest = 0;
+    let highest = 0;
+    for (let index = first; index < last; index++) {
+      const [low, high] = peaks[index] ?? [0, 0];
+      lowest = Math.min(lowest, low);
+      highest = Math.max(highest, high);
+    }
+    return [lowest, highest];
+  }
 
-  function loudestWindow(peaks: number[]): number {
+  function loudestWindow(peaks: [number, number][]): number {
     let loudest = 0;
     for (let start = 0; start < peaks.length; start += LOUDEST_WINDOW) {
       loudest = Math.max(loudest, average(peaks, start, Math.min(start + LOUDEST_WINDOW, peaks.length)));
