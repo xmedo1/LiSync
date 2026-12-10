@@ -1,85 +1,163 @@
 <script lang="ts">
   import { app, call } from "#lib/app.svelte.js";
 
-  const items: HTMLLIElement[] = [];
-  const synced = $derived(app.lyrics.lines.some((line) => line.seconds !== null));
+  const lines: HTMLButtonElement[] = $state([]);
+  let viewportHeight = $state(0);
+  let viewportWidth = $state(0);
+
+  const center = $derived(app.current ?? 0);
+  const offset = $derived.by(() => {
+    void viewportWidth;
+    const line = lines[center];
+    if (!line) {
+      return 0;
+    }
+    return viewportHeight / 2 - (line.offsetTop + line.offsetHeight / 2);
+  });
 
   function seekTo(seconds: number) {
     app.seconds = seconds;
     call("seek_to", { seconds });
   }
-
-  $effect(() => {
-    if (app.current !== null) {
-      items[app.current]?.scrollIntoView({ block: "center", behavior: "smooth" });
-    }
-  });
 </script>
 
 <section>
-  {#if synced}
-    <ol>
-      {#each app.lyrics.lines as line, index}
-        {#if line.seconds !== null}
-          {@const seconds = line.seconds}
-          <li bind:this={items[index]} class:current={index === app.current}>
-            <button onclick={() => seekTo(seconds)}>{line.text}</button>
-          </li>
-        {/if}
-      {/each}
-    </ol>
+  {#if app.lyrics.lines.length === 0}
+    <p class="hint">Add the lyrics in the Text tab first.</p>
   {:else}
-    <p class="empty">Nothing is synced yet. Stamp the lines in the Sync tab to see them here.</p>
+    <div class="viewport" bind:clientHeight={viewportHeight} bind:clientWidth={viewportWidth}>
+      <div class="column" style:transform="translateY({offset}px)">
+        {#each app.lyrics.lines as line, index}
+          {@const distance = Math.min(Math.abs(index - center), 4)}
+          <button
+            class="line distance-{distance}"
+            class:current={index === app.current}
+            class:break={line.text === ""}
+            bind:this={lines[index]}
+            disabled={line.seconds === null}
+            onclick={() => {
+              if (line.seconds !== null) {
+                seekTo(line.seconds);
+              }
+            }}
+          >
+            {line.text === "" ? "♪" : line.text}
+          </button>
+        {/each}
+      </div>
+    </div>
+    <p class="hint">Plays the lyrics the way a player will show the LRC file. Click a line to jump to it.</p>
   {/if}
 </section>
 
 <style>
   section {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
     min-height: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
+    padding: 0 40px 12px;
+    text-align: center;
   }
 
-  ol {
+  .hint {
     margin: 0;
-    padding: 40vh 1.5rem;
-    list-style: none;
-    text-align: center;
-  }
-
-  li {
-    margin: 0.6rem 0;
     color: var(--muted);
-    font-size: 1.35rem;
-    transition:
-      color 0.2s,
-      transform 0.2s;
+    font-size: 12px;
   }
 
-  button {
-    padding: 0.1rem 0.5rem;
+  .viewport {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .viewport::before,
+  .viewport::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    left: 0;
+    z-index: 1;
+    height: 22%;
+    pointer-events: none;
+  }
+
+  .viewport::before {
+    top: 0;
+    background: linear-gradient(var(--background), transparent);
+  }
+
+  .viewport::after {
+    bottom: 0;
+    background: linear-gradient(transparent, var(--background));
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+    will-change: transform;
+  }
+
+  .line {
+    max-width: 100%;
+    padding: 2px 8px;
     border: none;
-    border-radius: 0.4rem;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--faint);
+    font-size: 36px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: normal;
+    transform: scale(0.58);
+    opacity: 0.45;
+    transition:
+      transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+      opacity 0.45s,
+      color 0.45s;
   }
 
-  button:hover {
-    color: var(--text);
+  .line:disabled {
+    cursor: default;
   }
 
-  .current {
-    color: var(--text);
-    font-weight: 700;
-    transform: scale(1.08);
-  }
-
-  .empty {
-    margin: 2rem 1rem;
+  .distance-1 {
     color: var(--muted);
-    text-align: center;
+    transform: scale(0.68);
+    opacity: 0.9;
+  }
+
+  .distance-2 {
+    opacity: 0.75;
+  }
+
+  .distance-3 {
+    opacity: 0.55;
+  }
+
+  .line.current {
+    color: var(--accent);
+    font-weight: 700;
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  .line.break {
+    font-weight: 400;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .column,
+    .line {
+      transition: none;
+    }
   }
 </style>

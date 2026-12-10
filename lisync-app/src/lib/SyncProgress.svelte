@@ -5,43 +5,56 @@
   const synced = $derived(app.lyrics.lines.filter((line) => line.time !== null).length);
 </script>
 
-{#if total > 0}
-  <div class="progress">
-    <progress max={total} value={synced}></progress>
-    <span>{synced} / {total} synced</span>
-  </div>
-{/if}
+<div class="status">
+  <span class="count">{synced} / {total} synced</span>
+  <progress max={Math.max(total, 1)} value={synced}></progress>
+  <span class="keys">
+    <span><kbd>Enter</kbd> stamp</span>
+    <span><kbd>Backspace</kbd> undo stamp</span>
+    <span><kbd>↑</kbd> <kbd>↓</kbd> skip</span>
+    <span><kbd>Space</kbd> play / pause</span>
+  </span>
+</div>
 
 <style>
-  .progress {
+  .status {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
-    margin-top: 0.5rem;
+    gap: 10px;
     color: var(--muted);
-    font-size: 0.85rem;
+    font-size: 13px;
+  }
+
+  .count {
+    color: var(--text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   progress {
-    flex: 1;
-    height: 0.4rem;
+    width: 120px;
+    height: 6px;
     border: none;
-    border-radius: 0.2rem;
-    background: var(--border);
+    border-radius: 3px;
+    background: var(--surface-2);
     appearance: none;
   }
 
   progress::-webkit-progress-bar {
-    border-radius: 0.2rem;
-    background: var(--border);
+    border-radius: 3px;
+    background: var(--surface-2);
   }
 
   progress::-webkit-progress-value {
-    border-radius: 0.2rem;
+    border-radius: 3px;
     background: var(--accent);
   }
 
-  span {
-    font-variant-numeric: tabular-nums;
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-left: auto;
   }
 </style>
