@@ -223,11 +223,45 @@ export async function save() {
   }
 }
 
+let playingLine: { from: number; to: number; afterPoll: number } | null = null;
+let polls = 0;
+
 export async function updatePosition() {
+  polls += 1;
+  const poll = polls;
   const position = await invoke<Position>("position");
   app.position = position.time;
   app.seconds = position.seconds;
   app.current = position.line;
   app.paused = position.paused;
   app.finished = position.finished;
+
+  if (playingLine === null || poll <= playingLine.afterPoll) {
+    return;
+  }
+  const outside = position.seconds < playingLine.from - 0.5 || position.seconds >= playingLine.to;
+  if (position.paused || outside) {
+    const reachedTheEnd = !position.paused && position.seconds >= playingLine.to;
+    playingLine = null;
+    if (reachedTheEnd) {
+      await call("toggle_pause");
+    }
+  }
+}
+
+export async function playLine() {
+  const index = nudgeTarget();
+  if (index === null) {
+    return;
+  }
+  const from = app.lyrics.lines[index].seconds ?? 0;
+  const next = app.lyrics.lines.slice(index + 1).find((line) => (line.seconds ?? -1) > from);
+  playingLine = null;
+  await call("seek_to", { seconds: from });
+  if (app.paused) {
+    await call("toggle_pause");
+  }
+  if (next?.seconds != null) {
+    playingLine = { from, to: next.seconds, afterPoll: polls };
+  }
 }
