@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings, opened with the gear button in the top bar and remembered between runs.
 - Choose a light or dark theme in the settings, or follow the system.
 - A volume slider in the player bar; the volume is remembered between runs.
-- Play the song from 0.5x to 2x speed without changing its pitch; the times you stamp are still in the song's own time, and the speed is remembered.
+- Play the song from 0.5x to 2x speed without changing its pitch; the times you stamp are still in the song's own time, and every song starts at normal speed.
 - Choose the accent color in the settings: green, blue, violet, orange or rose, each made to read well in both themes.
 - LiSync's own title bar: drag the top bar to move the window, double-click it to maximize, and use the minimize, maximize and close buttons on the right. The system's title bar can be chosen in the settings instead.
 - Instrumental breaks: an empty line between verses can be synced, and is saved as a bare time
@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Play a line from the Sync tab: from its time to the next line's, then pause
 - Move a line's time and every later one by 0.1 s at once
 - A line whose time is earlier than the line above is marked in red, in the Sync tab and beside the lyrics
+- Text size in the settings: small, normal or large, also with Ctrl +, Ctrl − and Ctrl 0
+- Waveform look in the settings: bars, peaks or a smooth outline
+- A cheat sheet with every keyboard shortcut, opened with ? or the keyboard button in the top bar
+- Drop an audio file, lyrics or both on the window to open them
+- LiSync asks before closing or opening other lyrics while synced lines aren't saved, and can save them first
 
 ### Changed
 
@@ -44,6 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The lyrics are edited in one big text field. Lines that stay keep their times, and typing without a pause is undone in one step
 - Songs and lyrics are opened from the Text tab instead of the top bar, and LiSync starts in the Text tab
 - The title, artist and album fields moved into the song card, shown once a song is open
+- With no song open, the top bar shows the app name, and it is darker
+- Errors and the "Saved" message show above the player bar, so they are seen in every tab
 
 ### Removed
 
