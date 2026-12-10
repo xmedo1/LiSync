@@ -42,6 +42,7 @@ export const app = $state({
     canUndo: false,
     canRedo: false,
   } as Lyrics,
+  text: "",
   position: "00:00.00",
   seconds: 0,
   current: null as number | null,
@@ -74,7 +75,7 @@ export async function openSong() {
     app.length = song.length;
     app.title = song.title;
     app.artist = song.artist;
-    app.lyrics = song.lyrics;
+    showLyrics(song.lyrics);
     app.saved = "";
     loadCover(song.cover_type);
     loadWaveform(song.name);
@@ -104,7 +105,7 @@ async function loadWaveform(song: string) {
 export async function openLyrics() {
   const loaded = await call<Lyrics | null>("open_lyrics");
   if (loaded) {
-    app.lyrics = loaded;
+    showLyrics(loaded);
     app.selected = null;
   }
 }
@@ -114,8 +115,21 @@ async function changeLyrics(command: string, args?: Record<string, unknown>): Pr
   if (!updated) {
     return false;
   }
-  app.lyrics = updated;
+  showLyrics(updated);
   return true;
+}
+
+function showLyrics(lyrics: Lyrics) {
+  app.lyrics = lyrics;
+  app.text = lyrics.lines.map((line) => line.text).join("\n");
+}
+
+export async function setText(text: string) {
+  app.text = text;
+  const updated = await call<Lyrics>("set_text", { text });
+  if (updated) {
+    app.lyrics = updated;
+  }
 }
 
 export async function sync(command: "stamp" | "unstamp") {

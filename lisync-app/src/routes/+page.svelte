@@ -44,7 +44,9 @@
     }
     const syncing = app.tab === "sync";
     // while typing, keys belong to the text field, only shortcuts with Ctrl still work
-    const typing = event.target instanceof HTMLInputElement && event.target.type === "text";
+    const typing =
+      (event.target instanceof HTMLInputElement && event.target.type === "text") ||
+      event.target instanceof HTMLTextAreaElement;
     if (typing && !(event.ctrlKey && event.key === "s")) {
       return;
     }
