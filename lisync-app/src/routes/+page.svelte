@@ -4,6 +4,7 @@
   import "#lib/theme.css";
   import PlayerBar from "#lib/PlayerBar.svelte";
   import PreviewTab from "#lib/PreviewTab.svelte";
+  import ShortcutsDialog from "#lib/ShortcutsDialog.svelte";
   import SyncTab from "#lib/SyncTab.svelte";
   import TextTab from "#lib/TextTab.svelte";
   import TopBar from "#lib/TopBar.svelte";
@@ -79,7 +80,10 @@
     if (event.repeat) {
       return;
     }
-    if (event.key === " ") {
+    if (event.key === "?") {
+      event.preventDefault();
+      app.shortcutsOpen = true;
+    } else if (event.key === " ") {
       event.preventDefault();
       call("toggle_pause");
     } else if (syncing && event.key === "Enter") {
@@ -121,6 +125,8 @@
     <PlayerBar />
   </div>
 </main>
+
+<ShortcutsDialog />
 
 <style>
   main {

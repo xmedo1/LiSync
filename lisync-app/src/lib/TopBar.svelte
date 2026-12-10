@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Redo2, Save, Settings, Undo2 } from "@lucide/svelte";
+  import { Keyboard, Redo2, Save, Settings, Undo2 } from "@lucide/svelte";
   import SettingsDialog from "#lib/SettingsDialog.svelte";
   import SongCard from "#lib/SongCard.svelte";
   import WindowControls from "#lib/WindowControls.svelte";
@@ -41,6 +41,14 @@
     </button>
     <button class="icon" onclick={redo} disabled={!app.lyrics.canRedo} aria-label="Redo" title="Redo (Ctrl + Y)">
       <Redo2 />
+    </button>
+    <button
+      class="icon"
+      onclick={() => (app.shortcutsOpen = true)}
+      aria-label="Keyboard shortcuts"
+      title="Keyboard shortcuts (?)"
+    >
+      <Keyboard />
     </button>
     <button
       class="icon"

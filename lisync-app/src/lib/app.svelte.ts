@@ -55,6 +55,7 @@ export const app = $state({
   paused: false,
   finished: false,
   speed: 1,
+  shortcutsOpen: false,
   saved: "",
   error: "",
 });
