@@ -150,39 +150,9 @@ export async function setTime(index: number, seconds: number) {
   await changeLyrics("set_time", { index, seconds });
 }
 
-export async function editLine(index: number, text: string) {
-  await changeLyrics("edit_line", { index, text });
-}
-
-export async function insertLine(index: number, text: string) {
-  if (await changeLyrics("insert_line", { index, text })) {
-    app.selected = index;
-  }
-}
-
-export async function deleteLine(index: number) {
-  if (await changeLyrics("delete_line", { index })) {
-    // Select the line that took its place, or the new last one
-    const last = app.lyrics.lines.length - 1;
-    app.selected = last < 0 ? null : Math.min(index, last);
-  }
-}
-
 export async function clearLyrics() {
   if (await changeLyrics("clear_lyrics")) {
     app.selected = null;
-  }
-}
-
-export async function splitLine(index: number, first: string, second: string) {
-  if (await changeLyrics("split_line", { index, first, second })) {
-    app.selected = index + 1;
-  }
-}
-
-export async function mergeLine(index: number) {
-  if (await changeLyrics("merge_line", { index })) {
-    app.selected = index;
   }
 }
 

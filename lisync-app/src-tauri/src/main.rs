@@ -346,21 +346,6 @@ fn set_time(index: usize, seconds: f64, state: State<'_, AppState>) -> Result<Ly
 }
 
 #[tauri::command]
-fn edit_line(index: usize, text: String, state: State<'_, AppState>) -> LyricsView {
-    change(&state, |lyrics| lyrics.edit(index, &text))
-}
-
-#[tauri::command]
-fn insert_line(index: usize, text: String, state: State<'_, AppState>) -> LyricsView {
-    change(&state, |lyrics| lyrics.insert(index, &text))
-}
-
-#[tauri::command]
-fn delete_line(index: usize, state: State<'_, AppState>) -> LyricsView {
-    change(&state, |lyrics| lyrics.delete(index))
-}
-
-#[tauri::command]
 fn set_text(text: String, state: State<'_, AppState>) -> LyricsView {
     let mut lyrics = lock(&state.lyrics);
     let before = lyrics.clone();
@@ -375,21 +360,6 @@ fn set_text(text: String, state: State<'_, AppState>) -> LyricsView {
 #[tauri::command]
 fn clear_lyrics(state: State<'_, AppState>) -> LyricsView {
     change(&state, Lyrics::clear)
-}
-
-#[tauri::command]
-fn split_line(
-    index: usize,
-    first: String,
-    second: String,
-    state: State<'_, AppState>,
-) -> LyricsView {
-    change(&state, |lyrics| lyrics.split(index, &first, &second))
-}
-
-#[tauri::command]
-fn merge_line(index: usize, state: State<'_, AppState>) -> LyricsView {
-    change(&state, |lyrics| lyrics.merge(index))
 }
 
 #[tauri::command]
@@ -500,13 +470,8 @@ fn main() -> ExitCode {
             move_next,
             nudge,
             set_time,
-            edit_line,
-            insert_line,
-            delete_line,
             clear_lyrics,
             set_text,
-            split_line,
-            merge_line,
             set_details,
             waveform,
             seek_to,
