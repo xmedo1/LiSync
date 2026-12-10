@@ -2,6 +2,8 @@ use std::fs;
 use std::path::Path;
 use std::time::Duration;
 
+use similar::{Algorithm, capture_diff_slices};
+
 use crate::error::{Error, Result};
 
 const REWIND: Duration = Duration::from_secs(3);
@@ -241,6 +243,32 @@ impl Lyrics {
         let text = format!("{} {}", self.lines[index].text, self.lines[index + 1].text);
         self.lines[index].text = text.trim().to_string();
         self.delete(index + 1);
+    }
+
+    pub fn set_text(&mut self, text: &str) {
+        let mut lines = Lyrics::from_text(text).lines;
+        let old_texts: Vec<&str> = self.lines.iter().map(|line| line.text.as_str()).collect();
+        let new_texts: Vec<&str> = lines.iter().map(|line| line.text.as_str()).collect();
+        let changes = capture_diff_slices(Algorithm::Myers, &old_texts, &new_texts);
+
+        let mut next = None;
+        for change in changes {
+            for (old, new) in change.old_range().zip(change.new_range()) {
+                lines[new].time = self.lines[old].time;
+                if old == self.next {
+                    next = Some(new);
+                }
+            }
+        }
+
+        self.next = match next {
+            Some(next) => next,
+            None => lines
+                .iter()
+                .position(|line| line.time.is_none())
+                .unwrap_or(lines.len()),
+        };
+        self.lines = lines;
     }
 
     pub fn line_at(&self, time: Duration) -> Option<usize> {
@@ -703,6 +731,57 @@ mod tests {
     }
 
     #[test]
+    fn new_text_keeps_the_times_of_lines_that_stay() {
+        let mut lyrics = Lyrics::from_text("One\nTwo");
+        lyrics.stamp_next(secs(1));
+        lyrics.stamp_next(secs(2));
+        lyrics.set_text("Zero\nOne\nTwo\nThree");
+        assert_eq!(texts(&lyrics), ["Zero", "One", "Two", "Three"]);
+        assert_eq!(times(&lyrics), [None, Some(secs(1)), Some(secs(2)), None]);
+    }
+
+    #[test]
+    fn new_text_keeps_the_time_of_a_line_changed_in_place() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp_next(secs(1));
+        lyrics.stamp_next(secs(2));
+        lyrics.set_text("One\nTwo, fixed\nThree");
+        assert_eq!(times(&lyrics), [Some(secs(1)), Some(secs(2)), None]);
+    }
+
+    #[test]
+    fn new_text_drops_the_times_of_removed_lines() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp_next(secs(1));
+        lyrics.stamp_next(secs(2));
+        lyrics.set_text("Two\nThree");
+        assert_eq!(times(&lyrics), [Some(secs(2)), None]);
+    }
+
+    #[test]
+    fn new_text_keeps_the_next_line_where_it_is() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp_next(secs(1));
+        lyrics.set_text("New\nOne\nTwo\nThree");
+        assert_eq!(lyrics.lines[lyrics.next()].text, "Two");
+    }
+
+    #[test]
+    fn new_text_without_the_next_line_makes_the_first_line_without_a_time_next() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp_next(secs(1));
+        lyrics.set_text("One\nThree");
+        assert_eq!(lyrics.lines[lyrics.next()].text, "Three");
+    }
+
+    #[test]
+    fn new_text_keeps_one_break_between_verses() {
+        let mut lyrics = Lyrics::default();
+        lyrics.set_text("One\n\n\n\nTwo\n");
+        assert_eq!(texts(&lyrics), ["One", "", "Two"]);
+    }
+
+    #[test]
     fn splitting_gives_the_time_to_the_first_part() {
         let mut lyrics = Lyrics::from_text("One two\nThree");
         lyrics.stamp_next(secs(5));
@@ -927,8 +1006,7 @@ mod tests {
 
     #[test]
     fn reads_the_details_of_an_lrc() {
-        let lyrics =
-            Lyrics::from_lrc("[ti:Song]\n[AR: Some  one ]\n[al:Album]\n[00:01.00]One");
+        let lyrics = Lyrics::from_lrc("[ti:Song]\n[AR: Some  one ]\n[al:Album]\n[00:01.00]One");
         assert!(*lyrics.details() == details("Song", "Some one", "Album"));
         assert_eq!(texts(&lyrics), ["One"]);
     }
@@ -950,7 +1028,10 @@ mod tests {
             synced_by: String::from("Me"),
             ..Details::default()
         });
-        assert_eq!(lyrics.to_lrc(), "[al:Album]\n[au:Writer]\n[by:Me]\n[00:01.00]One\n");
+        assert_eq!(
+            lyrics.to_lrc(),
+            "[al:Album]\n[au:Writer]\n[by:Me]\n[00:01.00]One\n"
+        );
     }
 
     #[test]
