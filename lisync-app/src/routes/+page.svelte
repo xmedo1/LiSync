@@ -11,12 +11,15 @@
   import Waveform from "#lib/Waveform.svelte";
   import {
     app,
+    applyTextSize,
     call,
     loadSettings,
     moveNext,
     redo,
     save,
+    setTextSize,
     settings,
+    stepTextSize,
     sync,
     undo,
     updatePosition,
@@ -34,12 +37,25 @@
   });
 
   $effect(() => {
+    applyTextSize(settings.textSize);
+  });
+
+  $effect(() => {
     const timer = setInterval(updatePosition, 100);
     return () => clearInterval(timer);
   });
 
   function onKeyDown(event: KeyboardEvent) {
     if (document.querySelector("dialog[open]")) {
+      return;
+    }
+    if (event.ctrlKey && ["+", "=", "-", "0"].includes(event.key)) {
+      event.preventDefault();
+      if (event.key === "0") {
+        setTextSize("normal");
+      } else {
+        stepTextSize(event.key !== "-");
+      }
       return;
     }
     const syncing = app.tab === "sync";

@@ -1,4 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
+import { LogicalSize } from "@tauri-apps/api/dpi";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export type Line = { text: string; time: string | null; seconds: number | null; edited: boolean };
 export type Details = { title: string; artist: string; album: string; lyricist: string; syncedBy: string };
@@ -8,11 +11,13 @@ export type Tab = "text" | "sync" | "preview";
 export type Theme = "system" | "light" | "dark";
 export type Accent = "green" | "blue" | "violet" | "orange" | "rose";
 export type TitleBar = "custom" | "system";
+export type TextSize = "small" | "normal" | "large";
 // Must match `Settings` in lisync-core/src/settings.rs
 export type Settings = {
   theme: Theme;
   accent: Accent;
   titleBar: TitleBar;
+  textSize: TextSize;
   volume: number;
 };
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -182,6 +187,7 @@ export const settings: Settings = $state({
   theme: "system",
   accent: "green",
   titleBar: "custom",
+  textSize: "normal",
   volume: 1,
 });
 
@@ -201,6 +207,37 @@ export function setVolume(volume: number) {
 export function setSpeed(speed: number) {
   app.speed = speed;
   call("set_speed", { speed });
+}
+
+const TEXT_SIZES: TextSize[] = ["small", "normal", "large"];
+const ZOOM: Record<TextSize, number> = { small: 0.9, normal: 1, large: 1.15 };
+// Must match the window's minWidth and minHeight in tauri.conf.json
+const MIN_WIDTH = 900;
+const MIN_HEIGHT = 560;
+
+// Scales the whole window like browser zoom, and its smallest size with it, so everything still fits
+export async function applyTextSize(size: TextSize) {
+  const zoom = ZOOM[size];
+  try {
+    await getCurrentWebview().setZoom(zoom);
+    await getCurrentWindow().setMinSize(new LogicalSize(MIN_WIDTH * zoom, MIN_HEIGHT * zoom));
+  } catch (error) {
+    app.error = String(error);
+  }
+}
+
+export function setTextSize(size: TextSize) {
+  settings.textSize = size;
+  saveSettings();
+}
+
+// One size bigger or smaller, stopping at both ends
+export function stepTextSize(bigger: boolean) {
+  const index = TEXT_SIZES.indexOf(settings.textSize) + (bigger ? 1 : -1);
+  const size = TEXT_SIZES[index];
+  if (size !== undefined) {
+    setTextSize(size);
+  }
 }
 
 export async function saveSettings() {

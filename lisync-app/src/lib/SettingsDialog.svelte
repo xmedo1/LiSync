@@ -4,8 +4,10 @@
   import {
     app,
     saveSettings,
+    setTextSize,
     settings,
     type Accent,
+    type TextSize,
     type Theme,
     type TitleBar,
   } from "#lib/app.svelte.js";
@@ -24,6 +26,12 @@
     { value: "violet", label: "Violet" },
     { value: "orange", label: "Orange" },
     { value: "rose", label: "Rose" },
+  ];
+
+  const textSizes: { value: TextSize; label: string }[] = [
+    { value: "small", label: "Small" },
+    { value: "normal", label: "Normal" },
+    { value: "large", label: "Large" },
   ];
 
   const titleBars: { value: TitleBar; label: string }[] = [
@@ -95,6 +103,16 @@
           </button>
         {/each}
       </div>
+    </div>
+
+    <div class="row">
+      {@render heading("Text size", "Also Ctrl + and Ctrl -, Ctrl 0 for normal")}
+      <Segmented
+        label="Text size"
+        options={textSizes}
+        value={settings.textSize}
+        onchange={setTextSize}
+      />
     </div>
 
     <div class="row">
