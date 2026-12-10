@@ -1,67 +1,145 @@
 <script lang="ts">
   import { app, setNext } from "#lib/app.svelte.js";
 
+  let list: HTMLOListElement | undefined = $state();
   const items: HTMLLIElement[] = [];
 
-  $effect(() => {
-    if (app.current !== null) {
-      items[app.current]?.scrollIntoView({ block: "center", behavior: "smooth" });
+  function showInMiddle(index: number | null) {
+    const item = index === null ? undefined : items[index];
+    if (!list || !item) {
+      return;
     }
-  });
+    const top = item.offsetTop - list.clientHeight / 2 + item.offsetHeight / 2;
+    list.scrollTo({ top, behavior: "smooth" });
+  }
+
+  $effect(() => showInMiddle(app.lyrics.next));
+  $effect(() => showInMiddle(app.current));
 </script>
 
-<ol>
-  {#each app.lyrics.lines as line, index}
-    <li
-      bind:this={items[index]}
-      class:current={index === app.current}
-      class:next={index === app.lyrics.next}
-    >
-      <button onclick={() => setNext(index)}>
-        <span class="time">{line.time ?? "--:--.--"}</span>
-        {line.text}
-      </button>
-    </li>
-  {/each}
-</ol>
+{#if app.lyrics.lines.length === 0}
+  <p class="no-lyrics">Add the lyrics in the Text tab first.</p>
+{:else}
+  <ol bind:this={list}>
+    {#each app.lyrics.lines as line, index}
+      <li
+        bind:this={items[index]}
+        class:current={index === app.current}
+        class:next={index === app.lyrics.next}
+      >
+        <button class="row" onclick={() => setNext(index)}>
+          <span class="number">{index + 1}</span>
+          <span
+            class="time"
+            class:empty={line.time === null}
+            class:edited={line.edited}
+            title={line.edited ? "Text changed after syncing" : undefined}
+          >
+            {line.time ?? "--:--.--"}
+          </span>
+          {#if line.text === ""}
+            <span class="text break">♪ break</span>
+          {:else}
+            <span class="text">{line.text}</span>
+          {/if}
+          {#if index === app.lyrics.next}
+            <span class="hint">
+              {#if line.text === ""}
+                <kbd>Enter</kbd> when the singing stops <kbd>↓</kbd> skip
+              {:else}
+                <kbd>Enter</kbd> on the first word
+              {/if}
+            </span>
+          {/if}
+        </button>
+      </li>
+    {/each}
+  </ol>
+{/if}
 
 <style>
   ol {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     margin: 0;
-    padding: 0.5rem 1rem 0.5rem 3rem;
+    padding: 0.5rem 1rem 40vh;
+    list-style: none;
   }
 
-  li {
-    border: 1px solid transparent;
-    border-radius: 0.25rem;
+  .no-lyrics {
+    flex: 1;
+    margin: 2rem 1rem;
+    color: var(--muted);
+    text-align: center;
   }
 
-  button {
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
     width: 100%;
-    padding: 0.15rem 0.5rem;
-    border: none;
-    background: none;
-    color: inherit;
-    font: inherit;
+    min-height: 38px;
+    padding: 0 10px;
+    border-color: transparent;
+    border-radius: var(--radius);
+    background: transparent;
     text-align: left;
-    cursor: pointer;
+    white-space: normal;
+  }
+
+  .row:hover {
+    border-color: var(--border);
+  }
+
+  .number {
+    width: 22px;
+    color: var(--faint);
+    font-size: 12px;
+    text-align: right;
   }
 
   .time {
-    margin-right: 0.75rem;
-    opacity: 0.6;
-    font-variant-numeric: tabular-nums;
+    width: 74px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 13px;
   }
 
-  .current {
-    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  .time.empty {
+    color: var(--faint);
   }
 
-  .next {
+  .time.edited {
+    color: var(--edited);
+  }
+
+  .text {
+    flex: 1;
+  }
+
+  .text.break {
+    color: var(--faint);
+    font-style: italic;
+  }
+
+  .hint {
     color: var(--accent);
-    font-weight: bold;
+    font-size: 12px;
+  }
+
+  .next .row {
+    border-color: var(--accent);
+  }
+
+  .current .row {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .current .time {
+    color: var(--accent);
   }
 </style>
