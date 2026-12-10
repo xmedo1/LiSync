@@ -41,7 +41,6 @@ pub struct Settings {
     pub accent: Accent,
     pub title_bar: TitleBar,
     pub volume: f32,
-    pub speed: f32,
 }
 
 impl Default for Settings {
@@ -51,7 +50,6 @@ impl Default for Settings {
             accent: Accent::default(),
             title_bar: TitleBar::default(),
             volume: 1.0,
-            speed: 1.0,
         }
     }
 }
@@ -119,7 +117,6 @@ mod tests {
             accent: Accent::Rose,
             title_bar: TitleBar::System,
             volume: 0.5,
-            speed: 0.75,
         };
 
         settings.save(&path).unwrap();
@@ -136,7 +133,6 @@ mod tests {
         assert!(settings.accent == Accent::Green);
         assert!(settings.title_bar == TitleBar::Custom);
         assert_eq!(settings.volume, 1.0);
-        assert_eq!(settings.speed, 1.0);
         let settings: Settings =
             serde_json::from_str(r#"{ "theme": "light", "fromTheFuture": true }"#).unwrap();
         assert!(settings.theme == Theme::Light);

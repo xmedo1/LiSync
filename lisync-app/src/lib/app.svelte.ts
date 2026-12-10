@@ -14,7 +14,6 @@ export type Settings = {
   accent: Accent;
   titleBar: TitleBar;
   volume: number;
-  speed: number;
 };
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -48,6 +47,7 @@ export const app = $state({
   current: null as number | null,
   paused: false,
   finished: false,
+  speed: 1,
   saved: "",
   error: "",
 });
@@ -74,6 +74,7 @@ export async function openSong() {
     app.length = song.length;
     app.title = song.title;
     app.artist = song.artist;
+    app.speed = 1;
     showLyrics(song.lyrics);
     app.saved = "";
     loadCover(song.cover_type);
@@ -182,7 +183,6 @@ export const settings: Settings = $state({
   accent: "green",
   titleBar: "custom",
   volume: 1,
-  speed: 1,
 });
 
 export async function loadSettings() {
@@ -191,7 +191,6 @@ export async function loadSettings() {
     Object.assign(settings, loaded);
   }
   setVolume(settings.volume);
-  setSpeed(settings.speed);
 }
 
 export function setVolume(volume: number) {
@@ -200,7 +199,7 @@ export function setVolume(volume: number) {
 }
 
 export function setSpeed(speed: number) {
-  settings.speed = speed;
+  app.speed = speed;
   call("set_speed", { speed });
 }
 

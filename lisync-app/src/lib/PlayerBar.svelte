@@ -10,15 +10,14 @@
     SPEEDS,
   } from "#lib/app.svelte.js";
 
-  const slower = $derived(SPEEDS.findLast((speed) => speed < settings.speed));
-  const faster = $derived(SPEEDS.find((speed) => speed > settings.speed));
+  const slower = $derived(SPEEDS.findLast((speed) => speed < app.speed));
+  const faster = $derived(SPEEDS.find((speed) => speed > app.speed));
 
   function changeSpeed(speed: number | undefined) {
     if (speed === undefined) {
       return;
     }
     setSpeed(speed);
-    saveSettings();
   }
 
   const playing = $derived(!app.paused && !app.finished);
@@ -74,7 +73,7 @@
     >
       <Minus size={16} />
     </button>
-    <span class="value">{settings.speed}×</span>
+    <span class="value">{app.speed}×</span>
     <button
       class="step"
       onclick={() => changeSpeed(faster)}
