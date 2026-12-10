@@ -158,6 +158,13 @@ export async function nudge(later: boolean) {
   }
 }
 
+export async function shiftFrom(later: boolean) {
+  const index = nudgeTarget();
+  if (index !== null) {
+    await changeLyrics("shift_from", { index, later });
+  }
+}
+
 export async function setTime(index: number, seconds: number) {
   await changeLyrics("set_time", { index, seconds });
 }

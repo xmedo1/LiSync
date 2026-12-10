@@ -405,6 +405,11 @@ fn redo(state: State<'_, AppState>) -> LyricsView {
 }
 
 #[tauri::command]
+fn shift_from(index: usize, later: bool, state: State<'_, AppState>) -> LyricsView {
+    change(&state, |lyrics| lyrics.shift_from(index, later))
+}
+
+#[tauri::command]
 fn nudge(index: usize, later: bool, state: State<'_, AppState>) -> LyricsView {
     change(&state, |lyrics| lyrics.nudge(index, later))
 }
@@ -477,6 +482,7 @@ fn main() -> ExitCode {
             move_next,
             set_next,
             nudge,
+            shift_from,
             set_time,
             clear_lyrics,
             set_text,

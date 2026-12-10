@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Play } from "@lucide/svelte";
-  import { app, nudge, nudgeTarget, playLine } from "#lib/app.svelte.js";
+  import { app, nudge, nudgeTarget, playLine, shiftFrom } from "#lib/app.svelte.js";
 
   const target = $derived(nudgeTarget());
 </script>
@@ -16,21 +16,38 @@
     <Play size={14} />
     Play
   </button>
-  <span class="label time">Time</span>
-  <button
-    onclick={() => nudge(false)}
-    disabled={target === null}
-    title="Move the time 0.1 s earlier"
-  >
-    −0.1 s
-  </button>
-  <button
-    onclick={() => nudge(true)}
-    disabled={target === null}
-    title="Move the time 0.1 s later"
-  >
-    +0.1 s
-  </button>
+  <div class="group">
+    <span class="label">Time</span>
+    <button
+      onclick={() => nudge(false)}
+      disabled={target === null}
+      title="Move the time 0.1 s earlier"
+    >
+      −0.1 s
+    </button>
+    <button
+      onclick={() => nudge(true)}
+      disabled={target === null}
+      title="Move the time 0.1 s later"
+    >
+      +0.1 s
+    </button>
+    <span class="label later">…and later</span>
+    <button
+      onclick={() => shiftFrom(false)}
+      disabled={target === null}
+      title="Move this and every later time 0.1 s earlier"
+    >
+      −0.1 s
+    </button>
+    <button
+      onclick={() => shiftFrom(true)}
+      disabled={target === null}
+      title="Move this and every later time 0.1 s later"
+    >
+      +0.1 s
+    </button>
+  </div>
 </div>
 
 {#if app.saved}
@@ -61,14 +78,21 @@
     font-size: 12px;
   }
 
-  .label.time {
-    margin-left: auto;
-  }
-
   .play {
     display: flex;
     align-items: center;
     gap: 6px;
+  }
+
+  .group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .label.later {
+    margin-left: 8px;
   }
 
   p {

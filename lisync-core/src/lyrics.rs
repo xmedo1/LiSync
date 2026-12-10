@@ -172,12 +172,16 @@ impl Lyrics {
         if let Some(line) = self.lines.get_mut(index)
             && let Some(time) = line.time
         {
-            line.time = if later {
-                Some(time + NUDGE)
-            } else {
-                Some(time.saturating_sub(NUDGE))
-            };
+            line.time = Some(nudged(time, later));
             line.edited = false;
+        }
+    }
+
+    pub fn shift_from(&mut self, index: usize, later: bool) {
+        for line in self.lines.iter_mut().skip(index) {
+            if let Some(time) = line.time {
+                line.time = Some(nudged(time, later));
+            }
         }
     }
 
@@ -310,6 +314,14 @@ impl Lyrics {
             path: path.to_path_buf(),
             source,
         })
+    }
+}
+
+fn nudged(time: Duration, later: bool) -> Duration {
+    if later {
+        time.saturating_add(NUDGE)
+    } else {
+        time.saturating_sub(NUDGE)
     }
 }
 
@@ -559,6 +571,45 @@ mod tests {
         lyrics.nudge(0, true);
         lyrics.nudge(5, true);
         assert_eq!(lyrics.lines[0].time, None);
+    }
+
+    #[test]
+    fn shifting_moves_this_and_every_later_time() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree\nFour");
+        lyrics.stamp_next(secs(1));
+        lyrics.stamp_next(secs(2));
+        lyrics.move_next(true);
+        lyrics.stamp_next(secs(4));
+        lyrics.shift_from(1, true);
+        assert_eq!(
+            times(&lyrics),
+            [
+                Some(secs(1)),
+                Some(Duration::from_millis(2_100)),
+                None,
+                Some(Duration::from_millis(4_100))
+            ]
+        );
+    }
+
+    #[test]
+    fn shifting_earlier_stops_at_zero() {
+        let mut lyrics = Lyrics::from_text("One\nTwo");
+        lyrics.stamp_next(Duration::from_millis(50));
+        lyrics.stamp_next(secs(1));
+        lyrics.shift_from(0, false);
+        assert_eq!(
+            times(&lyrics),
+            [Some(Duration::ZERO), Some(Duration::from_millis(900))]
+        );
+    }
+
+    #[test]
+    fn shifting_past_the_end_changes_nothing() {
+        let mut lyrics = Lyrics::from_text("One");
+        lyrics.stamp_next(secs(1));
+        lyrics.shift_from(5, true);
+        assert_eq!(times(&lyrics), [Some(secs(1))]);
     }
 
     #[test]
