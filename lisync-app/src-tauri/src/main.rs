@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use lisync_core::audio::AudioPlayer;
 use lisync_core::history::History;
@@ -361,6 +361,18 @@ fn delete_line(index: usize, state: State<'_, AppState>) -> LyricsView {
 }
 
 #[tauri::command]
+fn set_text(text: String, state: State<'_, AppState>) -> LyricsView {
+    let mut lyrics = lock(&state.lyrics);
+    let before = lyrics.clone();
+    lyrics.set_text(&text);
+    let mut history = lock(&state.history);
+    if *lyrics != before {
+        history.record_typing(before, Instant::now());
+    }
+    lyrics_view(&lyrics, &history)
+}
+
+#[tauri::command]
 fn clear_lyrics(state: State<'_, AppState>) -> LyricsView {
     change(&state, Lyrics::clear)
 }
@@ -492,6 +504,7 @@ fn main() -> ExitCode {
             insert_line,
             delete_line,
             clear_lyrics,
+            set_text,
             split_line,
             merge_line,
             set_details,

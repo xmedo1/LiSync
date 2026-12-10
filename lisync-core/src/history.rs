@@ -1,15 +1,19 @@
 use std::mem;
+use std::time::{Duration, Instant};
 
 const LIMIT: usize = 200;
+const TYPING_PAUSE: Duration = Duration::from_secs(1);
 
 #[derive(Default)]
 pub struct History<T> {
     undo: Vec<T>,
     redo: Vec<T>,
+    last_typing: Option<Instant>,
 }
 
 impl<T: PartialEq> History<T> {
     pub fn record(&mut self, before: T) {
+        self.last_typing = None;
         self.redo.clear();
         self.undo.push(before);
         if self.undo.len() > LIMIT {
@@ -17,11 +21,25 @@ impl<T: PartialEq> History<T> {
         }
     }
 
+    pub fn record_typing(&mut self, before: T, now: Instant) {
+        let still_typing = self
+            .last_typing
+            .is_some_and(|last| now.duration_since(last) < TYPING_PAUSE);
+        if still_typing {
+            self.redo.clear();
+        } else {
+            self.record(before);
+        }
+        self.last_typing = Some(now);
+    }
+
     pub fn undo(&mut self, current: &mut T) -> bool {
+        self.last_typing = None;
         step(&mut self.undo, &mut self.redo, current)
     }
 
     pub fn redo(&mut self, current: &mut T) -> bool {
+        self.last_typing = None;
         step(&mut self.redo, &mut self.undo, current)
     }
 
@@ -34,6 +52,7 @@ impl<T: PartialEq> History<T> {
     }
 
     pub fn clear(&mut self) {
+        self.last_typing = None;
         self.undo.clear();
         self.redo.clear();
     }
@@ -97,6 +116,61 @@ mod tests {
         let number = 1;
         history.record(number);
         assert!(!history.can_undo(&number));
+    }
+
+    #[test]
+    fn typing_without_a_pause_is_undone_in_one_step() {
+        let mut history = History::default();
+        let start = Instant::now();
+        let mut text = String::new();
+        for (letter, millis) in [("a", 0), ("b", 300), ("c", 600)] {
+            history.record_typing(text.clone(), start + Duration::from_millis(millis));
+            text.push_str(letter);
+        }
+        assert!(history.undo(&mut text));
+        assert_eq!(text, "");
+    }
+
+    #[test]
+    fn typing_after_a_pause_is_a_new_step() {
+        let mut history = History::default();
+        let start = Instant::now();
+        let mut text = String::new();
+        history.record_typing(text.clone(), start);
+        text.push('a');
+        history.record_typing(text.clone(), start + TYPING_PAUSE);
+        text.push('b');
+        assert!(history.undo(&mut text));
+        assert_eq!(text, "a");
+    }
+
+    #[test]
+    fn typing_after_another_change_is_a_new_step() {
+        let mut history = History::default();
+        let start = Instant::now();
+        let mut text = String::new();
+        history.record_typing(text.clone(), start);
+        text.push('a');
+        history.record(text.clone());
+        text.push('!');
+        history.record_typing(text.clone(), start + Duration::from_millis(100));
+        text.push('b');
+        assert!(history.undo(&mut text));
+        assert_eq!(text, "a!");
+    }
+
+    #[test]
+    fn typing_after_an_undo_is_a_new_step() {
+        let mut history = History::default();
+        let start = Instant::now();
+        let mut text = String::from("a");
+        history.record_typing(String::new(), start);
+        history.undo(&mut text);
+        history.record_typing(text.clone(), start + Duration::from_millis(100));
+        text.push('b');
+        assert!(history.undo(&mut text));
+        assert_eq!(text, "");
+        assert!(!history.can_undo(&text));
     }
 
     #[test]
