@@ -164,6 +164,10 @@ impl Lyrics {
         }
     }
 
+    pub fn set_next(&mut self, index: usize) {
+        self.next = index.min(self.lines.len());
+    }
+
     pub fn nudge(&mut self, index: usize, later: bool) {
         if let Some(line) = self.lines.get_mut(index)
             && let Some(time) = line.time
@@ -516,6 +520,18 @@ mod tests {
         lyrics.move_next(true);
         lyrics.move_next(true);
         assert_eq!(lyrics.next(), 1);
+    }
+
+    #[test]
+    fn any_line_can_be_made_next_and_its_time_stays() {
+        let mut lyrics = Lyrics::from_text("One\nTwo\nThree");
+        lyrics.stamp_next(secs(1));
+        lyrics.stamp_next(secs(2));
+        lyrics.set_next(0);
+        assert_eq!(lyrics.next(), 0);
+        assert_eq!(lyrics.lines[0].time, Some(secs(1)));
+        lyrics.set_next(99);
+        assert_eq!(lyrics.next(), 3);
     }
 
     #[test]

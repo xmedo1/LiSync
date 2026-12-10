@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app } from "#lib/app.svelte.js";
+  import { app, setNext } from "#lib/app.svelte.js";
 
   const items: HTMLLIElement[] = [];
 
@@ -16,9 +16,8 @@
       bind:this={items[index]}
       class:current={index === app.current}
       class:next={index === app.lyrics.next}
-      class:selected={index === app.selected}
     >
-      <button onclick={() => (app.selected = index)}>
+      <button onclick={() => setNext(index)}>
         <span class="time">{line.time ?? "--:--.--"}</span>
         {line.text}
       </button>
@@ -59,10 +58,6 @@
 
   .current {
     background: color-mix(in srgb, var(--accent) 20%, transparent);
-  }
-
-  .selected {
-    border-color: var(--accent);
   }
 
   .next {

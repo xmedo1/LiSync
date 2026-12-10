@@ -1,10 +1,12 @@
 <script lang="ts">
-  import { app, nudge } from "#lib/app.svelte.js";
+  import { app, nudge, nudgeTarget } from "#lib/app.svelte.js";
+
+  const target = $derived(nudgeTarget());
 </script>
 
-{#if app.selected !== null}
+{#if target !== null}
   <div class="row">
-    <span>Line {app.selected + 1}</span>
+    <span>Line {target + 1}</span>
     <button onclick={() => nudge(false)}>-0.1 s</button>
     <button onclick={() => nudge(true)}>+0.1 s</button>
   </div>

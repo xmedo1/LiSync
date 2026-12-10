@@ -334,6 +334,11 @@ fn move_next(forward: bool, state: State<'_, AppState>) -> LyricsView {
 }
 
 #[tauri::command]
+fn set_next(index: usize, state: State<'_, AppState>) -> LyricsView {
+    change(&state, |lyrics| lyrics.set_next(index))
+}
+
+#[tauri::command]
 fn checkpoint(state: State<'_, AppState>) {
     let lyrics = lock(&state.lyrics);
     lock(&state.history).record(lyrics.clone());
@@ -470,6 +475,7 @@ fn main() -> ExitCode {
             save_lrc,
             unstamp,
             move_next,
+            set_next,
             nudge,
             set_time,
             clear_lyrics,

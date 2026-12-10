@@ -48,7 +48,6 @@ export const app = $state({
   current: null as number | null,
   paused: false,
   finished: false,
-  selected: null as number | null,
   saved: "",
   error: "",
 });
@@ -106,7 +105,6 @@ export async function openLyrics() {
   const loaded = await call<Lyrics | null>("open_lyrics");
   if (loaded) {
     showLyrics(loaded);
-    app.selected = null;
   }
 }
 
@@ -140,9 +138,23 @@ export async function moveNext(forward: boolean) {
   await changeLyrics("move_next", { forward });
 }
 
+export async function setNext(index: number) {
+  await changeLyrics("set_next", { index });
+}
+
+export function nudgeTarget(): number | null {
+  for (const index of [app.lyrics.next, app.lyrics.next - 1]) {
+    if (app.lyrics.lines[index]?.time != null) {
+      return index;
+    }
+  }
+  return null;
+}
+
 export async function nudge(later: boolean) {
-  if (app.selected !== null) {
-    await changeLyrics("nudge", { index: app.selected, later });
+  const index = nudgeTarget();
+  if (index !== null) {
+    await changeLyrics("nudge", { index, later });
   }
 }
 
@@ -151,9 +163,7 @@ export async function setTime(index: number, seconds: number) {
 }
 
 export async function clearLyrics() {
-  if (await changeLyrics("clear_lyrics")) {
-    app.selected = null;
-  }
+  await changeLyrics("clear_lyrics");
 }
 
 export async function setDetails(details: Details) {
@@ -192,22 +202,11 @@ export async function saveSettings() {
 }
 
 export async function undo() {
-  if (await changeLyrics("undo")) {
-    keepSelection();
-  }
+  await changeLyrics("undo");
 }
 
 export async function redo() {
-  if (await changeLyrics("redo")) {
-    keepSelection();
-  }
-}
-
-function keepSelection() {
-  const last = app.lyrics.lines.length - 1;
-  if (app.selected !== null && app.selected > last) {
-    app.selected = last < 0 ? null : last;
-  }
+  await changeLyrics("redo");
 }
 
 export function canSave() {
