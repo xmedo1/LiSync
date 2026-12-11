@@ -11,7 +11,7 @@ use lisync_core::history::History;
 use lisync_core::json_file;
 use lisync_core::lyrics::{Details, Lyrics, format_time};
 use lisync_core::session::Session;
-use lisync_core::settings::{DEFAULT_VOLUME, Settings, TitleBar};
+use lisync_core::settings::{DEFAULT_VOLUME, HeaderTags, SaveLocation, Settings, TitleBar};
 use lisync_core::tags::{Cover, read_tags};
 use lisync_core::waveform::load_peaks;
 use serde::Serialize;
@@ -21,6 +21,7 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogResult};
 
 const SEEK_STEP: Duration = Duration::from_secs(5);
 const AUDIO_EXTENSIONS: [&str; 5] = ["mp3", "flac", "ogg", "wav", "m4a"];
+const SAMPLE_LENGTH: Duration = Duration::from_millis(201_500);
 
 // Commands that need both lock `lyrics` first, so two of them can never wait on each other
 struct AppState {
@@ -31,6 +32,7 @@ struct AppState {
     saved_lrc: Mutex<String>,
     cover: Mutex<Option<Cover>>,
     song_details: Mutex<Details>,
+    song_length: Mutex<Option<Duration>>,
     volume: Mutex<f32>,
 }
 
@@ -174,6 +176,13 @@ fn session_path(app: &AppHandle) -> Result<PathBuf, String> {
     config_file(app, "session.json")
 }
 
+fn current_settings(app: &AppHandle) -> Settings {
+    settings_path(app)
+        .ok()
+        .and_then(|path| Settings::load(&path).ok())
+        .unwrap_or_default()
+}
+
 #[tauri::command]
 fn load_settings(app: AppHandle) -> Result<Settings, String> {
     let mut settings = Settings::load(&settings_path(&app)?).map_err(|error| error.to_string())?;
@@ -211,14 +220,15 @@ async fn open_audio(
         },
     };
 
-    load_song(&path, &state).map(Some)
+    load_song(&path, &state, &current_settings(&app)).map(Some)
 }
 
-fn load_song(path: &Path, state: &AppState) -> Result<SongView, String> {
+fn load_song(path: &Path, state: &AppState, settings: &Settings) -> Result<SongView, String> {
     let player = AudioPlayer::open(path).map_err(|error| error.to_string())?;
     player.set_volume(*lock(&state.volume));
-    let tags = read_tags(path).unwrap_or_default();
-    let length = player.duration().or(tags.length).map(format_time);
+    let tags = read_tags(path, &settings.artists).unwrap_or_default();
+    let length = player.duration().or(tags.length);
+    *lock(&state.song_length) = length;
     *lock(&state.audio) = Some(player);
     *lock(&state.lrc_path) = Some(path.with_extension("lrc"));
 
@@ -229,7 +239,7 @@ fn load_song(path: &Path, state: &AppState) -> Result<SongView, String> {
         artist: tags.artist.clone().unwrap_or_default(),
         album: tags.album.unwrap_or_default(),
         lyricist: tags.lyricist.unwrap_or_default(),
-        synced_by: String::new(),
+        synced_by: settings.synced_by.clone(),
     };
     let lyrics = change(state, |lyrics| lyrics.fill_details(&details));
     *lock(&state.song_details) = details;
@@ -240,7 +250,7 @@ fn load_song(path: &Path, state: &AppState) -> Result<SongView, String> {
     };
     Ok(SongView {
         name,
-        length,
+        length: length.map(format_time),
         title: tags.title,
         artist: tags.artist,
         cover_type,
@@ -287,7 +297,7 @@ async fn reopen_last_song(
     };
 
     let song = match &session.audio_path {
-        Some(path) => load_song(path, &state).ok(),
+        Some(path) => load_song(path, &state, &current_settings(&app)).ok(),
         None => None,
     };
     let saved = session.saved;
@@ -308,8 +318,7 @@ async fn reopen_last_song(
 
 fn save_session(app: &AppHandle, state: &AppState) -> Result<(), String> {
     let path = session_path(app)?;
-    let settings = Settings::load(&settings_path(app)?).map_err(|error| error.to_string())?;
-    if !settings.reopen_last_song {
+    if !current_settings(app).reopen_last_song {
         return json_file::delete(&path).map_err(|error| error.to_string());
     }
     let audio_path = lock(&state.audio)
@@ -318,6 +327,16 @@ fn save_session(app: &AppHandle, state: &AppState) -> Result<(), String> {
     let saved = !has_unsaved_changes(state);
     let session = Session::new(audio_path, &lock(&state.lyrics), saved);
     json_file::save(&path, &session).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn preview_lrc_header(tags: HeaderTags, sample: Details, state: State<'_, AppState>) -> String {
+    let lyrics = lock(&state.lyrics);
+    if lock(&state.audio).is_some() {
+        lyrics.lrc_header(&tags, *lock(&state.song_length))
+    } else {
+        Lyrics::from_parts(Vec::new(), sample, 0).lrc_header(&tags, Some(SAMPLE_LENGTH))
+    }
 }
 
 #[tauri::command]
@@ -505,28 +524,65 @@ async fn save_lrc(app: AppHandle, state: State<'_, AppState>) -> Result<Option<S
 }
 
 fn save(app: &AppHandle, state: &AppState) -> Result<Option<String>, String> {
-    let Some(path) = lock(&state.lrc_path).clone() else {
+    let Some(next_to_song) = lock(&state.lrc_path).clone() else {
         return Err("open a song first".to_string());
     };
-
-    if path.exists() {
-        let replace = app
-            .dialog()
-            .message(format!("{} already exists. Replace it?", path.display()))
-            .buttons(MessageDialogButtons::OkCancelCustom(
-                "Replace".to_string(),
-                "Cancel".to_string(),
-            ))
-            .blocking_show();
-        if !replace {
-            return Ok(None);
+    let settings = current_settings(app);
+    let path = match settings.save_location {
+        SaveLocation::NextToSong => {
+            if settings.ask_before_replacing
+                && next_to_song.exists()
+                && !may_replace(app, &next_to_song)
+            {
+                return Ok(None);
+            }
+            next_to_song
         }
-    }
+        SaveLocation::AskEveryTime => match pick_save_path(app, &next_to_song)? {
+            Some(path) => path,
+            None => return Ok(None),
+        },
+    };
 
     let lyrics = lock(&state.lyrics);
-    lyrics.save_lrc(&path).map_err(|error| error.to_string())?;
+    let length = *lock(&state.song_length);
+    lyrics
+        .save_lrc(&path, &settings.header_tags, length)
+        .map_err(|error| error.to_string())?;
     *lock(&state.saved_lrc) = lyrics.to_lrc();
     Ok(Some(path.display().to_string()))
+}
+
+fn may_replace(app: &AppHandle, path: &Path) -> bool {
+    let name = match path.file_name() {
+        Some(name) => name.to_string_lossy().into_owned(),
+        None => path.display().to_string(),
+    };
+    app.dialog()
+        .message(format!("{name} already exists. Replace it?"))
+        .title("Replace the LRC file?")
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            "Replace".to_string(),
+            "Cancel".to_string(),
+        ))
+        .blocking_show()
+}
+
+fn pick_save_path(app: &AppHandle, suggested: &Path) -> Result<Option<PathBuf>, String> {
+    let mut dialog = app.dialog().file().add_filter("LRC", &["lrc"]);
+    if let Some(folder) = suggested.parent() {
+        dialog = dialog.set_directory(folder);
+    }
+    if let Some(name) = suggested.file_name() {
+        dialog = dialog.set_file_name(name.to_string_lossy());
+    }
+    match dialog.blocking_save_file() {
+        Some(file) => {
+            let path = file.into_path().map_err(|error| error.to_string())?;
+            Ok(Some(path))
+        }
+        None => Ok(None),
+    }
 }
 
 fn has_unsaved_changes(state: &AppState) -> bool {
@@ -585,11 +641,7 @@ fn main() -> ExitCode {
             _ => {}
         })
         .setup(|app| {
-            let title_bar = settings_path(app.handle())
-                .ok()
-                .and_then(|path| Settings::load(&path).ok())
-                .unwrap_or_default()
-                .title_bar;
+            let title_bar = current_settings(app.handle()).title_bar;
             if let Some(config) = app.config().app.windows.first() {
                 WebviewWindowBuilder::from_config(app.handle(), config)?
                     .decorations(title_bar == TitleBar::System)
@@ -605,6 +657,7 @@ fn main() -> ExitCode {
             saved_lrc: Mutex::new(String::new()),
             cover: Mutex::new(None),
             song_details: Mutex::new(Details::default()),
+            song_length: Mutex::new(None),
             volume: Mutex::new(DEFAULT_VOLUME),
         })
         .invoke_handler(tauri::generate_handler![
@@ -615,6 +668,7 @@ fn main() -> ExitCode {
             cover,
             open_lyrics,
             reopen_last_song,
+            preview_lrc_header,
             toggle_pause,
             set_volume,
             set_speed,

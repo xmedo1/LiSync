@@ -53,6 +53,59 @@ pub enum WaveformLook {
     Smooth,
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SaveLocation {
+    #[default]
+    NextToSong,
+    AskEveryTime,
+}
+
+// Which tags go at the top of the LRC file
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct HeaderTags {
+    pub enabled: bool,
+    pub artist: bool,
+    pub title: bool,
+    pub album: bool,
+    pub lyricist: bool,
+    pub synced_by: bool,
+    pub length: bool,
+    pub program: bool,
+}
+
+impl Default for HeaderTags {
+    fn default() -> HeaderTags {
+        HeaderTags {
+            enabled: true,
+            artist: true,
+            title: true,
+            album: true,
+            lyricist: true,
+            synced_by: true,
+            length: true,
+            program: false,
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Artists {
+    pub separators: Vec<String>,
+    pub join_with: String,
+}
+
+impl Default for Artists {
+    fn default() -> Artists {
+        Artists {
+            separators: vec!["\\".to_string(), ";".to_string()],
+            join_with: ", ".to_string(),
+        }
+    }
+}
+
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
@@ -64,6 +117,11 @@ pub struct Settings {
     pub text_size: TextSize,
     pub waveform: WaveformLook,
     pub volume: f32,
+    pub header_tags: HeaderTags,
+    pub synced_by: String,
+    pub artists: Artists,
+    pub save_location: SaveLocation,
+    pub ask_before_replacing: bool,
 }
 
 impl Default for Settings {
@@ -77,6 +135,11 @@ impl Default for Settings {
             text_size: TextSize::default(),
             waveform: WaveformLook::default(),
             volume: DEFAULT_VOLUME,
+            header_tags: HeaderTags::default(),
+            synced_by: String::new(),
+            artists: Artists::default(),
+            save_location: SaveLocation::default(),
+            ask_before_replacing: true,
         }
     }
 }
@@ -131,6 +194,18 @@ mod tests {
             text_size: TextSize::Large,
             waveform: WaveformLook::Smooth,
             volume: 0.5,
+            header_tags: HeaderTags {
+                length: false,
+                program: true,
+                ..HeaderTags::default()
+            },
+            synced_by: "Me".to_string(),
+            artists: Artists {
+                separators: vec!["/".to_string()],
+                join_with: " & ".to_string(),
+            },
+            save_location: SaveLocation::AskEveryTime,
+            ask_before_replacing: false,
         };
 
         settings.save(&path).unwrap();
@@ -151,9 +226,18 @@ mod tests {
         assert!(settings.text_size == TextSize::Normal);
         assert!(settings.waveform == WaveformLook::Bars);
         assert_eq!(settings.volume, DEFAULT_VOLUME);
+        assert!(settings.header_tags == HeaderTags::default());
+        assert!(settings.synced_by.is_empty());
+        assert!(settings.artists == Artists::default());
+        assert!(settings.save_location == SaveLocation::NextToSong);
+        assert!(settings.ask_before_replacing);
         let settings: Settings =
             serde_json::from_str(r#"{ "theme": "light", "fromTheFuture": true }"#).unwrap();
         assert!(settings.theme == Theme::Light);
+        let settings: Settings =
+            serde_json::from_str(r#"{ "headerTags": { "program": true } }"#).unwrap();
+        assert!(settings.header_tags.enabled);
+        assert!(settings.header_tags.program);
     }
 
     #[test]
