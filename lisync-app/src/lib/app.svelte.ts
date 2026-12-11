@@ -122,7 +122,8 @@ export async function call<T>(command: string, args?: Record<string, unknown>): 
 }
 
 export async function openSong(path?: string) {
-  const song = await call<Song | null>("open_audio", { path });
+  const breaks = settings.sync.emptyLinesAreBreaks;
+  const song = await call<Song | null>("open_audio", { path, breaks });
   if (song) {
     showSong(song);
   }

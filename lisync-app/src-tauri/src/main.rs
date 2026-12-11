@@ -254,6 +254,7 @@ fn reset_settings(app: AppHandle) -> AppResult<Settings> {
 #[tauri::command]
 async fn open_audio(
     path: Option<PathBuf>,
+    breaks: bool,
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> AppResult<Option<SongView>> {
@@ -265,7 +266,38 @@ async fn open_audio(
         },
     };
 
-    load_song(&path, &state, &current_settings(&app)).map(Some)
+    let mut song = load_song(&path, &state, &current_settings(&app))?;
+    let lrc = path.with_extension("lrc");
+    let has_lyrics = !lock(&state.lyrics).lines.is_empty();
+    if !has_lyrics
+        && lrc.exists()
+        && wants_lrc_next_to_song(&app, &lrc)
+        && let Ok(lyrics) = load_lyrics(&lrc, breaks, &state)
+    {
+        song.lyrics = lyrics;
+    }
+    Ok(Some(song))
+}
+
+fn wants_lrc_next_to_song(app: &AppHandle, lrc: &Path) -> bool {
+    let name = file_name(lrc);
+    app.dialog()
+        .message(format!(
+            "{name} is next to the song. Open its lyrics to fix or finish them?"
+        ))
+        .title("Synced lyrics found")
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            "Open".to_string(),
+            "Not now".to_string(),
+        ))
+        .blocking_show()
+}
+
+fn file_name(path: &Path) -> String {
+    match path.file_name() {
+        Some(name) => name.to_string_lossy().into_owned(),
+        None => path.display().to_string(),
+    }
 }
 
 fn load_song(path: &Path, state: &AppState, settings: &Settings) -> AppResult<SongView> {
@@ -288,13 +320,8 @@ fn load_song(path: &Path, state: &AppState, settings: &Settings) -> AppResult<So
     };
     let lyrics = change(state, |lyrics| lyrics.fill_details(&details));
     *lock(&state.song_details) = details;
-
-    let name = match path.file_name() {
-        Some(name) => name.to_string_lossy().into_owned(),
-        None => path.display().to_string(),
-    };
     Ok(SongView {
-        name,
+        name: file_name(path),
         length: length.map(format_time),
         title: tags.title,
         artist: tags.artist,
@@ -322,7 +349,11 @@ async fn open_lyrics(
         },
     };
 
-    let mut lyrics = Lyrics::load(&path)?;
+    load_lyrics(&path, breaks, &state).map(Some)
+}
+
+fn load_lyrics(path: &Path, breaks: bool, state: &AppState) -> AppResult<LyricsView> {
+    let mut lyrics = Lyrics::load(path)?;
     if !breaks {
         lyrics.remove_breaks();
     }
@@ -332,7 +363,7 @@ async fn open_lyrics(
     *current = lyrics;
     let mut history = lock(&state.history);
     history.clear();
-    Ok(Some(lyrics_view(&current, &history)))
+    Ok(lyrics_view(&current, &history))
 }
 
 #[tauri::command]
@@ -710,10 +741,7 @@ fn may_save_as_it_is(app: &AppHandle, without_time: usize, out_of_order: usize) 
 }
 
 fn may_replace(app: &AppHandle, path: &Path) -> bool {
-    let name = match path.file_name() {
-        Some(name) => name.to_string_lossy().into_owned(),
-        None => path.display().to_string(),
-    };
+    let name = file_name(path);
     app.dialog()
         .message(format!("{name} already exists. Replace it?"))
         .title("Replace the LRC file?")
