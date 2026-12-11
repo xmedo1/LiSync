@@ -1,3 +1,4 @@
+import { saveSettings, settings } from "#lib/app.svelte.js";
 export type Action =
   | "playPause"
   | "seekBack"
@@ -90,13 +91,64 @@ export function labelOf(action: Action): string {
   return ACTIONS.find((item) => item.id === action)?.label ?? action;
 }
 
-export function keysOf(action: Action): string {
+export function defaultKeysOf(action: Action): string {
   return ACTIONS.find((item) => item.id === action)?.keys ?? "";
 }
 
+export function keysOf(action: Action): string {
+  return settings.shortcuts[action] ?? defaultKeysOf(action);
+}
+
 export function actionOf(keys: string): Action | null {
-  const found = [...ACTIONS, ...ALIASES].find((item) => item.keys === keys);
-  return found?.id ?? null;
+  const action = ACTIONS.find((item) => keysOf(item.id) === keys);
+  if (action) {
+    return action.id;
+  }
+  return ALIASES.find((alias) => alias.keys === keys)?.id ?? null;
+}
+
+const RESERVED = [
+  "Tab",
+  "Shift+Tab",
+  "Escape",
+  "Ctrl+Equal",
+  "Ctrl+Shift+Equal",
+  "Ctrl+Minus",
+  "Ctrl+0",
+  "Ctrl+NumpadAdd",
+  "Ctrl+NumpadSubtract",
+  "Ctrl+Numpad0",
+];
+
+export function isReserved(keys: string): boolean {
+  return RESERVED.includes(keys);
+}
+
+export function setShortcut(action: Action, keys: string): Action | null {
+  let takenFrom: Action | null = null;
+  for (const other of ACTIONS) {
+    if (other.id !== action && keysOf(other.id) === keys) {
+      settings.shortcuts[other.id] = "";
+      takenFrom = other.id;
+    }
+  }
+  settings.shortcuts[action] = keys;
+  forgetDefaults();
+  saveSettings();
+  return takenFrom;
+}
+
+export function resetShortcuts() {
+  settings.shortcuts = {};
+  saveSettings();
+}
+
+function forgetDefaults() {
+  for (const action of ACTIONS) {
+    if (settings.shortcuts[action.id] === action.keys) {
+      delete settings.shortcuts[action.id];
+    }
+  }
 }
 
 export function repeats(action: Action): boolean {
@@ -157,7 +209,11 @@ export function keyLabels(keys: string): string[] {
   return keys.split("+").map((key) => KEY_LABELS[key] ?? key);
 }
 
+export function keysText(action: Action): string {
+  return keyLabels(keysOf(action)).join("+");
+}
+
 export function withKeys(text: string, action: Action): string {
-  const labels = keyLabels(keysOf(action));
-  return labels.length === 0 ? text : `${text} (${labels.join("+")})`;
+  const keys = keysText(action);
+  return keys === "" ? text : `${text} (${keys})`;
 }
