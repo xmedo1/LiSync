@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Check, X } from "@lucide/svelte";
+  import { Check, RotateCcw, X } from "@lucide/svelte";
   import Segmented from "#lib/Segmented.svelte";
   import Stepper from "#lib/Stepper.svelte";
   import Toggle from "#lib/Toggle.svelte";
@@ -20,6 +20,19 @@
     type TitleBar,
     type WaveformLook,
   } from "#lib/app.svelte.js";
+  import {
+    defaultKeysOf,
+    GROUPS,
+    isReserved,
+    keyLabels,
+    keysOf,
+    keysOfEvent,
+    keysText,
+    labelOf,
+    resetShortcuts,
+    setShortcut,
+    type Action,
+  } from "#lib/shortcuts.js";
 
   let dialog: HTMLDialogElement | undefined = $state();
   let confirmingReset = $state(false);
@@ -29,6 +42,7 @@
     { id: "appearance", label: "Appearance" },
     { id: "lrc", label: "LRC file" },
     { id: "sync", label: "Syncing" },
+    { id: "shortcuts", label: "Shortcuts" },
   ];
 
   const themes: { value: Theme; label: string }[] = [
@@ -113,9 +127,53 @@
     });
   });
 
+  let recording: Action | null = $state(null);
+  let shortcutNote = $state("");
+  const shortcutsChanged = $derived(Object.keys(settings.shortcuts).length > 0);
+
+  function startRecording(action: Action) {
+    recording = recording === action ? null : action;
+    shortcutNote = "";
+  }
+
+  function record(event: KeyboardEvent) {
+    const action = recording;
+    const keys = keysOfEvent(event);
+    if (action === null || keys === null) {
+      return;
+    }
+    event.preventDefault();
+    if (keys === "Escape") {
+      recording = null;
+      return;
+    }
+    if (isReserved(keys)) {
+      shortcutNote = `${keyLabels(keys).join("+")} is kept for LiSync itself. Try other keys.`;
+      return;
+    }
+    recording = null;
+    giveKeys(action, keys);
+  }
+
+  function giveKeys(action: Action, keys: string) {
+    const takenFrom = setShortcut(action, keys);
+    shortcutNote =
+      takenFrom === null
+        ? ""
+        : `${keyLabels(keys).join("+")} was taken from "${labelOf(takenFrom)}", which now has no shortcut.`;
+  }
+
+  function resetAllShortcuts() {
+    recording = null;
+    shortcutNote = "";
+    resetShortcuts();
+  }
+
   function closed() {
     app.settingsOpen = false;
     confirmingReset = false;
+    recording = null;
+    shortcutNote = "";
   }
 
   function clickedBackdrop(event: MouseEvent) {
@@ -487,7 +545,10 @@
           </div>
 
           <div class="row">
-            {@render heading("Fine-tune step", "The time buttons in the Sync tab")}
+            {@render heading(
+              "Fine-tune step",
+              `${keysText("nudgeEarlier")}, ${keysText("nudgeLater")} and the time buttons in the Sync tab`,
+            )}
             <Stepper
               label="Fine-tune step"
               value={settings.sync.nudgeMs}
@@ -500,13 +561,68 @@
           </div>
 
           <div class="row inline">
-            {@render heading("Fine-tune step", "Alt + ← → and the time buttons in the Sync tab")}
+            {@render heading(
+              "Empty lines are breaks",
+              settings.sync.emptyLinesAreBreaks
+                ? "An empty line between verses gets a time of its own, for an instrumental part"
+                : "Empty lines only separate verses in the text and are skipped when syncing",
+            )}
             <Toggle
               label="Empty lines are breaks"
               checked={settings.sync.emptyLinesAreBreaks}
               onchange={setBreaks}
             />
           </div>
+        {:else if app.settingsSection === "shortcuts"}
+          <div class="shortcuts-top">
+            <span class="hint">Click a shortcut, then press the new keys. Esc cancels.</span>
+            <button disabled={!shortcutsChanged} onclick={resetAllShortcuts}>Reset all</button>
+          </div>
+          {#if shortcutNote}
+            <p class="note" role="status">{shortcutNote}</p>
+          {/if}
+
+          {#each GROUPS as group (group.label)}
+            <section class="shortcut-group">
+              <h3>{group.label}</h3>
+              {#each group.actions as action (action)}
+                <div class="shortcut">
+                  <span>{labelOf(action)}</span>
+                  {#if keysOf(action) !== defaultKeysOf(action)}
+                    <button
+                      class="restore"
+                      aria-label={`Back to ${keyLabels(defaultKeysOf(action)).join("+")}`}
+                      title={`Back to ${keyLabels(defaultKeysOf(action)).join("+")}`}
+                      onclick={() => giveKeys(action, defaultKeysOf(action))}
+                    >
+                      <RotateCcw size={14} />
+                    </button>
+                  {/if}
+                  <button
+                    class="keys"
+                    class:recording={recording === action}
+                    aria-label={`Shortcut for ${labelOf(action)}`}
+                    onclick={() => startRecording(action)}
+                    onkeydown={record}
+                    onblur={() => {
+                      if (recording === action) {
+                        recording = null;
+                      }
+                    }}
+                  >
+                    {#if recording === action}
+                      Press keys...
+                    {:else if keysOf(action) === ""}
+                      <span class="faint">None</span>
+                    {:else}
+                      {#each keyLabels(keysOf(action)) as key, index (index)}<kbd>{key}</kbd>{/each}
+                    {/if}
+                  </button>
+                </div>
+              {/each}
+            </section>
+          {/each}
+          <p class="hint">In text fields the usual keys work as always: Ctrl+Z, arrows, Enter.</p>
         {/if}
       </div>
     </div>
@@ -855,6 +971,79 @@
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .shortcuts-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .shortcut-group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  h3 {
+    margin: 0 0 4px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .shortcut {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .shortcut > span {
+    flex: 1;
+  }
+
+  .keys {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 120px;
+    height: 30px;
+    padding: 0 8px;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .keys:hover {
+    border-color: var(--border);
+  }
+
+  .keys.recording {
+    justify-content: center;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .restore {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .restore:hover {
+    color: var(--text);
   }
 
   .saved {

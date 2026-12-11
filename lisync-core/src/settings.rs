@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -143,6 +144,7 @@ pub struct Settings {
     pub save_location: SaveLocation,
     pub ask_before_replacing: bool,
     pub sync: Syncing,
+    pub shortcuts: BTreeMap<String, String>,
 }
 
 impl Default for Settings {
@@ -162,6 +164,7 @@ impl Default for Settings {
             save_location: SaveLocation::default(),
             ask_before_replacing: true,
             sync: Syncing::default(),
+            shortcuts: BTreeMap::new(),
         }
     }
 }
@@ -234,6 +237,7 @@ mod tests {
                 nudge_ms: 50,
                 empty_lines_are_breaks: false,
             },
+            shortcuts: BTreeMap::from([("stamp".to_string(), "Ctrl+Enter".to_string())]),
         };
 
         settings.save(&path).unwrap();
@@ -260,6 +264,7 @@ mod tests {
         assert!(settings.save_location == SaveLocation::NextToSong);
         assert!(settings.ask_before_replacing);
         assert!(settings.sync == Syncing::default());
+        assert!(settings.shortcuts.is_empty());
         let settings: Settings =
             serde_json::from_str(r#"{ "theme": "light", "fromTheFuture": true }"#).unwrap();
         assert!(settings.theme == Theme::Light);

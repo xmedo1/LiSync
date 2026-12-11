@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Keys from "#lib/Keys.svelte";
   import { app } from "#lib/app.svelte.js";
 
   const total = $derived(app.lyrics.lines.length);
@@ -9,10 +10,10 @@
   <span class="count">{synced} / {total} synced</span>
   <progress max={Math.max(total, 1)} value={synced}></progress>
   <span class="keys">
-    <span><kbd>Enter</kbd> stamp</span>
-    <span><kbd>Backspace</kbd> undo stamp</span>
-    <span><kbd>↑</kbd> <kbd>↓</kbd> skip</span>
-    <span><kbd>Space</kbd> play / pause</span>
+    <span><Keys action="stamp" /> stamp</span>
+    <span><Keys action="unstamp" /> undo stamp</span>
+    <span><Keys action="previousLine" /> <Keys action="nextLine" /> skip</span>
+    <span><Keys action="playPause" /> play / pause</span>
   </span>
 </div>
 

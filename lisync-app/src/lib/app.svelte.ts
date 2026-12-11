@@ -13,7 +13,7 @@ export type Accent = "green" | "blue" | "violet" | "orange" | "rose";
 export type TitleBar = "custom" | "system";
 export type TextSize = "small" | "normal" | "large";
 export type WaveformLook = "bars" | "peaks" | "smooth";
-export type SettingsSection = "general" | "appearance" | "lrc" | "sync";
+export type SettingsSection = "general" | "appearance" | "lrc" | "sync" | "shortcuts";
 export type SaveLocation = "nextToSong" | "askEveryTime";
 export type HeaderTags = {
   enabled: boolean;
@@ -41,6 +41,7 @@ export type Settings = {
   saveLocation: SaveLocation;
   askBeforeReplacing: boolean;
   sync: { reactionMs: number; seekMs: number; nudgeMs: number; emptyLinesAreBreaks: boolean };
+  shortcuts: Record<string, string>;
 };
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -349,6 +350,7 @@ export const settings: Settings = $state({
   saveLocation: "nextToSong",
   askBeforeReplacing: true,
   sync: { reactionMs: 0, seekMs: 5000, nudgeMs: 100, emptyLinesAreBreaks: true },
+  shortcuts: {},
 });
 
 export async function loadSettings() {
