@@ -1,10 +1,13 @@
 use std::borrow::Cow;
+use std::fs;
 use std::path::Path;
 use std::time::Duration;
 
+use lofty::file::FileType;
 use lofty::picture::{MimeType, Picture, PictureType};
 use lofty::prelude::*;
 use lofty::tag::Tag;
+use serde::Serialize;
 
 use crate::error::{Error, Result};
 use crate::settings::Artists;
@@ -18,6 +21,18 @@ pub struct Tags {
     pub lyricist: Option<String>,
     pub length: Option<Duration>,
     pub cover: Option<Cover>,
+    pub file: FileInfo,
+}
+
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileInfo {
+    pub format: &'static str,
+    pub size: Option<u64>,
+    pub bitrate_kbps: Option<u32>,
+    pub sample_rate_hz: Option<u32>,
+    pub bit_depth: Option<u8>,
+    pub channels: Option<u8>,
 }
 
 pub struct Cover {
@@ -37,11 +52,21 @@ pub fn read_tags(path: &Path, artists: &Artists) -> Result<Tags> {
         Some(duration)
     };
     let cover = front_cover(file.tags());
+    let properties = file.properties();
+    let info = FileInfo {
+        format: format_name(file.file_type()),
+        size: fs::metadata(path).ok().map(|metadata| metadata.len()),
+        bitrate_kbps: properties.audio_bitrate().or(properties.overall_bitrate()),
+        sample_rate_hz: properties.sample_rate(),
+        bit_depth: properties.bit_depth(),
+        channels: properties.channels(),
+    };
     // An MP3 can have an old and a new tag; the main one is the one players read first
     let Some(tag) = file.primary_tag().or_else(|| file.first_tag()) else {
         return Ok(Tags {
             length,
             cover,
+            file: info,
             ..Tags::default()
         });
     };
@@ -52,7 +77,19 @@ pub fn read_tags(path: &Path, artists: &Artists) -> Result<Tags> {
         lyricist: join_names(tag.get_strings(ItemKey::Lyricist), artists),
         length,
         cover,
+        file: info,
     })
+}
+
+fn format_name(file_type: FileType) -> &'static str {
+    match file_type {
+        FileType::Mpeg => "MP3",
+        FileType::Flac => "FLAC",
+        FileType::Vorbis => "OGG",
+        FileType::Wav => "WAV",
+        FileType::Mp4 => "M4A",
+        _ => "",
+    }
 }
 
 fn text(value: Option<Cow<'_, str>>) -> Option<String> {
@@ -115,7 +152,6 @@ mod tests {
     use super::*;
     use lofty::config::WriteOptions;
     use lofty::tag::TagType;
-    use std::fs;
     use std::path::PathBuf;
 
     // A WAV file with a second of mono silence and no tags
@@ -228,6 +264,19 @@ mod tests {
         assert_eq!(tags.title, None);
         assert!(tags.cover.is_none());
         assert_eq!(tags.length, Some(Duration::from_secs(1)));
+    }
+
+    #[test]
+    fn reads_how_the_sound_is_stored() {
+        let path = silent_wav("lisync-test-file-info.wav");
+        let tags = read_tags(&path, &Artists::default());
+        fs::remove_file(&path).unwrap();
+        let file = tags.unwrap().file;
+        assert_eq!(file.format, "WAV");
+        assert_eq!(file.size, Some(16_044));
+        assert_eq!(file.sample_rate_hz, Some(8000));
+        assert_eq!(file.bit_depth, Some(16));
+        assert_eq!(file.channels, Some(1));
     }
 
     #[test]
