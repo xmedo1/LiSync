@@ -72,6 +72,7 @@ export const app = $state({
   position: "00:00.00",
   seconds: 0,
   current: null as number | null,
+  editing: null as number | null,
   paused: false,
   finished: false,
   speed: 1,
@@ -244,6 +245,71 @@ export async function shiftFrom(later: boolean) {
   const index = nudgeTarget();
   if (index !== null) {
     await changeLyrics("shift_from", { index, later, stepMs: settings.sync.nudgeMs });
+  }
+}
+
+let editingNewLine = false;
+
+export function startEditing(index = app.lyrics.next) {
+  if (index < app.lyrics.lines.length) {
+    app.editing = index;
+    editingNewLine = false;
+  }
+}
+
+export async function finishEditing(text: string) {
+  const index = app.editing;
+  if (index === null) {
+    return;
+  }
+  app.editing = null;
+  editingNewLine = false;
+  if (text.trim() !== app.lyrics.lines[index].text) {
+    await changeLyrics("edit_line", { index, text });
+  }
+}
+
+export async function cancelEditing() {
+  app.editing = null;
+  if (editingNewLine) {
+    editingNewLine = false;
+    await undo();
+  }
+}
+
+export async function insertLine() {
+  const index = Math.min(app.lyrics.next + 1, app.lyrics.lines.length);
+  if (await changeLyrics("insert_line", { index })) {
+    startEditing(app.lyrics.next);
+    editingNewLine = true;
+  }
+}
+
+export async function splitEditedLine() {
+  const editor = document.getElementById("line-editor");
+  const index = app.editing;
+  if (!(editor instanceof HTMLInputElement) || index === null) {
+    return;
+  }
+  const cursor = editor.selectionStart ?? editor.value.length;
+  app.editing = null;
+  editingNewLine = false;
+  const first = editor.value.slice(0, cursor);
+  const second = editor.value.slice(cursor);
+  await changeLyrics("split_line", { index, first, second });
+}
+
+export async function joinWithNext() {
+  const index = app.lyrics.next;
+  if (index + 1 < app.lyrics.lines.length) {
+    await changeLyrics("join_with_next", { index });
+  }
+}
+
+export async function deleteLine() {
+  const index = app.lyrics.next;
+  if (index < app.lyrics.lines.length) {
+    await changeLyrics("delete_line", { index });
   }
 }
 

@@ -13,10 +13,13 @@
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import Waveform from "#lib/Waveform.svelte";
-  import {
+    import {
     app,
     applyTextSize,
     call,
+    deleteLine,
+    insertLine,
+    joinWithNext,
     loadSettings,
     openDropped,
     moveNext,
@@ -26,6 +29,7 @@
     setTextSize,
     settings,
     stamp,
+    startEditing,
     stepTextSize,
     undo,
     unstamp,
@@ -107,12 +111,24 @@
     } else if (event.key === " ") {
       event.preventDefault();
       call("toggle_pause");
+    } else if (syncing && event.key === "Enter" && event.ctrlKey) {
+      event.preventDefault();
+      insertLine();
     } else if (syncing && event.key === "Enter") {
       event.preventDefault();
       stamp();
     } else if (syncing && event.key === "Backspace") {
       event.preventDefault();
       unstamp();
+    } else if (syncing && event.key === "F2") {
+      event.preventDefault();
+      startEditing();
+    } else if (syncing && event.key === "Delete") {
+      event.preventDefault();
+      deleteLine();
+    } else if (syncing && event.ctrlKey && event.key.toLowerCase() === "j") {
+      event.preventDefault();
+      joinWithNext();
     } else if (event.key === "s" && event.ctrlKey) {
       event.preventDefault();
       save();

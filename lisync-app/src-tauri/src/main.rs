@@ -454,6 +454,36 @@ fn set_next(index: usize, state: State<'_, AppState>) -> LyricsView {
 }
 
 #[tauri::command]
+fn edit_line(index: usize, text: String, state: State<'_, AppState>) -> LyricsView {
+    change(&state, |lyrics| lyrics.edit_line(index, &text))
+}
+
+#[tauri::command]
+fn insert_line(index: usize, state: State<'_, AppState>) -> LyricsView {
+    change(&state, |lyrics| lyrics.insert_line(index))
+}
+
+#[tauri::command]
+fn delete_line(index: usize, state: State<'_, AppState>) -> LyricsView {
+    change(&state, |lyrics| lyrics.delete_line(index))
+}
+
+#[tauri::command]
+fn split_line(
+    index: usize,
+    first: String,
+    second: String,
+    state: State<'_, AppState>,
+) -> LyricsView {
+    change(&state, |lyrics| lyrics.split_line(index, &first, &second))
+}
+
+#[tauri::command]
+fn join_with_next(index: usize, state: State<'_, AppState>) -> LyricsView {
+    change(&state, |lyrics| lyrics.join_with_next(index))
+}
+
+#[tauri::command]
 fn checkpoint(state: State<'_, AppState>) {
     let lyrics = lock(&state.lyrics);
     lock(&state.history).record(lyrics.clone());
@@ -695,6 +725,11 @@ fn main() -> ExitCode {
             unstamp,
             move_next,
             set_next,
+            edit_line,
+            insert_line,
+            delete_line,
+            split_line,
+            join_with_next,
             nudge,
             shift_from,
             set_time,
