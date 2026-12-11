@@ -90,6 +90,11 @@
     saveSettings();
   }
 
+  function setReopenLastSong(reopen: boolean) {
+    settings.reopenLastSong = reopen;
+    saveSettings();
+  }
+
   function setTheme(theme: Theme) {
     settings.theme = theme;
     saveSettings();
@@ -163,6 +168,19 @@
               {confirmingReset ? "Click again to reset" : "Reset..."}
             </button>
           </div>
+
+          <div class="row inline">
+            {@render heading(
+              "Reopen the last song",
+              "Start with the song and lyrics you had open when you closed LiSync",
+            )}
+            <Toggle
+              label="Reopen the last song"
+              checked={settings.reopenLastSong}
+              onchange={setReopenLastSong}
+            />
+          </div>
+          
         {:else if app.settingsSection === "appearance"}
           <div class="row">
             {@render heading("Theme", "Follow the system or pick one")}

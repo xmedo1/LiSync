@@ -17,6 +17,7 @@ export type SettingsSection = "general" | "appearance";
 // Must match `Settings` in lisync-core/src/settings.rs
 export type Settings = {
   rememberVolume: boolean;
+  reopenLastSong: boolean;
   theme: Theme;
   accent: Accent;
   titleBar: TitleBar;
@@ -82,15 +83,29 @@ export async function call<T>(command: string, args?: Record<string, unknown>): 
 export async function openSong(path?: string) {
   const song = await call<Song | null>("open_audio", { path });
   if (song) {
-    app.song = song.name;
-    app.length = song.length;
-    app.title = song.title;
-    app.artist = song.artist;
-    app.speed = 1;
-    showLyrics(song.lyrics);
-    app.saved = "";
-    loadCover(song.cover_type);
-    loadWaveform(song.name);
+    showSong(song);
+  }
+}
+
+function showSong(song: Song) {
+  app.song = song.name;
+  app.length = song.length;
+  app.title = song.title;
+  app.artist = song.artist;
+  app.speed = 1;
+  showLyrics(song.lyrics);
+  app.saved = "";
+  loadCover(song.cover_type);
+  loadWaveform(song.name);
+}
+
+async function reopenLastSong() {
+  const session = await call<{ song: Song | null; lyrics: Lyrics } | null>("reopen_last_song");
+  if (session) {
+    if (session.song) {
+      showSong(session.song);
+    }
+    showLyrics(session.lyrics);
   }
 }
 
@@ -212,6 +227,7 @@ export async function setDetails(details: Details) {
 
 export const settings: Settings = $state({
   rememberVolume: true,
+  reopenLastSong: false,
   theme: "system",
   accent: "green",
   titleBar: "custom",
@@ -226,6 +242,9 @@ export async function loadSettings() {
     Object.assign(settings, loaded);
   }
   setVolume(settings.volume);
+  if (settings.reopenLastSong) {
+    await reopenLastSong();
+  }
 }
 
 export function setVolume(volume: number) {
