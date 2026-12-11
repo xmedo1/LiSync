@@ -1,17 +1,19 @@
 <script lang="ts">
-  import { Music } from "@lucide/svelte";
+  import { Music, X } from "@lucide/svelte";
   import {
     app,
+    closeSong,
     openSettings,
     openSong,
     setDetails,
     settings,
     type Details,
+    type FileInfo,
   } from "#lib/app.svelte.js";
 
   const fields: { key: keyof Details; label: string; tag: string; placeholder?: string }[] = [
     { key: "title", label: "Title", tag: "[ti]" },
-    { key: "artist", label: "Artist", tag: "[ar]" },
+    { key: "artist", label: "Artist", tag: "[ar]", placeholder: "Several? Separate with commas" },
     { key: "album", label: "Album", tag: "[al]" },
     { key: "lyricist", label: "Lyrics by", tag: "[au]", placeholder: "Songwriter (optional)" },
     { key: "syncedBy", label: "Synced by", tag: "[by]", placeholder: "Your name" },
@@ -20,6 +22,43 @@
   const shownFields = $derived(
     settings.headerTags.enabled ? fields.filter((field) => settings.headerTags[field.key]) : [],
   );
+
+  function kilohertz(hz: number) {
+    return `${Number((hz / 1000).toFixed(1))} kHz`;
+  }
+
+  function quality(file: FileInfo) {
+    const parts = [file.format];
+    if (file.bitDepth !== null && file.sampleRateHz !== null) {
+      parts.push(`${file.bitDepth}-bit / ${kilohertz(file.sampleRateHz)}`);
+    } else {
+      if (file.bitrateKbps !== null) {
+        parts.push(`${file.bitrateKbps} kbps`);
+      }
+      if (file.sampleRateHz !== null) {
+        parts.push(kilohertz(file.sampleRateHz));
+      }
+    }
+    return parts.filter((part) => part !== "").join(" · ");
+  }
+
+  function moreDetails(file: FileInfo, length: string | null) {
+    const parts: string[] = [];
+    if (file.channels === 1) {
+      parts.push("mono");
+    } else if (file.channels === 2) {
+      parts.push("stereo");
+    } else if (file.channels !== null) {
+      parts.push(`${file.channels} channels`);
+    }
+    if (file.size !== null) {
+      parts.push(`${(file.size / 1_000_000).toFixed(1)} MB`);
+    }
+    if (length !== null) {
+      parts.push(length.split(".")[0]);
+    }
+    return parts.join(" · ");
+  }
 
   function onFieldChange(event: Event & { currentTarget: HTMLInputElement }, key: keyof Details) {
     setDetails({ ...app.lyrics.details, [key]: event.currentTarget.value });
@@ -30,12 +69,26 @@
   <section class="card">
     <div class="file">
       {#if app.cover}
-        <img src={app.cover} alt="" />
+        <img src={app.cover} alt="Album art" />
       {:else}
         <div class="no-cover"><Music /></div>
       {/if}
-      <span class="name" title={app.song}>{app.song}</span>
+      <div class="about">
+        <span class="name" title={app.song}>{app.song}</span>
+        {#if app.file}
+          <span class="detail">{quality(app.file)}</span>
+          <span class="detail">{moreDetails(app.file, app.length)}</span>
+        {/if}
+      </div>
       <button onclick={() => openSong()}>Change file...</button>
+      <button
+        class="close"
+        aria-label="Close the audio file"
+        title="Close the audio file (the lyrics stay)"
+        onclick={closeSong}
+      >
+        <X size={16} />
+      </button>
     </div>
     <div class="fields">
       {#each shownFields as field (field.key)}
@@ -132,13 +185,36 @@
     color: var(--muted);
   }
 
-  .name {
+  .about {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    gap: 2px;
     min-width: 0;
+  }
+
+  .name,
+  .detail {
     overflow: hidden;
-    font-weight: 600;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+
+  .name {
+    font-weight: 600;
+  }
+
+  .detail {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .close {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
   }
 
   .text {

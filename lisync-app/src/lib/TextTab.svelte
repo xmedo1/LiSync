@@ -67,6 +67,8 @@
     <span class="heading">Lyrics</span>
     {#if total > 0}
       <span class="count">{total} {total === 1 ? "line" : "lines"} · {synced} synced</span>
+    {:else}
+      <span class="count">Paste or type them below, one lyric line per line</span>
     {/if}
     {#if edited > 0}
       <span class="count legend">

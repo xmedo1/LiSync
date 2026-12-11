@@ -10,10 +10,8 @@
     <div class="no-cover"><Music /></div>
   {/if}
   <div class="text">
-    <span class="title">{app.title ?? app.song}</span>
-    {#if app.artist}
-      <span class="artist">{app.artist}</span>
-    {/if}
+    <span class="title">{app.title ?? "Unknown title"}</span>
+    <span class="artist">{app.artist ?? "Unknown artist"}</span>
   </div>
 </div>
 

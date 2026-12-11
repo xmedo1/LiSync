@@ -45,12 +45,22 @@ export type Settings = {
 };
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
+export type FileInfo = {
+  format: string;
+  size: number | null;
+  bitrateKbps: number | null;
+  sampleRateHz: number | null;
+  bitDepth: number | null;
+  channels: number | null;
+};
+
 type Song = {
   name: string;
   length: string | null;
   title: string | null;
   artist: string | null;
   cover_type: string | null;
+  file: FileInfo;
   lyrics: Lyrics;
 };
 
@@ -59,6 +69,7 @@ export const app = $state({
   systemFrame: false,
   song: "",
   length: null as string | null,
+  file: null as FileInfo | null,
   title: null as string | null,
   artist: null as string | null,
   cover: "",
@@ -74,7 +85,7 @@ export const app = $state({
   seconds: 0,
   current: null as number | null,
   editing: null as number | null,
-  paused: false,
+  paused: true,
   finished: false,
   speed: 1,
   shortcutsOpen: false,
@@ -116,6 +127,19 @@ function showSong(song: Song) {
   app.saved = "";
   loadCover(song.cover_type);
   loadWaveform(song.name);
+}
+
+export async function closeSong() {
+  await call("close_audio");
+  app.song = "";
+  app.length = null;
+  app.file = null;
+  app.title = null;
+  app.artist = null;
+  app.speed = 1;
+  URL.revokeObjectURL(app.cover);
+  app.cover = "";
+  waveform.peaks = [];
 }
 
 async function reopenLastSong() {
