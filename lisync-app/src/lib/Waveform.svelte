@@ -367,17 +367,22 @@
       </button>
       <span class="hint"><kbd>Ctrl</kbd> + wheel: zoom · wheel: scroll</span>
     </div>
-    <canvas
-      class:marker={overMarker}
-      bind:this={canvas}
-      bind:clientWidth={width}
-      bind:clientHeight={height}
-      onpointerdown={startDrag}
-      onpointermove={drag}
-      onpointerup={endDrag}
-      onpointercancel={endDrag}
-      onwheel={onWheel}
-    ></canvas>
+    <div class="area">
+      <canvas
+        class:marker={overMarker}
+        bind:this={canvas}
+        bind:clientWidth={width}
+        bind:clientHeight={height}
+        onpointerdown={startDrag}
+        onpointermove={drag}
+        onpointerup={endDrag}
+        onpointercancel={endDrag}
+        onwheel={onWheel}
+      ></canvas>
+      {#if waveform.loading}
+        <span class="loading">Computing the waveform...</span>
+      {/if}
+    </div>
   </div>
 {/if}
 
@@ -424,5 +429,19 @@
 
   canvas.marker {
     cursor: ew-resize;
+  }
+
+  .area {
+    position: relative;
+  }
+
+  .loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    pointer-events: none;
   }
 </style>

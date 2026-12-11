@@ -95,12 +95,10 @@ button.primary {
 }
 
 kbd {
-  padding: 0.05rem 0.4rem;
-  border: 1px solid var(--border);
-  border-bottom-width: 2px;
-  border-radius: 0.3rem;
-  background: var(--surface);
-  color: var(--text);
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 11px;
+  opacity: 0.85;
 }

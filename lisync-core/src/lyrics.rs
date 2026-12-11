@@ -380,22 +380,18 @@ impl Lyrics {
     }
 
     pub fn fill_details(&mut self, from: &Details) {
-        let mut details = self.details.clone();
-        if details.title.is_empty() {
-            details.title = from.title.clone();
-        }
-        if details.artist.is_empty() {
-            details.artist = from.artist.clone();
-        }
-        if details.album.is_empty() {
-            details.album = from.album.clone();
-        }
-        if details.lyricist.is_empty() {
-            details.lyricist = from.lyricist.clone();
-        }
-        if details.synced_by.is_empty() {
-            details.synced_by = from.synced_by.clone();
-        }
+        self.replace_song_details(&Details::default(), from);
+    }
+
+    pub fn replace_song_details(&mut self, previous: &Details, new: &Details) {
+        let current = &self.details;
+        let details = Details {
+            title: song_detail(&current.title, &previous.title, &new.title),
+            artist: song_detail(&current.artist, &previous.artist, &new.artist),
+            album: song_detail(&current.album, &previous.album, &new.album),
+            lyricist: song_detail(&current.lyricist, &previous.lyricist, &new.lyricist),
+            synced_by: song_detail(&current.synced_by, &previous.synced_by, &new.synced_by),
+        };
         self.set_details(details);
     }
 
@@ -460,6 +456,14 @@ fn nudged(time: Duration, later: bool, step: Duration) -> Duration {
 
 fn detail_text(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn song_detail(current: &str, previous: &str, new: &str) -> String {
+    if current.is_empty() || current == detail_text(previous) {
+        new.to_string()
+    } else {
+        current.to_string()
+    }
 }
 
 fn tag(line: &str) -> Option<(String, &str)> {
@@ -1240,6 +1244,16 @@ mod tests {
         });
         assert_eq!(lyrics.details().lyricist, "Writer");
         assert_eq!(lyrics.details().synced_by, "Someone");
+    }
+
+    #[test]
+    fn another_song_replaces_the_details_of_the_previous_one() {
+        let old = details("Old title", "Old artist", "Old album");
+        let mut lyrics = Lyrics::default();
+        lyrics.fill_details(&old);
+        lyrics.set_details(details("Old title", "Typed artist", "Old album"));
+        lyrics.replace_song_details(&old, &details("New title", "New artist", ""));
+        assert!(*lyrics.details() == details("New title", "Typed artist", ""));
     }
 
     fn synced_song() -> Lyrics {

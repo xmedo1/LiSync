@@ -7,6 +7,7 @@
     formatStep,
     saveSettings,
     seekStep,
+    setSpeed,
     setVolume,
     settings,
     SPEEDS,
@@ -61,25 +62,30 @@
     {/if}
   </span>
 
-  <div class="speed" title="Speed">
+  <div class="speed" role="group" aria-label="Speed">
     <button
-      class="step"
       onclick={() => changeSpeed(false)}
       disabled={slowest}
       aria-label="Slower"
       title={withKeys("Slower", "slower")}
     >
-      <Minus size={16} />
+      <Minus size={14} />
     </button>
-    <span class="value">{app.speed}×</span>
     <button
-      class="step"
+      class="value"
+      class:changed={app.speed !== 1}
+      onclick={() => setSpeed(1)}
+      title={app.speed === 1 ? "Speed" : "Back to normal speed"}
+    >
+      {app.speed}×
+    </button>
+    <button
       onclick={() => changeSpeed(true)}
       disabled={fastest}
       aria-label="Faster"
       title={withKeys("Faster", "faster")}
     >
-      <Plus size={16} />
+      <Plus size={14} />
     </button>
   </div>
 
@@ -131,37 +137,51 @@
 
   .time {
     margin-left: 0.5rem;
-    font-family: ui-monospace, monospace;
-    font-size: 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 500;
   }
 
   .length {
     color: var(--muted);
-    font-size: 0.9rem;
+    font-size: 13px;
   }
 
   .speed {
     display: flex;
-    align-items: center;
-    gap: 2px;
+    height: 30px;
     margin-left: auto;
-    padding: 2px;
+    overflow: hidden;
     border: 1px solid var(--border);
-    border-radius: var(--radius-small);
-    background: var(--surface);
+    border-radius: 8px;
+    background: var(--background);
   }
 
-  .step {
-    width: 1.75rem;
-    height: 1.75rem;
-    border-color: transparent;
-    background: none;
+  .speed button {
+    width: 28px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
   }
 
-  .value {
-    min-width: 3rem;
+  .speed button:not(:disabled):hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .speed .value {
+    width: 56px;
+    border-inline: 1px solid var(--border);
+    color: var(--text);
     font-family: var(--font-mono);
-    text-align: center;
+    font-size: 13px;
+  }
+
+  .speed .value.changed {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
   }
 
   .volume {

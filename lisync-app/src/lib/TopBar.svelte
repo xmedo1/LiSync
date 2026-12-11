@@ -2,7 +2,16 @@
   import { Keyboard, Redo2, Save, Settings, Undo2 } from "@lucide/svelte";
   import SongCard from "#lib/SongCard.svelte";
   import WindowControls from "#lib/WindowControls.svelte";
-  import { app, canSave, openSettings, redo, save, undo, type Tab } from "#lib/app.svelte.js";
+  import {
+    app,
+    canSave,
+    openSettings,
+    outOfOrder,
+    redo,
+    save,
+    undo,
+    type Tab,
+  } from "#lib/app.svelte.js";
   import { withKeys } from "#lib/shortcuts.js";
   import logo from "../../src-tauri/icons/128x128.png?no-inline";
 
@@ -11,15 +20,25 @@
     { id: "sync", label: "Sync" },
     { id: "preview", label: "Preview" },
   ];
+  const early = $derived(outOfOrder(app.lyrics.lines).filter((mark) => mark).length);
 </script>
 
 <header data-tauri-drag-region="deep">
   <div class="song">
     <img class="logo" src={logo} alt="" />
-    {#if app.song}
+    {#if app.song && app.tab !== "text"}
       <SongCard />
     {:else}
       <span class="app-name">LiSync</span>
+    {/if}
+    {#if early > 0}
+      <button
+        class="early"
+        onclick={() => (app.tab = "sync")}
+        title="Lines earlier than the line above them - show them in the Sync tab"
+      >
+        {early} out of order
+      </button>
     {/if}
   </div>
 
@@ -169,25 +188,38 @@
     gap: 8px;
   }
 
+  .early {
+    flex-shrink: 0;
+    margin-left: auto;
+    border-color: var(--error);
+    background: none;
+    color: var(--error);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .actions button {
+    height: 34px;
+    border-radius: var(--radius);
+  }
+
   .save {
     display: flex;
     align-items: center;
     gap: 6px;
-  }
-
-  .save :global(svg) {
-    width: 1rem;
-    height: 1rem;
+    padding: 0 12px;
   }
 
   .icon {
     display: grid;
     place-items: center;
-    padding: 0.4rem;
+    width: 34px;
+    padding: 0;
   }
 
+  .save :global(svg),
   .icon :global(svg) {
-    width: 1.1rem;
-    height: 1.1rem;
+    width: 16px;
+    height: 16px;
   }
 </style>

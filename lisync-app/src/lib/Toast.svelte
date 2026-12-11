@@ -1,19 +1,25 @@
 <script lang="ts">
   import { X } from "@lucide/svelte";
+  import { fly } from "svelte/transition";
   import { app } from "#lib/app.svelte.js";
+
+  const text = $derived(app.error || app.message);
 
   function dismiss() {
     app.error = "";
-    app.saved = "";
+    app.message = "";
   }
 </script>
 
-{#if app.error || app.saved}
-  <div class="toast" class:error={app.error !== ""} role="status">
-    <span>{app.error || app.saved}</span>
+{#if text}
+  <div class="toast" class:error={app.error !== ""} role="status" transition:fly={{ y: 8, duration: 200 }}>
+    <span>{text}</span>
     <button class="icon" aria-label="Dismiss" title="Dismiss" onclick={dismiss}>
       <X size={16} />
     </button>
+    {#key text}
+      <div class="time-left" onanimationend={dismiss}></div>
+    {/key}
   </div>
 {/if}
 
@@ -27,6 +33,7 @@
     align-items: center;
     gap: 12px;
     max-width: 480px;
+    overflow: hidden;
     padding: 10px 10px 10px 14px;
     border: 1px solid var(--border);
     border-left: 4px solid var(--accent);
@@ -49,5 +56,34 @@
     border-color: transparent;
     background: transparent;
     color: var(--muted);
+  }
+
+  .time-left {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: var(--accent);
+    transform-origin: left;
+    animation: time-left 5s linear forwards;
+  }
+
+  .error .time-left {
+    background: var(--error);
+  }
+
+  .toast:hover .time-left {
+    animation-play-state: paused;
+  }
+
+  @keyframes time-left {
+    from {
+      transform: scaleX(1);
+    }
+
+    to {
+      transform: scaleX(0);
+    }
   }
 </style>

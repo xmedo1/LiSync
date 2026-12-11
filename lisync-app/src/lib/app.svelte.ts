@@ -3,6 +3,7 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { describeDamagedSettings, describeError } from "#lib/errors.js";
+import { withKeys } from "#lib/shortcuts.js";
 
 export type Line = { text: string; time: string | null; seconds: number | null; edited: boolean };
 export type Details = { title: string; artist: string; album: string; lyricist: string; syncedBy: string };
@@ -102,12 +103,13 @@ export const app = $state({
   shortcutsOpen: false,
   settingsOpen: false,
   settingsSection: "general" as SettingsSection,
-  saved: "",
+  message: "",
   error: "",
 });
 
 class Waveform {
   peaks = $state.raw<[number, number][]>([]);
+  loading = $state(false);
 }
 
 export const waveform = new Waveform();
@@ -128,21 +130,24 @@ export async function openSong(path?: string) {
     showSong(song);
   }
 }
-
 function showSong(song: Song) {
   app.song = song.name;
   app.length = song.length;
+  app.file = song.file;
   app.title = song.title;
   app.artist = song.artist;
   app.speed = 1;
   showLyrics(song.lyrics);
-  app.saved = "";
+  app.message = "";
   loadCover(song.cover_type);
   loadWaveform(song.name);
 }
 
 export async function closeSong() {
-  await call("close_audio");
+  const lyrics = await call<Lyrics>("close_audio");
+  if (lyrics) {
+    showLyrics(lyrics);
+  }
   app.song = "";
   app.length = null;
   app.file = null;
@@ -152,6 +157,7 @@ export async function closeSong() {
   URL.revokeObjectURL(app.cover);
   app.cover = "";
   waveform.peaks = [];
+  waveform.loading = false;
 }
 
 async function reopenLastSong() {
@@ -180,9 +186,13 @@ async function loadCover(type: string | null) {
 
 async function loadWaveform(song: string) {
   waveform.peaks = [];
+  waveform.loading = true;
   const peaks = await call<[number, number][]>("waveform");
-  if (peaks && app.song === song) {
-    waveform.peaks = peaks;
+  if (app.song === song) {
+    waveform.loading = false;
+    if (peaks) {
+      waveform.peaks = peaks;
+    }
   }
 }
 
@@ -372,7 +382,13 @@ export async function setTime(index: number, seconds: number) {
 }
 
 export async function clearLyrics() {
-  await changeLyrics("clear_lyrics");
+  if (await changeLyrics("clear_lyrics")) {
+    app.message = `Lyrics cleared. ${withKeys("Undo", "undo")} brings them back.`;
+  }
+}
+
+export async function removeEmptyLines() {
+  await changeLyrics("remove_empty_lines");
 }
 
 export async function setDetails(details: Details) {
@@ -535,7 +551,7 @@ export async function save() {
   }
   const path = await call<string | null>("save_lrc");
   if (path) {
-    app.saved = `Saved ${path}`;
+    app.message = `Saved ${path}`;
   }
 }
 

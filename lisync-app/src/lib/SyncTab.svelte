@@ -17,7 +17,11 @@
     display: flex;
     flex: 1;
     flex-direction: column;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 960px;
     min-height: 0;
+    margin: 0 auto;
   }
 
   .tools {
@@ -25,6 +29,5 @@
     flex-direction: column;
     gap: 10px;
     padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--border);
   }
 </style>
