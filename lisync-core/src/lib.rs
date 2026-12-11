@@ -1,4 +1,5 @@
 pub mod audio;
+pub mod brackets;
 pub mod error;
 pub mod history;
 pub mod json_file;
