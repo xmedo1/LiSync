@@ -143,7 +143,10 @@ function showSong(song: Song) {
 }
 
 export async function closeSong() {
-  await call("close_audio");
+  const lyrics = await call<Lyrics>("close_audio");
+  if (lyrics) {
+    showLyrics(lyrics);
+  }
   app.song = "";
   app.length = null;
   app.file = null;

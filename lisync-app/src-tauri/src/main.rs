@@ -318,7 +318,10 @@ fn load_song(path: &Path, state: &AppState, settings: &Settings) -> AppResult<So
         lyricist: tags.lyricist.unwrap_or_default(),
         synced_by: settings.synced_by.clone(),
     };
-    let lyrics = change(state, |lyrics| lyrics.fill_details(&details));
+    let previous = lock(&state.song_details).clone();
+    let lyrics = change(state, |lyrics| {
+        lyrics.replace_song_details(&previous, &details)
+    });
     *lock(&state.song_details) = details;
     Ok(SongView {
         name: file_name(path),
@@ -427,12 +430,15 @@ fn preview_lrc_header(tags: HeaderTags, sample: Details, state: State<'_, AppSta
 }
 
 #[tauri::command]
-fn close_audio(state: State<'_, AppState>) {
+fn close_audio(state: State<'_, AppState>) -> LyricsView {
     *lock(&state.audio) = None;
     *lock(&state.lrc_path) = None;
     *lock(&state.cover) = None;
-    *lock(&state.song_details) = Details::default();
     *lock(&state.song_length) = None;
+    let previous = std::mem::take(&mut *lock(&state.song_details));
+    change(&state, |lyrics| {
+        lyrics.replace_song_details(&previous, &Details::default());
+    })
 }
 
 #[tauri::command]
