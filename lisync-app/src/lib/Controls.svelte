@@ -14,14 +14,15 @@
     splitEditedLine,
     startEditing,
   } from "#lib/app.svelte.js";
+  import { withKeys } from "#lib/shortcuts.js";
 
   const target = $derived(nudgeTarget());
   const selected = $derived(app.lyrics.next < app.lyrics.lines.length ? app.lyrics.next : null);
-  const step = $derived(formatStep(settings.sync.nudgeMs));
 
   function keepFocus(event: MouseEvent) {
     event.preventDefault();
   }
+  const step = $derived(formatStep(settings.sync.nudgeMs));
 </script>
 
 <div class="toolbar" role="toolbar" aria-label="Line">
@@ -29,34 +30,40 @@
   <button
     onclick={() => startEditing()}
     disabled={selected === null || app.editing !== null}
-    title="Edit the text (F2 or double-click)"
+    title={`${withKeys("Edit the text", "editLine")} or double-click`}
   >
     Edit
   </button>
-  <button onclick={insertLine} title="Insert a line below (Ctrl+Enter)">Insert</button>
+  <button onclick={insertLine} title={withKeys("Insert a line below", "insertLine")}>
+    Insert
+  </button>
   <button
     onmousedown={keepFocus}
     onclick={splitEditedLine}
     disabled={app.editing === null}
-    title="Split at the cursor while editing (Ctrl+Shift+S)"
+    title={withKeys("Split at the cursor while editing", "splitLine")}
   >
     Split
   </button>
   <button
     onclick={joinWithNext}
     disabled={selected === null || selected + 1 >= app.lyrics.lines.length}
-    title="Join with the next line (Ctrl+J)"
+    title={withKeys("Join with the next line", "joinLines")}
   >
     Join
   </button>
-  <button onclick={deleteLine} disabled={selected === null} title="Delete the line (Delete)">
+  <button
+    onclick={deleteLine}
+    disabled={selected === null}
+    title={withKeys("Delete the line", "deleteLine")}
+  >
     Delete
   </button>
   <button
     class="play"
     onclick={playLine}
     disabled={target === null}
-    title="Play from its time to the next line, then pause"
+    title={withKeys("Play from its time to the next line, then pause", "playLine")}
   >
     <Play size={14} />
     Play
@@ -66,29 +73,29 @@
     <button
       onclick={() => nudge(false)}
       disabled={target === null}
-      title={`Move the time ${step} earlier`}
+      title={withKeys(`Move the time ${step} earlier`, "nudgeEarlier")}
     >
       −{step}
     </button>
     <button
       onclick={() => nudge(true)}
       disabled={target === null}
-      title={`Move the time ${step} later`}
+      title={withKeys(`Move the time ${step} later`, "nudgeLater")}
     >
       +{step}
     </button>
-    <span class="label later">…and later</span>
+    <span class="label later">...and later</span>
     <button
       onclick={() => shiftFrom(false)}
       disabled={target === null}
-      title={`Move this and every later time ${step} earlier`}
+      title={withKeys(`Move this and every later time ${step} earlier`, "shiftEarlier")}
     >
       −{step}
     </button>
     <button
       onclick={() => shiftFrom(true)}
       disabled={target === null}
-      title={`Move this and every later time ${step} later`}
+      title={withKeys(`Move this and every later time ${step} later`, "shiftLater")}
     >
       +{step}
     </button>

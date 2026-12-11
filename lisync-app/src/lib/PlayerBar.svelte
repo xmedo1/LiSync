@@ -3,23 +3,17 @@
   import {
     app,
     call,
+    changeSpeed,
     formatStep,
     saveSettings,
     seekStep,
-    setSpeed,
     setVolume,
     settings,
     SPEEDS,
   } from "#lib/app.svelte.js";
-  const slower = $derived(SPEEDS.findLast((speed) => speed < app.speed));
-  const faster = $derived(SPEEDS.find((speed) => speed > app.speed));
-
-  function changeSpeed(speed: number | undefined) {
-    if (speed === undefined) {
-      return;
-    }
-    setSpeed(speed);
-  }
+  import { withKeys } from "#lib/shortcuts.js";
+  const slowest = $derived(app.speed <= SPEEDS[0]);
+  const fastest = $derived(app.speed >= SPEEDS[SPEEDS.length - 1]);
 
   const playing = $derived(!app.paused && !app.finished);
   const step = $derived(formatStep(settings.sync.seekMs));
@@ -31,7 +25,7 @@
     onclick={() => seekStep(false)}
     disabled={!app.song}
     aria-label={`Back ${step}`}
-    title={`Back ${step}`}
+    title={withKeys(`Back ${step}`, "seekBack")}
   >
     <RotateCcw size={20} />
   </button>
@@ -41,6 +35,7 @@
     onclick={() => call("toggle_pause")}
     disabled={!app.song}
     aria-label={playing ? "Pause" : "Play"}
+    title={withKeys(playing ? "Pause" : "Play", "playPause")}
   >
     {#if playing}
       <Pause size={20} fill="currentColor" />
@@ -54,7 +49,7 @@
     onclick={() => seekStep(true)}
     disabled={!app.song}
     aria-label={`Forward ${step}`}
-    title={`Forward ${step}`}
+    title={withKeys(`Forward ${step}`, "seekForward")}
   >
     <RotateCw size={20} />
   </button>
@@ -69,18 +64,20 @@
   <div class="speed" title="Speed">
     <button
       class="step"
-      onclick={() => changeSpeed(slower)}
-      disabled={slower === undefined}
+      onclick={() => changeSpeed(false)}
+      disabled={slowest}
       aria-label="Slower"
+      title={withKeys("Slower", "slower")}
     >
       <Minus size={16} />
     </button>
     <span class="value">{app.speed}×</span>
     <button
       class="step"
-      onclick={() => changeSpeed(faster)}
-      disabled={faster === undefined}
+      onclick={() => changeSpeed(true)}
+      disabled={fastest}
       aria-label="Faster"
+      title={withKeys("Faster", "faster")}
     >
       <Plus size={16} />
     </button>
