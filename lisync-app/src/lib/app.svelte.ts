@@ -102,7 +102,7 @@ export const app = $state({
   shortcutsOpen: false,
   settingsOpen: false,
   settingsSection: "general" as SettingsSection,
-  saved: "",
+  message: "",
   error: "",
 });
 
@@ -137,7 +137,7 @@ function showSong(song: Song) {
   app.artist = song.artist;
   app.speed = 1;
   showLyrics(song.lyrics);
-  app.saved = "";
+  app.message = "";
   loadCover(song.cover_type);
   loadWaveform(song.name);
 }
@@ -544,7 +544,7 @@ export async function save() {
   }
   const path = await call<string | null>("save_lrc");
   if (path) {
-    app.saved = `Saved ${path}`;
+    app.message = `Saved ${path}`;
   }
 }
 
