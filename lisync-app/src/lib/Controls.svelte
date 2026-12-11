@@ -1,20 +1,57 @@
 <script lang="ts">
   import { Play } from "@lucide/svelte";
   import {
+    app,
+    deleteLine,
     formatStep,
+    insertLine,
+    joinWithNext,
     nudge,
     nudgeTarget,
     playLine,
     settings,
     shiftFrom,
+    splitEditedLine,
+    startEditing,
   } from "#lib/app.svelte.js";
 
   const target = $derived(nudgeTarget());
+  const selected = $derived(app.lyrics.next < app.lyrics.lines.length ? app.lyrics.next : null);
   const step = $derived(formatStep(settings.sync.nudgeMs));
+
+  function keepFocus(event: MouseEvent) {
+    event.preventDefault();
+  }
 </script>
 
 <div class="toolbar" role="toolbar" aria-label="Line">
-  <span class="label">Line {target === null ? "–" : target + 1}</span>
+  <span class="label">Line {selected === null ? "–" : selected + 1}</span>
+  <button
+    onclick={() => startEditing()}
+    disabled={selected === null || app.editing !== null}
+    title="Edit the text (F2 or double-click)"
+  >
+    Edit
+  </button>
+  <button onclick={insertLine} title="Insert a line below (Ctrl+Enter)">Insert</button>
+  <button
+    onmousedown={keepFocus}
+    onclick={splitEditedLine}
+    disabled={app.editing === null}
+    title="Split at the cursor while editing (Ctrl+Shift+S)"
+  >
+    Split
+  </button>
+  <button
+    onclick={joinWithNext}
+    disabled={selected === null || selected + 1 >= app.lyrics.lines.length}
+    title="Join with the next line (Ctrl+J)"
+  >
+    Join
+  </button>
+  <button onclick={deleteLine} disabled={selected === null} title="Delete the line (Delete)">
+    Delete
+  </button>
   <button
     class="play"
     onclick={playLine}
@@ -40,7 +77,7 @@
     >
       +{step}
     </button>
-    <span class="label later">...and later</span>
+    <span class="label later">…and later</span>
     <button
       onclick={() => shiftFrom(false)}
       disabled={target === null}

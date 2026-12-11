@@ -21,6 +21,16 @@
       ],
     },
     {
+      label: "Lines, in the Sync tab",
+      shortcuts: [
+        { action: "Edit the line", keys: ["F2"] },
+        { action: "Insert a line below", keys: ["Ctrl", "Enter"] },
+        { action: "Split the line while editing", keys: ["Ctrl", "Shift", "S"] },
+        { action: "Join with the next line", keys: ["Ctrl", "J"] },
+        { action: "Delete the line", keys: ["Delete"] },
+      ],
+    },
+    {
       label: "Lyrics",
       shortcuts: [
         { action: "Undo", keys: ["Ctrl", "Z"] },
