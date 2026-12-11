@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-12
+
+### Added
+
+- The settings are split into sections: General, Appearance, LRC file, Syncing and Shortcuts
+- Reopen the last song: LiSync can start with the song and lyrics you had open when you closed it
+- Choose whether LiSync remembers the volume between runs
+- Choose which song tags go at the top of the LRC file, with a preview of the result
+- Save the LRC file next to the song or choose where every time, and choose whether to ask before replacing a file
+- Your name for Synced by, filled in for every song you open
+- Choose how several artists in a song's tags are split and joined
+- Syncing settings: the reaction time taken off every stamp, the seek step and the fine-tune step
+- Empty lines between verses can be plain separators that are skipped when syncing, instead of breaks
+- Edit the lines in the Sync tab: change a line's text (F2 or double-click), insert a line below, split a line at the cursor, join it with the next one or delete it
+- More keyboard shortcuts: the speed, playing a line, moving a time, the settings and more
+- Change any keyboard shortcut in the settings
+- The audio file's format, quality, channels, size and length under its name
+- Close the audio file with the × button; the lyrics stay
+- Opening a song offers the LRC file with the same name next to it, when no lyrics are open yet
+- A warning about lines with square brackets, which players may read as LRC tags, with buttons that remove labels like [Chorus] or change [ ] to ( )
+- Saving asks first when some lines have no time or are earlier than the line above
+- A damaged settings file is kept as `settings.damaged.json`, and LiSync starts with the default settings
+- Click the speed to go back to 1×
+- "N out of order" next to the tabs opens the Sync tab
+- "Computing the waveform..." while the waveform is being drawn
+- Scroll the Preview tab with the mouse wheel to look around; a click still jumps to a line
+- New lines added among synced ones, still without a time, are marked in the Text tab
+- Remove empty lines takes out every break at once
+- Clear says how to bring the lyrics back
+
+### Changed
+
+- Errors are written as plain sentences, with the technical reason in brackets
+- Messages hide after 5 seconds, with a bar showing the time left; pointing at a message keeps it open
+- The song card in the Text tab shows the file on the left and the tag fields on the right, with a wider Artist field
+- The song in the top bar shows only in the Sync and Preview tabs
+- The Sync tab stays in a column in the middle of a wide window
+- The speed buttons are joined in one frame, and the buttons in the top bar are a little larger
+- Keys in hints and in the shortcut list are smaller, and the lyrics field uses the same text size as the rest
+
+### Fixed
+
+- Opening another song replaces the previous song's tags in the fields; the ones you typed yourself stay
+- With no song open, the play button shows Play instead of Pause
+- The time under the player uses JetBrains Mono like the other times
+
 ## [0.6.0] - 2026-12-10
 
 ### Added
@@ -152,7 +198,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - File names that aren't valid UTF-8 no longer crash LiSync.
 
-[Unreleased]: https://github.com/xmedo1/LiSync/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/xmedo1/LiSync/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/xmedo1/LiSync/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/xmedo1/LiSync/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/xmedo1/LiSync/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/xmedo1/LiSync/compare/v0.3.0...v0.4.0
