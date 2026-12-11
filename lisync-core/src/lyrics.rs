@@ -2,6 +2,7 @@ use std::fs;
 use std::path::Path;
 use std::time::Duration;
 
+use serde::{Deserialize, Serialize};
 use similar::{Algorithm, capture_diff_slices};
 
 use crate::error::{Error, Result};
@@ -9,7 +10,7 @@ use crate::error::{Error, Result};
 const REWIND: Duration = Duration::from_secs(3);
 const NUDGE: Duration = Duration::from_millis(100);
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct Line {
     pub text: String,
     pub time: Option<Duration>,
@@ -22,7 +23,8 @@ impl Line {
     }
 }
 
-#[derive(Clone, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Details {
     pub title: String,
     pub artist: String,
@@ -114,6 +116,16 @@ impl Lyrics {
             next,
             details,
         }
+    }
+
+    pub fn from_parts(lines: Vec<Line>, details: Details, next: usize) -> Lyrics {
+        let mut lyrics = Lyrics {
+            lines,
+            ..Lyrics::default()
+        };
+        lyrics.set_details(details);
+        lyrics.set_next(next);
+        lyrics
     }
 
     pub fn load(path: &Path) -> Result<Lyrics> {
@@ -759,6 +771,18 @@ mod tests {
         lyrics.move_next(false);
         lyrics.stamp_next(secs(3));
         assert_eq!(edited(&lyrics), [false, false, false, false]);
+    }
+
+    #[test]
+    fn built_from_parts_the_details_and_next_line_stay_valid() {
+        let line = Line {
+            text: "One".to_string(),
+            time: None,
+            edited: false,
+        };
+        let lyrics = Lyrics::from_parts(vec![line], details("  The\nSong ", "", ""), 5);
+        assert_eq!(lyrics.details().title, "The Song");
+        assert_eq!(lyrics.next(), 1);
     }
 
     #[test]

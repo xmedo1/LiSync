@@ -30,8 +30,8 @@ pub enum Error {
         source: FileParseError,
     },
 
-    #[error("{} is not valid settings: {source}", path.display())]
-    BadSettings {
+    #[error("{} is damaged: {source}", path.display())]
+    BadJson {
         path: PathBuf,
         source: serde_json::Error,
     },
