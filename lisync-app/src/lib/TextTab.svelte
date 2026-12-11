@@ -11,15 +11,22 @@
     setText,
     settings,
     undo,
+    type Line,
   } from "#lib/app.svelte.js";
   import SongPanel from "#lib/SongPanel.svelte";
 
   const total = $derived(app.lyrics.lines.length);
   const synced = $derived(app.lyrics.lines.filter((line) => line.time !== null).length);
   const edited = $derived(app.lyrics.lines.filter((line) => line.edited).length);
+  const lastSynced = $derived(app.lyrics.lines.findLastIndex((line) => line.time !== null));
+  const unsynced = $derived(app.lyrics.lines.filter((line, index) => isNew(line, index)).length);
   const early = $derived(outOfOrder(app.lyrics.lines));
   const withBrackets = $derived(app.lyrics.labelLines + app.lyrics.bracketLines);
   let scrollTop = $state(0);
+
+  function isNew(line: Line, index: number) {
+    return line.text !== "" && line.time === null && index < lastSynced;
+  }
 
   const rows = $derived.by(() => {
     const texts = app.text.split("\n");
@@ -75,8 +82,14 @@
     {/if}
     {#if edited > 0}
       <span class="count legend">
-        <span class="mark"></span>
+        <span class="mark edited"></span>
         {edited} edited, time kept
+      </span>
+    {/if}
+    {#if unsynced > 0}
+      <span class="count legend">
+        <span class="mark new"></span>
+        {unsynced} new, not synced yet
       </span>
     {/if}
     <button
@@ -116,7 +129,11 @@
           {@const line = index === null ? undefined : app.lyrics.lines[index]}
           <div class="row">
             {#if index !== null}
-              <span class="mark" class:edited={line?.edited}></span>
+              <span
+                class="mark"
+                class:edited={line?.edited}
+                class:new={line !== undefined && isNew(line, index)}
+              ></span>
               <span class="number">{index + 1}</span>
               <span
                 class="time"
@@ -177,7 +194,6 @@
 
   .legend .mark {
     height: 10px;
-    background: var(--edited);
   }
 
   .clear {
@@ -249,6 +265,10 @@
 
   .mark.edited {
     background: var(--edited);
+  }
+
+  .mark.new {
+    background: var(--accent);
   }
 
   .number {
