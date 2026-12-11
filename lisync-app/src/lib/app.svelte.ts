@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { describeError } from "#lib/errors.js";
 
 export type Line = { text: string; time: string | null; seconds: number | null; edited: boolean };
 export type Details = { title: string; artist: string; album: string; lyricist: string; syncedBy: string };
@@ -115,8 +116,8 @@ export async function call<T>(command: string, args?: Record<string, unknown>): 
   try {
     app.error = "";
     return await invoke<T>(command, args);
-  } catch (e) {
-    app.error = String(e);
+  } catch (error) {
+    app.error = describeError(error);
   }
 }
 
