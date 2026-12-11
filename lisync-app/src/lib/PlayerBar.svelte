@@ -7,6 +7,7 @@
     formatStep,
     saveSettings,
     seekStep,
+    setSpeed,
     setVolume,
     settings,
     SPEEDS,
@@ -71,7 +72,14 @@
     >
       <Minus size={16} />
     </button>
-    <span class="value">{app.speed}×</span>
+    <button
+      class="value"
+      class:changed={app.speed !== 1}
+      onclick={() => setSpeed(1)}
+      title={app.speed === 1 ? "Speed" : "Back to normal speed"}
+    >
+      {app.speed}×
+    </button>
     <button
       class="step"
       onclick={() => changeSpeed(true)}
@@ -160,8 +168,16 @@
 
   .value {
     min-width: 3rem;
+    height: 1.75rem;
+    border-color: transparent;
+    border-radius: var(--radius-small);
+    background: none;
     font-family: var(--font-mono);
-    text-align: center;
+  }
+
+  .value.changed {
+    color: var(--accent);
+    font-weight: 600;
   }
 
   .volume {
