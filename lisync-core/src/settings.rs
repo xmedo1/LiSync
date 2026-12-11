@@ -108,6 +108,26 @@ impl Default for Artists {
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
+pub struct Syncing {
+    pub reaction_ms: u32,
+    pub seek_ms: u32,
+    pub nudge_ms: u32,
+    pub empty_lines_are_breaks: bool,
+}
+
+impl Default for Syncing {
+    fn default() -> Syncing {
+        Syncing {
+            reaction_ms: 0,
+            seek_ms: 5_000,
+            nudge_ms: 100,
+            empty_lines_are_breaks: true,
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     pub remember_volume: bool,
     pub reopen_last_song: bool,
@@ -122,6 +142,7 @@ pub struct Settings {
     pub artists: Artists,
     pub save_location: SaveLocation,
     pub ask_before_replacing: bool,
+    pub sync: Syncing,
 }
 
 impl Default for Settings {
@@ -140,6 +161,7 @@ impl Default for Settings {
             artists: Artists::default(),
             save_location: SaveLocation::default(),
             ask_before_replacing: true,
+            sync: Syncing::default(),
         }
     }
 }
@@ -206,6 +228,12 @@ mod tests {
             },
             save_location: SaveLocation::AskEveryTime,
             ask_before_replacing: false,
+            sync: Syncing {
+                reaction_ms: 120,
+                seek_ms: 3_000,
+                nudge_ms: 50,
+                empty_lines_are_breaks: false,
+            },
         };
 
         settings.save(&path).unwrap();
@@ -231,6 +259,7 @@ mod tests {
         assert!(settings.artists == Artists::default());
         assert!(settings.save_location == SaveLocation::NextToSong);
         assert!(settings.ask_before_replacing);
+        assert!(settings.sync == Syncing::default());
         let settings: Settings =
             serde_json::from_str(r#"{ "theme": "light", "fromTheFuture": true }"#).unwrap();
         assert!(settings.theme == Theme::Light);
