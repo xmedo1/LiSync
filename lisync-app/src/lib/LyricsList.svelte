@@ -9,6 +9,7 @@
     startEditing,
     type Line,
   } from "#lib/app.svelte.js";
+  import Keys from "#lib/Keys.svelte";
   import { keysOf, keysOfEvent } from "#lib/shortcuts.js";
 
   let list: HTMLOListElement | undefined = $state();
@@ -86,7 +87,13 @@
               onkeydown={onEditKey}
               onblur={(event) => finishEditing(event.currentTarget.value)}
             />
-            <span class="hint"><kbd>Enter</kbd> save · <kbd>Esc</kbd> cancel</span>
+            <span class="hint">
+                {#if line.text === ""}
+                  <Keys action="stamp" /> when the singing stops <Keys action="nextLine" /> skip
+                {:else}
+                  <Keys action="stamp" /> on the first word
+                {/if}
+              </span>
           </div>
         {:else}
           <button
