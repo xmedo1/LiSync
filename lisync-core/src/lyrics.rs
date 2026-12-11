@@ -346,6 +346,25 @@ impl Lyrics {
         current
     }
 
+    pub fn lines_without_time(&self) -> usize {
+        self.lines
+            .iter()
+            .filter(|line| line.time.is_none() && !line.is_break())
+            .count()
+    }
+
+    pub fn lines_out_of_order(&self) -> usize {
+        let mut count = 0;
+        let mut previous = None;
+        for time in self.lines.iter().filter_map(|line| line.time) {
+            if previous.is_some_and(|previous| time < previous) {
+                count += 1;
+            }
+            previous = Some(time);
+        }
+        count
+    }
+
     pub fn details(&self) -> &Details {
         &self.details
     }
@@ -1308,5 +1327,13 @@ mod tests {
     #[test]
     fn lrc_of_unsynced_lyrics_is_empty() {
         assert_eq!(Lyrics::from_text("One").to_lrc(), "");
+    }
+
+    #[test]
+    fn counts_lines_to_look_at_before_saving() {
+        let lrc = "[00:02.00]One\n[00:01.00]Two\nThree\n\n[00:03.00]Four\n[00:02.50]Five";
+        let lyrics = Lyrics::from_lrc(lrc);
+        assert_eq!(lyrics.lines_without_time(), 1);
+        assert_eq!(lyrics.lines_out_of_order(), 2);
     }
 }

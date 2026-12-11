@@ -1,6 +1,9 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod error;
+
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -8,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use lisync_core::audio::AudioPlayer;
 use lisync_core::brackets;
+use lisync_core::error::Error;
 use lisync_core::history::History;
 use lisync_core::json_file;
 use lisync_core::lyrics::{Details, Lyrics, format_time};
@@ -18,7 +22,11 @@ use lisync_core::waveform::load_peaks;
 use serde::Serialize;
 use tauri::ipc::Response;
 use tauri::{AppHandle, Manager, State, WebviewWindowBuilder, WindowEvent};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogResult};
+use tauri_plugin_dialog::{
+    DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
+};
+
+use crate::error::{AppError, AppResult};
 
 const AUDIO_EXTENSIONS: [&str; 5] = ["mp3", "flac", "ogg", "wav", "m4a"];
 const SAMPLE_LENGTH: Duration = Duration::from_millis(201_500);
@@ -149,11 +157,7 @@ fn change(state: &AppState, apply: impl FnOnce(&mut Lyrics)) -> LyricsView {
     lyrics_view(&lyrics, &history)
 }
 
-fn pick_file(
-    app: &AppHandle,
-    filter: &str,
-    extensions: &[&str],
-) -> Result<Option<PathBuf>, String> {
+fn pick_file(app: &AppHandle, filter: &str, extensions: &[&str]) -> AppResult<Option<PathBuf>> {
     let picked = app
         .dialog()
         .file()
@@ -161,7 +165,7 @@ fn pick_file(
         .blocking_pick_file();
     match picked {
         Some(file) => {
-            let path = file.into_path().map_err(|error| error.to_string())?;
+            let path = file.into_path().map_err(AppError::unexpected)?;
             Ok(Some(path))
         }
         None => Ok(None),
@@ -169,7 +173,7 @@ fn pick_file(
 }
 
 #[tauri::command]
-async fn waveform(state: State<'_, AppState>) -> Result<Vec<[f32; 2]>, String> {
+async fn waveform(state: State<'_, AppState>) -> AppResult<Vec<[f32; 2]>> {
     let path = match lock(&state.audio).as_ref() {
         Some(player) => player.path().to_path_buf(),
         None => return Ok(Vec::new()),
@@ -177,20 +181,20 @@ async fn waveform(state: State<'_, AppState>) -> Result<Vec<[f32; 2]>, String> {
     // Decoding a whole song takes a moment, so it runs on its own thread and the window keeps working
     let peaks = tauri::async_runtime::spawn_blocking(move || load_peaks(&path))
         .await
-        .map_err(|error| error.to_string())?;
-    peaks.map_err(|error| error.to_string())
+        .map_err(AppError::unexpected)?;
+    peaks.map_err(AppError::from)
 }
 
-fn config_file(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
-    let folder = app.path().config_dir().map_err(|error| error.to_string())?;
+fn config_file(app: &AppHandle, name: &str) -> AppResult<PathBuf> {
+    let folder = app.path().config_dir()?;
     Ok(folder.join("LiSync").join(name))
 }
 
-fn settings_path(app: &AppHandle) -> Result<PathBuf, String> {
+fn settings_path(app: &AppHandle) -> AppResult<PathBuf> {
     config_file(app, "settings.json")
 }
 
-fn session_path(app: &AppHandle) -> Result<PathBuf, String> {
+fn session_path(app: &AppHandle) -> AppResult<PathBuf> {
     config_file(app, "session.json")
 }
 
@@ -201,26 +205,49 @@ fn current_settings(app: &AppHandle) -> Settings {
         .unwrap_or_default()
 }
 
-#[tauri::command]
-fn load_settings(app: AppHandle) -> Result<Settings, String> {
-    let mut settings = Settings::load(&settings_path(&app)?).map_err(|error| error.to_string())?;
-    settings.volume = settings.start_volume();
-    Ok(settings)
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LoadedSettings {
+    settings: Settings,
+    damaged: bool,
+    damaged_copy: Option<String>,
 }
 
 #[tauri::command]
-fn save_settings(settings: Settings, app: AppHandle) -> Result<(), String> {
-    settings
-        .save(&settings_path(&app)?)
-        .map_err(|error| error.to_string())
+fn load_settings(app: AppHandle) -> AppResult<LoadedSettings> {
+    let path = settings_path(&app)?;
+    let mut loaded = match Settings::load(&path) {
+        Ok(settings) => LoadedSettings {
+            settings,
+            damaged: false,
+            damaged_copy: None,
+        },
+        Err(Error::BadJson { .. }) => LoadedSettings {
+            settings: Settings::default(),
+            damaged: true,
+            damaged_copy: put_aside(&path).map(|copy| copy.display().to_string()),
+        },
+        Err(error) => return Err(error.into()),
+    };
+    loaded.settings.volume = loaded.settings.start_volume();
+    Ok(loaded)
+}
+
+fn put_aside(path: &Path) -> Option<PathBuf> {
+    let copy = path.with_extension("damaged.json");
+    fs::rename(path, &copy).ok()?;
+    Some(copy)
 }
 
 #[tauri::command]
-fn reset_settings(app: AppHandle) -> Result<Settings, String> {
+fn save_settings(settings: Settings, app: AppHandle) -> AppResult<()> {
+    settings.save(&settings_path(&app)?).map_err(AppError::from)
+}
+
+#[tauri::command]
+fn reset_settings(app: AppHandle) -> AppResult<Settings> {
     let settings = Settings::default();
-    settings
-        .save(&settings_path(&app)?)
-        .map_err(|error| error.to_string())?;
+    settings.save(&settings_path(&app)?)?;
     Ok(settings)
 }
 
@@ -229,7 +256,7 @@ async fn open_audio(
     path: Option<PathBuf>,
     app: AppHandle,
     state: State<'_, AppState>,
-) -> Result<Option<SongView>, String> {
+) -> AppResult<Option<SongView>> {
     let path = match path {
         Some(path) => path,
         None => match pick_file(&app, "Audio", &AUDIO_EXTENSIONS)? {
@@ -241,8 +268,8 @@ async fn open_audio(
     load_song(&path, &state, &current_settings(&app)).map(Some)
 }
 
-fn load_song(path: &Path, state: &AppState, settings: &Settings) -> Result<SongView, String> {
-    let player = AudioPlayer::open(path).map_err(|error| error.to_string())?;
+fn load_song(path: &Path, state: &AppState, settings: &Settings) -> AppResult<SongView> {
+    let player = AudioPlayer::open(path)?;
     player.set_volume(*lock(&state.volume));
     let tags = read_tags(path, &settings.artists).unwrap_or_default();
     let length = player.duration().or(tags.length);
@@ -283,7 +310,7 @@ async fn open_lyrics(
     breaks: bool,
     app: AppHandle,
     state: State<'_, AppState>,
-) -> Result<Option<LyricsView>, String> {
+) -> AppResult<Option<LyricsView>> {
     if !may_lose_changes(&app, &state) {
         return Ok(None);
     }
@@ -295,7 +322,7 @@ async fn open_lyrics(
         },
     };
 
-    let mut lyrics = Lyrics::load(&path).map_err(|error| error.to_string())?;
+    let mut lyrics = Lyrics::load(&path)?;
     if !breaks {
         lyrics.remove_breaks();
     }
@@ -313,9 +340,11 @@ async fn reopen_last_song(
     breaks: bool,
     app: AppHandle,
     state: State<'_, AppState>,
-) -> Result<Option<SessionView>, String> {
-    let session: Option<Session> = json_file::load(&session_path(&app)?)
-        .map_err(|error| format!("Could not bring back the last song: {error}"))?;
+) -> AppResult<Option<SessionView>> {
+    let session: Option<Session> =
+        json_file::load(&session_path(&app)?).map_err(|error| AppError::BadSession {
+            detail: error.to_string(),
+        })?;
     let Some(session) = session else {
         return Ok(None);
     };
@@ -343,17 +372,17 @@ async fn reopen_last_song(
     }))
 }
 
-fn save_session(app: &AppHandle, state: &AppState) -> Result<(), String> {
+fn save_session(app: &AppHandle, state: &AppState) -> AppResult<()> {
     let path = session_path(app)?;
     if !current_settings(app).reopen_last_song {
-        return json_file::delete(&path).map_err(|error| error.to_string());
+        return json_file::delete(&path).map_err(AppError::from);
     }
     let audio_path = lock(&state.audio)
         .as_ref()
         .map(|player| player.path().to_path_buf());
     let saved = !has_unsaved_changes(state);
     let session = Session::new(audio_path, &lock(&state.lyrics), saved);
-    json_file::save(&path, &session).map_err(|error| error.to_string())
+    json_file::save(&path, &session).map_err(AppError::from)
 }
 
 #[tauri::command]
@@ -385,10 +414,10 @@ fn cover(state: State<'_, AppState>) -> Response {
 }
 
 #[tauri::command]
-fn toggle_pause(state: State<'_, AppState>) -> Result<(), String> {
+fn toggle_pause(state: State<'_, AppState>) -> AppResult<()> {
     let audio = lock(&state.audio);
     if let Some(player) = audio.as_ref() {
-        player.toggle_pause().map_err(|error| error.to_string())?;
+        player.toggle_pause()?;
     }
     Ok(())
 }
@@ -409,7 +438,7 @@ fn set_speed(speed: f32, state: State<'_, AppState>) {
 }
 
 #[tauri::command]
-fn seek_step(forward: bool, step_ms: u64, state: State<'_, AppState>) -> Result<(), String> {
+fn seek_step(forward: bool, step_ms: u64, state: State<'_, AppState>) -> AppResult<()> {
     let audio = lock(&state.audio);
     let Some(player) = audio.as_ref() else {
         return Ok(());
@@ -420,15 +449,15 @@ fn seek_step(forward: bool, step_ms: u64, state: State<'_, AppState>) -> Result<
     } else {
         player.position().saturating_sub(step)
     };
-    player.seek(position).map_err(|error| error.to_string())
+    player.seek(position).map_err(AppError::from)
 }
 
 #[tauri::command]
-fn seek_to(seconds: f64, state: State<'_, AppState>) -> Result<(), String> {
-    let position = Duration::try_from_secs_f64(seconds).map_err(|error| error.to_string())?;
+fn seek_to(seconds: f64, state: State<'_, AppState>) -> AppResult<()> {
+    let position = Duration::try_from_secs_f64(seconds).map_err(AppError::unexpected)?;
     let audio = lock(&state.audio);
     if let Some(player) = audio.as_ref() {
-        player.seek(position).map_err(|error| error.to_string())?;
+        player.seek(position)?;
     }
     Ok(())
 }
@@ -461,13 +490,13 @@ fn stamp(reaction_ms: u64, state: State<'_, AppState>) -> LyricsView {
 }
 
 #[tauri::command]
-fn unstamp(state: State<'_, AppState>) -> Result<LyricsView, String> {
+fn unstamp(state: State<'_, AppState>) -> AppResult<LyricsView> {
     let mut start = None;
     let view = change(&state, |lyrics| start = lyrics.unstamp());
     if let Some(start) = start
         && let Some(player) = lock(&state.audio).as_ref()
     {
-        player.seek(start).map_err(|error| error.to_string())?;
+        player.seek(start)?;
     }
     Ok(view)
 }
@@ -519,8 +548,8 @@ fn checkpoint(state: State<'_, AppState>) {
 }
 
 #[tauri::command]
-fn set_time(index: usize, seconds: f64, state: State<'_, AppState>) -> Result<LyricsView, String> {
-    let time = Duration::try_from_secs_f64(seconds).map_err(|error| error.to_string())?;
+fn set_time(index: usize, seconds: f64, state: State<'_, AppState>) -> AppResult<LyricsView> {
+    let time = Duration::try_from_secs_f64(seconds).map_err(AppError::unexpected)?;
     let mut lyrics = lock(&state.lyrics);
     lyrics.set_time(index, time);
     Ok(lyrics_view(&lyrics, &lock(&state.history)))
@@ -541,6 +570,7 @@ fn set_text(text: String, breaks: bool, state: State<'_, AppState>) -> LyricsVie
     lyrics_view(&lyrics, &history)
 }
 
+// Like typed text, but always a step of its own to undo
 fn set_fixed_text(text: String, breaks: bool, state: &AppState) -> FixedTextView {
     let lyrics = change(state, |lyrics| {
         lyrics.set_text(&text);
@@ -614,14 +644,21 @@ fn nudge(index: usize, later: bool, step_ms: u64, state: State<'_, AppState>) ->
 }
 
 #[tauri::command]
-async fn save_lrc(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, String> {
+async fn save_lrc(app: AppHandle, state: State<'_, AppState>) -> AppResult<Option<String>> {
     save(&app, &state)
 }
 
-fn save(app: &AppHandle, state: &AppState) -> Result<Option<String>, String> {
+fn save(app: &AppHandle, state: &AppState) -> AppResult<Option<String>> {
     let Some(next_to_song) = lock(&state.lrc_path).clone() else {
-        return Err("open a song first".to_string());
+        return Err(AppError::NoAudioFile);
     };
+    let (without_time, out_of_order) = {
+        let lyrics = lock(&state.lyrics);
+        (lyrics.lines_without_time(), lyrics.lines_out_of_order())
+    };
+    if !may_save_as_it_is(app, without_time, out_of_order) {
+        return Ok(None);
+    }
     let settings = current_settings(app);
     let path = match settings.save_location {
         SaveLocation::NextToSong => {
@@ -641,11 +678,35 @@ fn save(app: &AppHandle, state: &AppState) -> Result<Option<String>, String> {
 
     let lyrics = lock(&state.lyrics);
     let length = *lock(&state.song_length);
-    lyrics
-        .save_lrc(&path, &settings.header_tags, length)
-        .map_err(|error| error.to_string())?;
+    lyrics.save_lrc(&path, &settings.header_tags, length)?;
     *lock(&state.saved_lrc) = lyrics.to_lrc();
     Ok(Some(path.display().to_string()))
+}
+
+fn may_save_as_it_is(app: &AppHandle, without_time: usize, out_of_order: usize) -> bool {
+    let mut problems = Vec::new();
+    if without_time > 0 {
+        problems.push(format!(
+            "Lines without a time: {without_time}. They won't be in the file."
+        ));
+    }
+    if out_of_order > 0 {
+        problems.push(format!(
+            "Lines earlier than the line above them: {out_of_order}. Players may show them in the wrong order."
+        ));
+    }
+    if problems.is_empty() {
+        return true;
+    }
+    app.dialog()
+        .message(problems.join("\n"))
+        .title("Save anyway?")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            "Save anyway".to_string(),
+            "Cancel".to_string(),
+        ))
+        .blocking_show()
 }
 
 fn may_replace(app: &AppHandle, path: &Path) -> bool {
@@ -663,7 +724,7 @@ fn may_replace(app: &AppHandle, path: &Path) -> bool {
         .blocking_show()
 }
 
-fn pick_save_path(app: &AppHandle, suggested: &Path) -> Result<Option<PathBuf>, String> {
+fn pick_save_path(app: &AppHandle, suggested: &Path) -> AppResult<Option<PathBuf>> {
     let mut dialog = app.dialog().file().add_filter("LRC", &["lrc"]);
     if let Some(folder) = suggested.parent() {
         dialog = dialog.set_directory(folder);
@@ -673,7 +734,7 @@ fn pick_save_path(app: &AppHandle, suggested: &Path) -> Result<Option<PathBuf>, 
     }
     match dialog.blocking_save_file() {
         Some(file) => {
-            let path = file.into_path().map_err(|error| error.to_string())?;
+            let path = file.into_path().map_err(AppError::unexpected)?;
             Ok(Some(path))
         }
         None => Ok(None),
@@ -730,7 +791,7 @@ fn main() -> ExitCode {
             }
             WindowEvent::Destroyed => {
                 if let Err(error) = save_session(window.app_handle(), &window.state::<AppState>()) {
-                    eprintln!("Error: {error}");
+                    eprintln!("Error: {error:?}");
                 }
             }
             _ => {}
