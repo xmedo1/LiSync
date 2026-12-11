@@ -13,7 +13,18 @@ export type Accent = "green" | "blue" | "violet" | "orange" | "rose";
 export type TitleBar = "custom" | "system";
 export type TextSize = "small" | "normal" | "large";
 export type WaveformLook = "bars" | "peaks" | "smooth";
-export type SettingsSection = "general" | "appearance";
+export type SettingsSection = "general" | "appearance" | "lrc";
+export type SaveLocation = "nextToSong" | "askEveryTime";
+export type HeaderTags = {
+  enabled: boolean;
+  artist: boolean;
+  title: boolean;
+  album: boolean;
+  lyricist: boolean;
+  syncedBy: boolean;
+  length: boolean;
+  program: boolean;
+};
 // Must match `Settings` in lisync-core/src/settings.rs
 export type Settings = {
   rememberVolume: boolean;
@@ -24,6 +35,11 @@ export type Settings = {
   textSize: TextSize;
   waveform: WaveformLook;
   volume: number;
+  headerTags: HeaderTags;
+  syncedBy: string;
+  artists: { separators: string[]; joinWith: string };
+  saveLocation: SaveLocation;
+  askBeforeReplacing: boolean;
 };
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -234,6 +250,20 @@ export const settings: Settings = $state({
   textSize: "normal",
   waveform: "bars",
   volume: 1,
+  headerTags: {
+    enabled: true,
+    artist: true,
+    title: true,
+    album: true,
+    lyricist: true,
+    syncedBy: true,
+    length: true,
+    program: false,
+  },
+  syncedBy: "",
+  artists: { separators: ["\\", ";"], joinWith: ", " },
+  saveLocation: "nextToSong",
+  askBeforeReplacing: true,
 });
 
 export async function loadSettings() {
@@ -290,6 +320,10 @@ export function stepTextSize(bigger: boolean) {
 
 export async function saveSettings() {
   await call("save_settings", { settings });
+}
+
+export async function previewLrcHeader(tags: HeaderTags, sample: Details) {
+  return await call<string>("preview_lrc_header", { tags, sample });
 }
 
 export function openSettings(section: SettingsSection = "general") {
