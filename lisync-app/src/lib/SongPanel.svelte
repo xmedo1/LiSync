@@ -1,6 +1,13 @@
 <script lang="ts">
   import { Music } from "@lucide/svelte";
-  import { app, openSong, setDetails, type Details } from "#lib/app.svelte.js";
+  import {
+    app,
+    openSettings,
+    openSong,
+    setDetails,
+    settings,
+    type Details,
+  } from "#lib/app.svelte.js";
 
   const fields: { key: keyof Details; label: string; tag: string; placeholder?: string }[] = [
     { key: "title", label: "Title", tag: "[ti]" },
@@ -9,6 +16,10 @@
     { key: "lyricist", label: "Lyrics by", tag: "[au]", placeholder: "Songwriter (optional)" },
     { key: "syncedBy", label: "Synced by", tag: "[by]", placeholder: "Your name" },
   ];
+
+  const shownFields = $derived(
+    settings.headerTags.enabled ? fields.filter((field) => settings.headerTags[field.key]) : [],
+  );
 
   function onFieldChange(event: Event & { currentTarget: HTMLInputElement }, key: keyof Details) {
     setDetails({ ...app.lyrics.details, [key]: event.currentTarget.value });
@@ -27,7 +38,7 @@
       <button onclick={() => openSong()}>Change file...</button>
     </div>
     <div class="fields">
-      {#each fields as field (field.key)}
+      {#each shownFields as field (field.key)}
         <label>
           <span class="label">
             {field.label}
@@ -40,6 +51,13 @@
             onchange={(event) => onFieldChange(event, field.key)}
           />
         </label>
+      {:else}
+        <p class="tags-off">
+          {settings.headerTags.enabled
+            ? "All song tags are turned off."
+            : "Tags are off - the LRC file will have only the lyrics."}
+          <button class="link" onclick={() => openSettings("lrc")}>Settings</button>
+        </p>
       {/each}
     </div>
   </section>
@@ -167,6 +185,22 @@
   code {
     color: var(--faint);
     font-family: var(--font-mono);
+  }
+
+  .tags-off {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .link {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    text-decoration: underline;
   }
 
   input {

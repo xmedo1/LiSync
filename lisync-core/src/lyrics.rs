@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use similar::{Algorithm, capture_diff_slices};
 
 use crate::error::{Error, Result};
+use crate::settings::HeaderTags;
 
 const REWIND: Duration = Duration::from_secs(3);
 const NUDGE: Duration = Duration::from_millis(100);
@@ -296,23 +297,18 @@ impl Lyrics {
         if details.lyricist.is_empty() {
             details.lyricist = from.lyricist.clone();
         }
+        if details.synced_by.is_empty() {
+            details.synced_by = from.synced_by.clone();
+        }
         self.set_details(details);
     }
 
     pub fn to_lrc(&self) -> String {
-        let mut lrc = String::new();
-        let tags = [
-            ("ti", &self.details.title),
-            ("ar", &self.details.artist),
-            ("al", &self.details.album),
-            ("au", &self.details.lyricist),
-            ("by", &self.details.synced_by),
-        ];
-        for (key, value) in tags {
-            if !value.is_empty() {
-                lrc.push_str(&format!("[{key}:{value}]\n"));
-            }
-        }
+        self.to_lrc_with(&HeaderTags::default(), None)
+    }
+
+    pub fn to_lrc_with(&self, tags: &HeaderTags, length: Option<Duration>) -> String {
+        let mut lrc = self.lrc_header(tags, length);
         for line in &self.lines {
             if let Some(time) = line.time {
                 lrc.push_str(&format!("[{}]{}\n", format_time(time), line.text));
@@ -321,8 +317,37 @@ impl Lyrics {
         lrc
     }
 
-    pub fn save_lrc(&self, path: &Path) -> Result<()> {
-        fs::write(path, self.to_lrc()).map_err(|source| Error::Write {
+    pub fn lrc_header(&self, tags: &HeaderTags, length: Option<Duration>) -> String {
+        let mut header = String::new();
+        if !tags.enabled {
+            return header;
+        }
+        let details = [
+            ("ti", tags.title, &self.details.title),
+            ("ar", tags.artist, &self.details.artist),
+            ("al", tags.album, &self.details.album),
+            ("au", tags.lyricist, &self.details.lyricist),
+            ("by", tags.synced_by, &self.details.synced_by),
+        ];
+        for (key, wanted, value) in details {
+            if wanted && !value.is_empty() {
+                header.push_str(&format!("[{key}:{value}]\n"));
+            }
+        }
+        if tags.length
+            && let Some(length) = length
+        {
+            header.push_str(&format!("[length:{}]\n", format_time(length)));
+        }
+        if tags.program {
+            let version = env!("CARGO_PKG_VERSION");
+            header.push_str(&format!("[re:LiSync]\n[ve:{version}]\n"));
+        }
+        header
+    }
+
+    pub fn save_lrc(&self, path: &Path, tags: &HeaderTags, length: Option<Duration>) -> Result<()> {
+        fs::write(path, self.to_lrc_with(tags, length)).map_err(|source| Error::Write {
             path: path.to_path_buf(),
             source,
         })
@@ -1005,7 +1030,7 @@ mod tests {
     }
 
     #[test]
-    fn filling_details_takes_the_lyricist_but_not_who_synced() {
+    fn filling_details_takes_the_lyricist_and_who_synced() {
         let mut lyrics = Lyrics::default();
         lyrics.fill_details(&Details {
             lyricist: String::from("Writer"),
@@ -1013,7 +1038,46 @@ mod tests {
             ..Details::default()
         });
         assert_eq!(lyrics.details().lyricist, "Writer");
-        assert_eq!(lyrics.details().synced_by, "");
+        assert_eq!(lyrics.details().synced_by, "Someone");
+    }
+
+    fn synced_song() -> Lyrics {
+        let mut lyrics = Lyrics::from_text("One");
+        lyrics.stamp_next(secs(1));
+        lyrics.set_details(Details {
+            synced_by: String::from("Me"),
+            ..details("Song", "Someone", "")
+        });
+        lyrics
+    }
+
+    #[test]
+    fn the_header_has_only_the_chosen_tags() {
+        let tags = HeaderTags {
+            artist: false,
+            length: true,
+            program: true,
+            ..HeaderTags::default()
+        };
+        let lrc = synced_song().to_lrc_with(&tags, Some(Duration::from_millis(201_500)));
+        let version = env!("CARGO_PKG_VERSION");
+        assert_eq!(
+            lrc,
+            format!(
+                "[ti:Song]\n[by:Me]\n[length:03:21.50]\n[re:LiSync]\n[ve:{version}]\n[00:01.00]One\n"
+            )
+        );
+    }
+
+    #[test]
+    fn tags_switched_off_leave_only_the_lyrics() {
+        let tags = HeaderTags {
+            enabled: false,
+            program: true,
+            ..HeaderTags::default()
+        };
+        let lrc = synced_song().to_lrc_with(&tags, Some(secs(200)));
+        assert_eq!(lrc, "[00:01.00]One\n");
     }
 
     #[test]

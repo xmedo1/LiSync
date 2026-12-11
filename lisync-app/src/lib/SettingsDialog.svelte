@@ -4,11 +4,14 @@
   import Toggle from "#lib/Toggle.svelte";
   import {
     app,
+    previewLrcHeader,
     resetSettings,
     saveSettings,
     setTextSize,
     settings,
     type Accent,
+    type HeaderTags,
+    type SaveLocation,
     type SettingsSection,
     type TextSize,
     type Theme,
@@ -22,6 +25,7 @@
   const sections: { id: SettingsSection; label: string }[] = [
     { id: "general", label: "General" },
     { id: "appearance", label: "Appearance" },
+    { id: "lrc", label: "LRC file" },
   ];
 
   const themes: { value: Theme; label: string }[] = [
@@ -55,6 +59,25 @@
     { value: "system", label: "System" },
   ];
 
+  const tags: { key: keyof HeaderTags; label: string; code: string }[] = [
+    { key: "title", label: "Title", code: "[ti]" },
+    { key: "artist", label: "Artist", code: "[ar]" },
+    { key: "album", label: "Album", code: "[al]" },
+    { key: "lyricist", label: "Lyrics by", code: "[au]" },
+    { key: "syncedBy", label: "Synced by", code: "[by]" },
+    { key: "length", label: "Length", code: "[length]" },
+    { key: "program", label: "Made with LiSync", code: "[re] [ve]" },
+  ];
+
+  const saveLocations: { value: SaveLocation; label: string }[] = [
+    { value: "nextToSong", label: "Next to the song" },
+    { value: "askEveryTime", label: "Ask every time" },
+  ];
+
+  let preview = $state("");
+  let previewRequest = 0;
+  let newSeparator = $state("");
+
   const titleBarWaits = $derived((settings.titleBar === "system") !== app.systemFrame);
 
   $effect(() => {
@@ -63,6 +86,28 @@
     } else if (!app.settingsOpen && dialog?.open) {
       dialog.close();
     }
+  });
+
+  $effect(() => {
+    if (!app.settingsOpen || app.settingsSection !== "lrc") {
+      return;
+    }
+    const tags = $state.snapshot(settings.headerTags);
+    const sample = {
+      title: "Song title",
+      artist: ["Main artist", "Guest artist"].join(settings.artists.joinWith),
+      album: "Album",
+      lyricist: "Songwriter",
+      syncedBy: settings.syncedBy || "Your name",
+    };
+    void app.song;
+    void $state.snapshot(app.lyrics.details);
+    const request = ++previewRequest;
+    previewLrcHeader(tags, sample).then((text) => {
+      if (request === previewRequest && text !== undefined) {
+        preview = text;
+      }
+    });
   });
 
   function closed() {
@@ -95,6 +140,44 @@
     saveSettings();
   }
 
+  function setTag(key: keyof HeaderTags, on: boolean) {
+    settings.headerTags[key] = on;
+    saveSettings();
+  }
+
+  function setSyncedBy(name: string) {
+    settings.syncedBy = name;
+    saveSettings();
+  }
+
+  function addSeparator() {
+    if (newSeparator !== "" && !settings.artists.separators.includes(newSeparator)) {
+      settings.artists.separators.push(newSeparator);
+      saveSettings();
+    }
+    newSeparator = "";
+  }
+
+  function removeSeparator(separator: string) {
+    settings.artists.separators = settings.artists.separators.filter((item) => item !== separator);
+    saveSettings();
+  }
+
+  function setJoinWith(text: string) {
+    settings.artists.joinWith = text;
+    saveSettings();
+  }
+
+  function setSaveLocation(location: SaveLocation) {
+    settings.saveLocation = location;
+    saveSettings();
+  }
+
+  function setAskBeforeReplacing(ask: boolean) {
+    settings.askBeforeReplacing = ask;
+    saveSettings();
+  }
+
   function setTheme(theme: Theme) {
     settings.theme = theme;
     saveSettings();
@@ -116,10 +199,12 @@
   }
 </script>
 
-{#snippet heading(name: string, hint: string)}
+{#snippet heading(name: string, hint?: string)}
   <div class="heading">
     <span class="name">{name}</span>
-    <span class="hint">{hint}</span>
+    {#if hint}
+      <span class="hint">{hint}</span>
+    {/if}
   </div>
 {/snippet}
 
@@ -159,16 +244,6 @@
             />
           </div>
 
-          <div class="row inline danger-zone">
-            {@render heading(
-              "Reset all settings",
-              "Back to how LiSync came. Your songs and lyrics are not touched.",
-            )}
-            <button class="danger" onclick={reset} onblur={() => (confirmingReset = false)}>
-              {confirmingReset ? "Click again to reset" : "Reset..."}
-            </button>
-          </div>
-
           <div class="row inline">
             {@render heading(
               "Reopen the last song",
@@ -180,7 +255,16 @@
               onchange={setReopenLastSong}
             />
           </div>
-          
+
+          <div class="row inline danger-zone">
+            {@render heading(
+              "Reset all settings",
+              "Back to how LiSync came. Your songs and lyrics are not touched.",
+            )}
+            <button class="danger" onclick={reset} onblur={() => (confirmingReset = false)}>
+              {confirmingReset ? "Click again to reset" : "Reset..."}
+            </button>
+          </div>
         {:else if app.settingsSection === "appearance"}
           <div class="row">
             {@render heading("Theme", "Follow the system or pick one")}
@@ -240,6 +324,120 @@
           {#if titleBarWaits}
             <p class="note" role="status">The title bar changes the next time LiSync starts.</p>
           {/if}
+        {:else if app.settingsSection === "lrc"}
+          <div class="row inline">
+            {@render heading(
+              "Song tags at the top",
+              "Title, artist and the rest, so players can show them",
+            )}
+            <Toggle
+              label="Song tags at the top"
+              checked={settings.headerTags.enabled}
+              onchange={(on) => setTag("enabled", on)}
+            />
+          </div>
+
+          <div class="tags" class:off={!settings.headerTags.enabled}>
+            <div class="checklist">
+              {#each tags as tag (tag.key)}
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={settings.headerTags[tag.key]}
+                    disabled={!settings.headerTags.enabled}
+                    onchange={(event) => setTag(tag.key, event.currentTarget.checked)}
+                  />
+                  <span>{tag.label}</span>
+                  <code>{tag.code}</code>
+                </label>
+              {/each}
+            </div>
+            <div class="preview">
+              <span class="hint">{app.song ? "Preview with this song" : "Preview"}</span>
+              <pre>{#if preview}{preview}{:else}<span class="faint"
+                    >Nothing - the file starts with the lyrics</span
+                  >
+{/if}<span class="faint">[00:12.40]First line of the lyrics</span></pre>
+            </div>
+          </div>
+
+          <div class="row">
+            {@render heading("Synced by", "Filled in for every song you open")}
+            <input
+              class="field"
+              spellcheck="false"
+              placeholder="Your name"
+              value={settings.syncedBy}
+              oninput={(event) => setSyncedBy(event.currentTarget.value)}
+            />
+          </div>
+
+          <div class="row">
+            {@render heading(
+              "Several artists",
+              "Names in the audio file are split at these and joined again",
+            )}
+            <div class="artists">
+              <div class="chips">
+                {#each settings.artists.separators as separator (separator)}
+                  <span class="chip">
+                    <code>{separator}</code>
+                    <button
+                      aria-label={`Remove ${separator}`}
+                      title="Remove"
+                      onclick={() => removeSeparator(separator)}
+                    >
+                      <X size={14} />
+                    </button>
+                  </span>
+                {/each}
+                <input
+                  class="field small"
+                  spellcheck="false"
+                  placeholder="Add..."
+                  aria-label="Add a separator"
+                  bind:value={newSeparator}
+                  onkeydown={(event) => {
+                    if (event.key === "Enter") {
+                      addSeparator();
+                    }
+                  }}
+                  onblur={addSeparator}
+                />
+              </div>
+              <label class="join">
+                <span class="hint">Join with</span>
+                <input
+                  class="field small"
+                  spellcheck="false"
+                  value={settings.artists.joinWith}
+                  oninput={(event) => setJoinWith(event.currentTarget.value)}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div class="row">
+            {@render heading("Where to save")}
+            <Segmented
+              label="Where to save"
+              options={saveLocations}
+              value={settings.saveLocation}
+              onchange={setSaveLocation}
+            />
+          </div>
+
+          <div class="row inline">
+            {@render heading(
+              "Ask before replacing",
+              "When an .lrc file with that name is already next to the song",
+            )}
+            <Toggle
+              label="Ask before replacing"
+              checked={settings.askBeforeReplacing}
+              onchange={setAskBeforeReplacing}
+            />
+          </div>
         {/if}
       </div>
     </div>
@@ -445,6 +643,149 @@
     border-radius: var(--radius-small);
     background: var(--accent-soft);
     font-size: 13px;
+  }
+
+  .tags {
+    display: grid;
+    grid-template-columns: minmax(220px, 280px) 1fr;
+    gap: 16px;
+  }
+
+  .tags.off .checklist {
+    opacity: 0.45;
+  }
+
+  .checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .checklist label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 30px;
+  }
+
+  .checklist input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
+  .checklist span {
+    flex: 1;
+  }
+
+  code {
+    color: var(--faint);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .preview {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  pre {
+    flex: 1;
+    margin: 0;
+    padding: 12px 14px;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-small);
+    background: var(--background);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .faint {
+    color: var(--faint);
+  }
+
+  .field {
+    width: 220px;
+    height: 32px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-small);
+    background: var(--background);
+    color: var(--text);
+    font: inherit;
+  }
+
+  .field.small {
+    width: 80px;
+    height: 28px;
+  }
+
+  .field:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+
+  .field::placeholder {
+    color: var(--faint);
+  }
+
+  .artists {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 28px;
+    padding: 0 2px 0 10px;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface-2);
+  }
+
+  .chip code {
+    color: var(--text);
+    white-space: pre;
+  }
+
+  .chip button {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .chip button:hover {
+    background: var(--border);
+    color: var(--text);
+  }
+
+  .join {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   .saved {

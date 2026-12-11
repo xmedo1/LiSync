@@ -7,9 +7,7 @@ use lofty::prelude::*;
 use lofty::tag::Tag;
 
 use crate::error::{Error, Result};
-
-const ARTIST_SEPARATORS: [&str; 2] = ["\\", ";"];
-const JOIN_ARTISTS_WITH: &str = ", ";
+use crate::settings::Artists;
 
 // What the song's file says about the song
 #[derive(Default)]
@@ -27,7 +25,7 @@ pub struct Cover {
     pub data: Vec<u8>,
 }
 
-pub fn read_tags(path: &Path) -> Result<Tags> {
+pub fn read_tags(path: &Path, artists: &Artists) -> Result<Tags> {
     let file = lofty::read_from_path(path).map_err(|source| Error::Tags {
         path: path.to_path_buf(),
         source,
@@ -49,9 +47,9 @@ pub fn read_tags(path: &Path) -> Result<Tags> {
     };
     Ok(Tags {
         title: text(tag.title()),
-        artist: artists(tag),
+        artist: artist_names(tag, artists),
         album: text(tag.album()),
-        lyricist: join_names(tag.get_strings(ItemKey::Lyricist)),
+        lyricist: join_names(tag.get_strings(ItemKey::Lyricist), artists),
         length,
         cover,
     })
@@ -66,17 +64,19 @@ fn text(value: Option<Cow<'_, str>>) -> Option<String> {
     Some(value.to_string())
 }
 
-fn artists(tag: &Tag) -> Option<String> {
-    join_names(tag.get_strings(ItemKey::TrackArtist))
-        .or_else(|| join_names(tag.get_strings(ItemKey::AlbumArtist)))
+fn artist_names(tag: &Tag, artists: &Artists) -> Option<String> {
+    join_names(tag.get_strings(ItemKey::TrackArtist), artists)
+        .or_else(|| join_names(tag.get_strings(ItemKey::AlbumArtist), artists))
 }
 
-fn join_names<'a>(values: impl Iterator<Item = &'a str>) -> Option<String> {
+fn join_names<'a>(values: impl Iterator<Item = &'a str>, artists: &Artists) -> Option<String> {
     let mut names: Vec<String> = Vec::new();
     for value in values {
         let mut value = value.to_string();
-        for separator in ARTIST_SEPARATORS {
-            value = value.replace(separator, "\0");
+        for separator in &artists.separators {
+            if !separator.is_empty() {
+                value = value.replace(separator.as_str(), "\0");
+            }
         }
         for name in value.split('\0') {
             let name = name.trim();
@@ -88,7 +88,7 @@ fn join_names<'a>(values: impl Iterator<Item = &'a str>) -> Option<String> {
     if names.is_empty() {
         None
     } else {
-        Some(names.join(JOIN_ARTISTS_WITH))
+        Some(names.join(&artists.join_with))
     }
 }
 
@@ -158,7 +158,7 @@ mod tests {
         tag.push_picture(cover);
         tag.save_to_path(&path, WriteOptions::default()).unwrap();
 
-        let tags = read_tags(&path);
+        let tags = read_tags(&path, &Artists::default());
         fs::remove_file(&path).unwrap();
         let tags = tags.unwrap();
         assert_eq!(tags.title.as_deref(), Some("Morning Station"));
@@ -177,7 +177,7 @@ mod tests {
         tag.insert_text(ItemKey::Lyricist, String::from("Writer"));
         tag.save_to_path(&path, WriteOptions::default()).unwrap();
 
-        let tags = read_tags(&path);
+        let tags = read_tags(&path, &Artists::default());
         fs::remove_file(&path).unwrap();
         let tags = tags.unwrap();
         assert_eq!(tags.artist.as_deref(), Some("Main, Feat 1, Feat 2"));
@@ -191,7 +191,7 @@ mod tests {
         tag.insert_text(ItemKey::AlbumArtist, String::from("Band"));
         tag.save_to_path(&path, WriteOptions::default()).unwrap();
 
-        let tags = read_tags(&path);
+        let tags = read_tags(&path, &Artists::default());
         fs::remove_file(&path).unwrap();
         assert_eq!(tags.unwrap().artist.as_deref(), Some("Band"));
     }
@@ -200,17 +200,29 @@ mod tests {
     fn joins_names_from_any_separator_once_each() {
         let values = ["Main\\\\Feat 1", "Feat 2; Feat 3", "Feat 4\0Main"];
         assert_eq!(
-            join_names(values.into_iter()).as_deref(),
+            join_names(values.into_iter(), &Artists::default()).as_deref(),
             Some("Main, Feat 1, Feat 2, Feat 3, Feat 4")
         );
-        assert_eq!(join_names(["AC/DC"].into_iter()).as_deref(), Some("AC/DC"));
-        assert_eq!(join_names(["", "  ", ";"].into_iter()), None);
+        let names = join_names(["AC/DC"].into_iter(), &Artists::default());
+        assert_eq!(names.as_deref(), Some("AC/DC"));
+        let names = join_names(["", "  ", ";"].into_iter(), &Artists::default());
+        assert_eq!(names, None);
+    }
+
+    #[test]
+    fn uses_the_chosen_separators_and_joiner() {
+        let artists = Artists {
+            separators: vec![" feat. ".to_string(), "/".to_string(), String::new()],
+            join_with: " & ".to_string(),
+        };
+        let names = join_names(["Main feat. Guest/Other"].into_iter(), &artists);
+        assert_eq!(names.as_deref(), Some("Main & Guest & Other"));
     }
 
     #[test]
     fn a_file_without_tags_has_only_its_length() {
         let path = silent_wav("lisync-test-no-tags.wav");
-        let tags = read_tags(&path);
+        let tags = read_tags(&path, &Artists::default());
         fs::remove_file(&path).unwrap();
         let tags = tags.unwrap();
         assert_eq!(tags.title, None);
@@ -221,6 +233,6 @@ mod tests {
     #[test]
     fn a_missing_file_is_an_error() {
         let path = std::env::temp_dir().join("lisync-test-missing.mp3");
-        assert!(read_tags(&path).is_err());
+        assert!(read_tags(&path, &Artists::default()).is_err());
     }
 }
