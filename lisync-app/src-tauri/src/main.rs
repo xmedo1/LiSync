@@ -7,6 +7,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use lisync_core::audio::AudioPlayer;
+use lisync_core::brackets;
 use lisync_core::history::History;
 use lisync_core::json_file;
 use lisync_core::lyrics::{Details, Lyrics, format_time};
@@ -74,6 +75,14 @@ struct LyricsView {
     details: DetailsView,
     can_undo: bool,
     can_redo: bool,
+    label_lines: usize,
+    bracket_lines: usize,
+}
+
+#[derive(Serialize)]
+struct FixedTextView {
+    text: String,
+    lyrics: LyricsView,
 }
 
 #[derive(Serialize)]
@@ -95,7 +104,14 @@ struct SongView {
 
 fn lyrics_view(lyrics: &Lyrics, history: &History<Lyrics>) -> LyricsView {
     let mut lines = Vec::new();
+    let mut label_lines = 0;
+    let mut bracket_lines = 0;
     for line in &lyrics.lines {
+        if brackets::is_section_label(&line.text) {
+            label_lines += 1;
+        } else if brackets::has_brackets(&line.text) {
+            bracket_lines += 1;
+        }
         lines.push(LineView {
             text: line.text.clone(),
             time: line.time.map(format_time),
@@ -116,6 +132,8 @@ fn lyrics_view(lyrics: &Lyrics, history: &History<Lyrics>) -> LyricsView {
         },
         can_undo: history.can_undo(lyrics),
         can_redo: history.can_redo(lyrics),
+        label_lines,
+        bracket_lines,
     }
 }
 
@@ -523,6 +541,26 @@ fn set_text(text: String, breaks: bool, state: State<'_, AppState>) -> LyricsVie
     lyrics_view(&lyrics, &history)
 }
 
+fn set_fixed_text(text: String, breaks: bool, state: &AppState) -> FixedTextView {
+    let lyrics = change(state, |lyrics| {
+        lyrics.set_text(&text);
+        if !breaks {
+            lyrics.remove_breaks();
+        }
+    });
+    FixedTextView { text, lyrics }
+}
+
+#[tauri::command]
+fn remove_section_labels(text: &str, breaks: bool, state: State<'_, AppState>) -> FixedTextView {
+    set_fixed_text(brackets::remove_section_labels(text), breaks, &state)
+}
+
+#[tauri::command]
+fn brackets_to_parentheses(text: &str, breaks: bool, state: State<'_, AppState>) -> FixedTextView {
+    set_fixed_text(brackets::to_parentheses(text), breaks, &state)
+}
+
 #[tauri::command]
 fn clear_lyrics(state: State<'_, AppState>) -> LyricsView {
     change(&state, Lyrics::clear)
@@ -747,6 +785,8 @@ fn main() -> ExitCode {
             set_time,
             clear_lyrics,
             set_text,
+            remove_section_labels,
+            brackets_to_parentheses,
             set_details,
             waveform,
             seek_to,

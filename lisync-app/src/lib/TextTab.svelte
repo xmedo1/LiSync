@@ -2,10 +2,12 @@
   import { tick } from "svelte";
   import {
     app,
+    bracketsToParentheses,
     clearLyrics,
     openLyrics,
     outOfOrder,
     redo,
+    removeSectionLabels,
     setText,
     settings,
     undo,
@@ -16,6 +18,7 @@
   const synced = $derived(app.lyrics.lines.filter((line) => line.time !== null).length);
   const edited = $derived(app.lyrics.lines.filter((line) => line.edited).length);
   const early = $derived(outOfOrder(app.lyrics.lines));
+  const withBrackets = $derived(app.lyrics.labelLines + app.lyrics.bracketLines);
   let scrollTop = $state(0);
 
   const rows = $derived.by(() => {
@@ -86,6 +89,26 @@
     </button>
     <button onclick={() => openLyrics()}>Load lyrics...</button>
   </div>
+  {#if withBrackets > 0}
+    <div class="brackets" role="status">
+      <span class="warning">
+        Lines with square brackets: {withBrackets}. Players may read them as LRC tags.
+      </span>
+      {#if app.lyrics.labelLines > 0}
+        <button
+          title={settings.sync.emptyLinesAreBreaks
+            ? "Lines like [Chorus] become empty lines between verses"
+            : "Lines like [Chorus] are taken out"}
+          onclick={removeSectionLabels}
+        >
+          Remove labels like [Chorus] ({app.lyrics.labelLines})
+        </button>
+      {/if}
+      {#if app.lyrics.bracketLines > 0}
+        <button onclick={bracketsToParentheses}>Change [ ] to ( )</button>
+      {/if}
+    </div>
+  {/if}
   <div class="editor">
     <div class="gutter" aria-hidden="true">
       <div style:transform="translateY({-scrollTop}px)">
@@ -159,6 +182,29 @@
 
   .clear {
     margin-left: auto;
+  }
+
+  .brackets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0.75rem 1rem 0;
+    padding: 8px 8px 8px 12px;
+    border-left: 3px solid var(--edited);
+    border-radius: var(--radius-small);
+    background: color-mix(in srgb, var(--edited) 10%, transparent);
+    font-size: 13px;
+  }
+
+  .warning {
+    flex: 1;
+  }
+
+  .brackets button {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 13px;
   }
 
   .editor {
