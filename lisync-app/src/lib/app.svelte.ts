@@ -108,6 +108,7 @@ export const app = $state({
 
 class Waveform {
   peaks = $state.raw<[number, number][]>([]);
+  loading = $state(false);
 }
 
 export const waveform = new Waveform();
@@ -152,6 +153,7 @@ export async function closeSong() {
   URL.revokeObjectURL(app.cover);
   app.cover = "";
   waveform.peaks = [];
+  waveform.loading = false;
 }
 
 async function reopenLastSong() {
@@ -180,9 +182,13 @@ async function loadCover(type: string | null) {
 
 async function loadWaveform(song: string) {
   waveform.peaks = [];
+  waveform.loading = true;
   const peaks = await call<[number, number][]>("waveform");
-  if (peaks && app.song === song) {
-    waveform.peaks = peaks;
+  if (app.song === song) {
+    waveform.loading = false;
+    if (peaks) {
+      waveform.peaks = peaks;
+    }
   }
 }
 
