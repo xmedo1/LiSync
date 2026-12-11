@@ -387,6 +387,10 @@ export async function clearLyrics() {
   }
 }
 
+export async function removeEmptyLines() {
+  await changeLyrics("remove_empty_lines");
+}
+
 export async function setDetails(details: Details) {
   await changeLyrics("set_details", details);
 }

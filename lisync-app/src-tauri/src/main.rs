@@ -634,6 +634,11 @@ fn clear_lyrics(state: State<'_, AppState>) -> LyricsView {
 }
 
 #[tauri::command]
+fn remove_empty_lines(state: State<'_, AppState>) -> LyricsView {
+    change(&state, Lyrics::remove_breaks)
+}
+
+#[tauri::command]
 fn set_details(
     title: String,
     artist: String,
@@ -879,6 +884,7 @@ fn main() -> ExitCode {
             shift_from,
             set_time,
             clear_lyrics,
+            remove_empty_lines,
             set_text,
             remove_section_labels,
             brackets_to_parentheses,

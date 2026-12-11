@@ -7,6 +7,7 @@
     openLyrics,
     outOfOrder,
     redo,
+    removeEmptyLines,
     removeSectionLabels,
     setText,
     settings,
@@ -18,6 +19,7 @@
   const total = $derived(app.lyrics.lines.length);
   const synced = $derived(app.lyrics.lines.filter((line) => line.time !== null).length);
   const edited = $derived(app.lyrics.lines.filter((line) => line.edited).length);
+  const breaks = $derived(app.lyrics.lines.filter((line) => line.text === "").length);
   const lastSynced = $derived(app.lyrics.lines.findLastIndex((line) => line.time !== null));
   const unsynced = $derived(app.lyrics.lines.filter((line, index) => isNew(line, index)).length);
   const early = $derived(outOfOrder(app.lyrics.lines));
@@ -92,15 +94,22 @@
         {unsynced} new, not synced yet
       </span>
     {/if}
+    <span class="spacer"></span>
+    {#if breaks > 0}
+      <button onclick={removeEmptyLines} title="Takes out the breaks between verses, with their times">
+        Remove empty lines
+      </button>
+    {/if}
     <button
-      class="clear"
       onclick={clearLyrics}
       disabled={total === 0}
       title="Remove all lines"
     >
       Clear
     </button>
-    <button onclick={() => openLyrics()}>Load lyrics...</button>
+    <button onclick={() => openLyrics()} title="Plain text (.txt), or an LRC file synced before">
+      Load lyrics...
+    </button>
   </div>
   {#if withBrackets > 0}
     <div class="brackets" role="status">
@@ -196,8 +205,8 @@
     height: 10px;
   }
 
-  .clear {
-    margin-left: auto;
+  .spacer {
+    flex: 1;
   }
 
   .brackets {
