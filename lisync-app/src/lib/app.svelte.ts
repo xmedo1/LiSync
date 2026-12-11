@@ -129,10 +129,10 @@ export async function openSong(path?: string) {
     showSong(song);
   }
 }
-
 function showSong(song: Song) {
   app.song = song.name;
   app.length = song.length;
+  app.file = song.file;
   app.title = song.title;
   app.artist = song.artist;
   app.speed = 1;
