@@ -198,25 +198,28 @@
     white-space: nowrap;
   }
 
+  .actions button {
+    height: 34px;
+    border-radius: var(--radius);
+  }
+
   .save {
     display: flex;
     align-items: center;
     gap: 6px;
-  }
-
-  .save :global(svg) {
-    width: 1rem;
-    height: 1rem;
+    padding: 0 12px;
   }
 
   .icon {
     display: grid;
     place-items: center;
-    padding: 0.4rem;
+    width: 34px;
+    padding: 0;
   }
 
+  .save :global(svg),
   .icon :global(svg) {
-    width: 1.1rem;
-    height: 1.1rem;
+    width: 16px;
+    height: 16px;
   }
 </style>
