@@ -1,5 +1,14 @@
 <script lang="ts">
-  import { app, outOfOrder, setNext } from "#lib/app.svelte.js";
+  import {
+    app,
+    cancelEditing,
+    finishEditing,
+    outOfOrder,
+    setNext,
+    splitEditedLine,
+    startEditing,
+    type Line,
+  } from "#lib/app.svelte.js";
 
   let list: HTMLOListElement | undefined = $state();
   const items: HTMLLIElement[] = [];
@@ -16,7 +25,41 @@
 
   $effect(() => showInMiddle(app.lyrics.next));
   $effect(() => showInMiddle(app.current));
+
+  function focus(input: HTMLInputElement) {
+    input.focus();
+  }
+
+  function onEditKey(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
+    if (event.key === "Enter") {
+      finishEditing(event.currentTarget.value);
+    } else if (event.key === "Escape") {
+      cancelEditing();
+    } else if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "s") {
+      splitEditedLine();
+    } else {
+      return;
+    }
+    event.preventDefault();
+  }
 </script>
+
+{#snippet numberAndTime(line: Line, index: number)}
+  <span class="number">{index + 1}</span>
+  <span
+    class="time"
+    class:empty={line.time === null}
+    class:edited={line.edited}
+    class:early={early[index]}
+    title={early[index]
+      ? "Earlier than the line above"
+      : line.edited
+        ? "Text changed after syncing"
+        : undefined}
+  >
+    {line.time ?? "--:--.--"}
+  </span>
+{/snippet}
 
 {#if app.lyrics.lines.length === 0}
   <p class="no-lyrics">Add the lyrics in the Text tab first.</p>
@@ -28,36 +71,45 @@
         class:current={index === app.current}
         class:next={index === app.lyrics.next}
       >
-        <button class="row" onclick={() => setNext(index)}>
-          <span class="number">{index + 1}</span>
-           <span
-            class="time"
-            class:empty={line.time === null}
-            class:edited={line.edited}
-            class:early={early[index]}
-            title={early[index]
-              ? "Earlier than the line above"
-              : line.edited
-                ? "Text changed after syncing"
-                : undefined}
+        {#if index === app.editing}
+          <div class="row editing">
+            {@render numberAndTime(line, index)}
+            <input
+              id="line-editor"
+              class="text"
+              spellcheck="false"
+              aria-label={`Text of line ${index + 1}`}
+              placeholder="Empty: an instrumental break"
+              value={line.text}
+              use:focus
+              onkeydown={onEditKey}
+              onblur={(event) => finishEditing(event.currentTarget.value)}
+            />
+            <span class="hint"><kbd>Enter</kbd> save · <kbd>Esc</kbd> cancel</span>
+          </div>
+        {:else}
+          <button
+            class="row"
+            onclick={() => setNext(index)}
+            ondblclick={() => startEditing(index)}
           >
-            {line.time ?? "--:--.--"}
-          </span>
-          {#if line.text === ""}
-            <span class="text break">♪ break</span>
-          {:else}
-            <span class="text">{line.text}</span>
-          {/if}
-          {#if index === app.lyrics.next}
-            <span class="hint">
-              {#if line.text === ""}
-                <kbd>Enter</kbd> when the singing stops <kbd>↓</kbd> skip
-              {:else}
-                <kbd>Enter</kbd> on the first word
-              {/if}
-            </span>
-          {/if}
-        </button>
+            {@render numberAndTime(line, index)}
+            {#if line.text === ""}
+              <span class="text break">♪ break</span>
+            {:else}
+              <span class="text">{line.text}</span>
+            {/if}
+            {#if index === app.lyrics.next}
+              <span class="hint">
+                {#if line.text === ""}
+                  <kbd>Enter</kbd> when the singing stops <kbd>↓</kbd> skip
+                {:else}
+                  <kbd>Enter</kbd> on the first word
+                {/if}
+              </span>
+            {/if}
+          </button>
+        {/if}
       </li>
     {/each}
   </ol>
@@ -97,6 +149,30 @@
 
   .row:hover {
     border-color: var(--border);
+  }
+
+  .row.editing {
+    box-sizing: border-box;
+    border: 1px solid var(--accent);
+  }
+
+  input.text {
+    min-width: 0;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-small);
+    background: var(--background);
+    color: var(--text);
+    font: inherit;
+  }
+
+  input.text:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+
+  input.text::placeholder {
+    color: var(--faint);
   }
 
   .number {
