@@ -1,14 +1,16 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use lisync_core::audio::AudioPlayer;
 use lisync_core::history::History;
+use lisync_core::json_file;
 use lisync_core::lyrics::{Details, Lyrics, format_time};
+use lisync_core::session::Session;
 use lisync_core::settings::{DEFAULT_VOLUME, Settings, TitleBar};
 use lisync_core::tags::{Cover, read_tags};
 use lisync_core::waveform::load_peaks;
@@ -71,6 +73,12 @@ struct LyricsView {
     details: DetailsView,
     can_undo: bool,
     can_redo: bool,
+}
+
+#[derive(Serialize)]
+struct SessionView {
+    song: Option<SongView>,
+    lyrics: LyricsView,
 }
 
 #[derive(Serialize)]
@@ -153,9 +161,17 @@ async fn waveform(state: State<'_, AppState>) -> Result<Vec<[f32; 2]>, String> {
     peaks.map_err(|error| error.to_string())
 }
 
-fn settings_path(app: &AppHandle) -> Result<PathBuf, String> {
+fn config_file(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
     let folder = app.path().config_dir().map_err(|error| error.to_string())?;
-    Ok(folder.join("LiSync").join("settings.json"))
+    Ok(folder.join("LiSync").join(name))
+}
+
+fn settings_path(app: &AppHandle) -> Result<PathBuf, String> {
+    config_file(app, "settings.json")
+}
+
+fn session_path(app: &AppHandle) -> Result<PathBuf, String> {
+    config_file(app, "session.json")
 }
 
 #[tauri::command]
@@ -195,9 +211,13 @@ async fn open_audio(
         },
     };
 
-    let player = AudioPlayer::open(&path).map_err(|error| error.to_string())?;
+    load_song(&path, &state).map(Some)
+}
+
+fn load_song(path: &Path, state: &AppState) -> Result<SongView, String> {
+    let player = AudioPlayer::open(path).map_err(|error| error.to_string())?;
     player.set_volume(*lock(&state.volume));
-    let tags = read_tags(&path).unwrap_or_default();
+    let tags = read_tags(path).unwrap_or_default();
     let length = player.duration().or(tags.length).map(format_time);
     *lock(&state.audio) = Some(player);
     *lock(&state.lrc_path) = Some(path.with_extension("lrc"));
@@ -211,21 +231,21 @@ async fn open_audio(
         lyricist: tags.lyricist.unwrap_or_default(),
         synced_by: String::new(),
     };
-    let lyrics = change(&state, |lyrics| lyrics.fill_details(&details));
+    let lyrics = change(state, |lyrics| lyrics.fill_details(&details));
     *lock(&state.song_details) = details;
 
     let name = match path.file_name() {
         Some(name) => name.to_string_lossy().into_owned(),
         None => path.display().to_string(),
     };
-    Ok(Some(SongView {
+    Ok(SongView {
         name,
         length,
         title: tags.title,
         artist: tags.artist,
         cover_type,
         lyrics,
-    }))
+    })
 }
 
 #[tauri::command]
@@ -253,6 +273,51 @@ async fn open_lyrics(
     let mut history = lock(&state.history);
     history.clear();
     Ok(Some(lyrics_view(&current, &history)))
+}
+
+#[tauri::command]
+async fn reopen_last_song(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<SessionView>, String> {
+    let session: Option<Session> = json_file::load(&session_path(&app)?)
+        .map_err(|error| format!("Could not bring back the last song: {error}"))?;
+    let Some(session) = session else {
+        return Ok(None);
+    };
+
+    let song = match &session.audio_path {
+        Some(path) => load_song(path, &state).ok(),
+        None => None,
+    };
+    let saved = session.saved;
+    let mut lyrics = lock(&state.lyrics);
+    *lyrics = session.into_lyrics();
+    *lock(&state.saved_lrc) = if saved {
+        lyrics.to_lrc()
+    } else {
+        String::new()
+    };
+    let mut history = lock(&state.history);
+    history.clear();
+    Ok(Some(SessionView {
+        song,
+        lyrics: lyrics_view(&lyrics, &history),
+    }))
+}
+
+fn save_session(app: &AppHandle, state: &AppState) -> Result<(), String> {
+    let path = session_path(app)?;
+    let settings = Settings::load(&settings_path(app)?).map_err(|error| error.to_string())?;
+    if !settings.reopen_last_song {
+        return json_file::delete(&path).map_err(|error| error.to_string());
+    }
+    let audio_path = lock(&state.audio)
+        .as_ref()
+        .map(|player| player.path().to_path_buf());
+    let saved = !has_unsaved_changes(state);
+    let session = Session::new(audio_path, &lock(&state.lyrics), saved);
+    json_file::save(&path, &session).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -498,9 +563,9 @@ fn may_lose_changes(app: &AppHandle, state: &AppState) -> bool {
 fn main() -> ExitCode {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event
-                && has_unsaved_changes(&window.state::<AppState>())
+        .on_window_event(|window, event| match event {
+            WindowEvent::CloseRequested { api, .. }
+                if has_unsaved_changes(&window.state::<AppState>()) =>
             {
                 api.prevent_close();
                 let window = window.clone();
@@ -512,6 +577,12 @@ fn main() -> ExitCode {
                     }
                 });
             }
+            WindowEvent::Destroyed => {
+                if let Err(error) = save_session(window.app_handle(), &window.state::<AppState>()) {
+                    eprintln!("Error: {error}");
+                }
+            }
+            _ => {}
         })
         .setup(|app| {
             let title_bar = settings_path(app.handle())
@@ -543,6 +614,7 @@ fn main() -> ExitCode {
             open_audio,
             cover,
             open_lyrics,
+            reopen_last_song,
             toggle_pause,
             set_volume,
             set_speed,
