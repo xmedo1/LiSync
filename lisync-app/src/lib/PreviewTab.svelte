@@ -1,11 +1,18 @@
 <script lang="ts">
   import { app, call } from "#lib/app.svelte.js";
 
+  const WHEEL_STEP = 50;
+  const FOLLOW_AGAIN_MS = 3000;
+
   const lines: HTMLButtonElement[] = $state([]);
   let viewportHeight = $state(0);
   let viewportWidth = $state(0);
+  let scrolledLines = $state(0);
+  let scrolled = 0;
+  let lastScroll = 0;
 
-  const center = $derived(app.current ?? 0);
+  const playing = $derived(app.current ?? 0);
+  const center = $derived(playing + scrolledLines);
   const offset = $derived.by(() => {
     void viewportWidth;
     const line = lines[center];
@@ -15,8 +22,29 @@
     return viewportHeight / 2 - (line.offsetTop + line.offsetHeight / 2);
   });
 
-  function seekTo(seconds: number) {
+  $effect(() => {
+    void app.current;
+    if (performance.now() - lastScroll > FOLLOW_AGAIN_MS) {
+      scrolledLines = 0;
+    }
+  });
+
+  function onWheel(event: WheelEvent) {
+    scrolled += event.deltaY;
+    if (Math.abs(scrolled) < WHEEL_STEP) {
+      return;
+    }
+    const step = scrolled > 0 ? 1 : -1;
+    scrolled = 0;
+    lastScroll = performance.now();
+    const last = app.lyrics.lines.length - 1;
+    scrolledLines = Math.min(Math.max(scrolledLines + step, -playing), last - playing);
+  }
+
+  function seekTo(index: number, seconds: number) {
+    app.current = index;
     app.seconds = seconds;
+    scrolledLines = 0;
     call("seek_to", { seconds });
   }
 </script>
@@ -25,7 +53,12 @@
   {#if app.lyrics.lines.length === 0}
     <p class="hint">Add the lyrics in the Text tab first.</p>
   {:else}
-    <div class="viewport" bind:clientHeight={viewportHeight} bind:clientWidth={viewportWidth}>
+     <div
+      class="viewport"
+      bind:clientHeight={viewportHeight}
+      bind:clientWidth={viewportWidth}
+      onwheel={onWheel}
+    >
       <div class="column" style:transform="translateY({offset}px)">
         {#each app.lyrics.lines as line, index}
           {@const distance = Math.min(Math.abs(index - center), 4)}
@@ -37,7 +70,7 @@
             disabled={line.seconds === null}
             onclick={() => {
               if (line.seconds !== null) {
-                seekTo(line.seconds);
+                seekTo(index, line.seconds);
               }
             }}
           >
@@ -46,7 +79,7 @@
         {/each}
       </div>
     </div>
-    <p class="hint">Plays the lyrics the way a player will show the LRC file. Click a line to jump to it.</p>
+      <p class="hint">Plays the lyrics the way a player will show the LRC file. Scroll to look around, click a line to jump to it.</p>
   {/if}
 </section>
 
@@ -129,6 +162,7 @@
     cursor: default;
   }
 
+  .distance-0,
   .distance-1 {
     color: var(--muted);
     transform: scale(0.68);
