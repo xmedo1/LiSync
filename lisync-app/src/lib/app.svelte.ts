@@ -3,6 +3,7 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { describeDamagedSettings, describeError } from "#lib/errors.js";
+import { withKeys } from "#lib/shortcuts.js";
 
 export type Line = { text: string; time: string | null; seconds: number | null; edited: boolean };
 export type Details = { title: string; artist: string; album: string; lyricist: string; syncedBy: string };
@@ -381,7 +382,9 @@ export async function setTime(index: number, seconds: number) {
 }
 
 export async function clearLyrics() {
-  await changeLyrics("clear_lyrics");
+  if (await changeLyrics("clear_lyrics")) {
+    app.message = `Lyrics cleared. ${withKeys("Undo", "undo")} brings them back.`;
+  }
 }
 
 export async function setDetails(details: Details) {
