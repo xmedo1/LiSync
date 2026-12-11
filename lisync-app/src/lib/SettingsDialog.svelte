@@ -1,12 +1,14 @@
 <script lang="ts">
   import { Check, X } from "@lucide/svelte";
   import Segmented from "#lib/Segmented.svelte";
+  import Stepper from "#lib/Stepper.svelte";
   import Toggle from "#lib/Toggle.svelte";
   import {
     app,
     previewLrcHeader,
     resetSettings,
     saveSettings,
+    setBreaks,
     setTextSize,
     settings,
     type Accent,
@@ -26,6 +28,7 @@
     { id: "general", label: "General" },
     { id: "appearance", label: "Appearance" },
     { id: "lrc", label: "LRC file" },
+    { id: "sync", label: "Syncing" },
   ];
 
   const themes: { value: Theme; label: string }[] = [
@@ -175,6 +178,21 @@
 
   function setAskBeforeReplacing(ask: boolean) {
     settings.askBeforeReplacing = ask;
+    saveSettings();
+  }
+
+  function setReaction(ms: number) {
+    settings.sync.reactionMs = ms;
+    saveSettings();
+  }
+
+  function setSeekStep(ms: number) {
+    settings.sync.seekMs = ms;
+    saveSettings();
+  }
+
+  function setNudgeStep(ms: number) {
+    settings.sync.nudgeMs = ms;
     saveSettings();
   }
 
@@ -436,6 +454,62 @@
               label="Ask before replacing"
               checked={settings.askBeforeReplacing}
               onchange={setAskBeforeReplacing}
+            />
+          </div>
+        {:else if app.settingsSection === "sync"}
+          <div class="row">
+            {@render heading(
+              "Reaction time",
+              "Each time is set this much earlier, to make up for how fast you press",
+            )}
+            <Stepper
+              label="Reaction time"
+              value={settings.sync.reactionMs}
+              min={0}
+              max={500}
+              step={10}
+              unit="ms"
+              onchange={setReaction}
+            />
+          </div>
+
+          <div class="row">
+            {@render heading("Seek step", "The ← → keys and the buttons next to Play")}
+            <Stepper
+              label="Seek step"
+              value={settings.sync.seekMs}
+              min={1000}
+              max={30000}
+              step={1000}
+              unit="s"
+              onchange={setSeekStep}
+            />
+          </div>
+
+          <div class="row">
+            {@render heading("Fine-tune step", "The time buttons in the Sync tab")}
+            <Stepper
+              label="Fine-tune step"
+              value={settings.sync.nudgeMs}
+              min={10}
+              max={1000}
+              step={10}
+              unit="s"
+              onchange={setNudgeStep}
+            />
+          </div>
+
+          <div class="row inline">
+            {@render heading(
+              "Empty lines are breaks",
+              settings.sync.emptyLinesAreBreaks
+                ? "An empty line between verses gets a time of its own, for an instrumental part"
+                : "Empty lines only separate verses in the text and are skipped when syncing",
+            )}
+            <Toggle
+              label="Empty lines are breaks"
+              checked={settings.sync.emptyLinesAreBreaks}
+              onchange={setBreaks}
             />
           </div>
         {/if}
