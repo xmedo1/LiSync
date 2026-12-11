@@ -3,13 +3,14 @@
   import {
     app,
     call,
+    formatStep,
     saveSettings,
+    seekStep,
     setSpeed,
     setVolume,
     settings,
     SPEEDS,
   } from "#lib/app.svelte.js";
-
   const slower = $derived(SPEEDS.findLast((speed) => speed < app.speed));
   const faster = $derived(SPEEDS.find((speed) => speed > app.speed));
 
@@ -21,15 +22,16 @@
   }
 
   const playing = $derived(!app.paused && !app.finished);
+  const step = $derived(formatStep(settings.sync.seekMs));
 </script>
 
 <footer>
   <button
     class="icon"
-    onclick={() => call("seek_step", { forward: false })}
+    onclick={() => seekStep(false)}
     disabled={!app.song}
-    aria-label="Back 5 seconds"
-    title="Back 5 s"
+    aria-label={`Back ${step}`}
+    title={`Back ${step}`}
   >
     <RotateCcw size={20} />
   </button>
@@ -49,10 +51,10 @@
 
   <button
     class="icon"
-    onclick={() => call("seek_step", { forward: true })}
+    onclick={() => seekStep(true)}
     disabled={!app.song}
-    aria-label="Forward 5 seconds"
-    title="Forward 5 s"
+    aria-label={`Forward ${step}`}
+    title={`Forward ${step}`}
   >
     <RotateCw size={20} />
   </button>

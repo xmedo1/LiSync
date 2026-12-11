@@ -1,15 +1,15 @@
 <script lang="ts">
   import { X } from "@lucide/svelte";
-  import { app } from "#lib/app.svelte.js";
+  import { app, formatStep, settings } from "#lib/app.svelte.js";
 
   let dialog: HTMLDialogElement | undefined = $state();
 
-  const groups: { label: string; shortcuts: { action: string; keys: string[] }[] }[] = [
+  const groups: { label: string; shortcuts: { action: string; keys: string[] }[] }[] = $derived([
     {
       label: "Playback",
       shortcuts: [
         { action: "Play or pause", keys: ["Space"] },
-        { action: "Back or forward 5 s", keys: ["←", "→"] },
+        { action: `Back or forward ${formatStep(settings.sync.seekMs)}`, keys: ["←", "→"] },
       ],
     },
     {
@@ -37,7 +37,7 @@
         { action: "This list", keys: ["?"] },
       ],
     },
-  ];
+  ]);
 
   $effect(() => {
     if (app.shortcutsOpen && !dialog?.open) {
