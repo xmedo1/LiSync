@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { describeError } from "#lib/errors.js";
+import { describeDamagedSettings, describeError } from "#lib/errors.js";
 
 export type Line = { text: string; time: string | null; seconds: number | null; edited: boolean };
 export type Details = { title: string; artist: string; album: string; lyricist: string; syncedBy: string };
@@ -406,13 +406,18 @@ export const settings: Settings = $state({
 });
 
 export async function loadSettings() {
-  const loaded = await call<Settings>("load_settings");
+  const loaded = await call<{ settings: Settings; damaged: boolean; damagedCopy: string | null }>(
+    "load_settings",
+  );
   if (loaded) {
-    Object.assign(settings, loaded);
+    Object.assign(settings, loaded.settings);
   }
   setVolume(settings.volume);
   if (settings.reopenLastSong) {
     await reopenLastSong();
+  }
+  if (loaded?.damaged) {
+    app.error = describeDamagedSettings(loaded.damagedCopy);
   }
 }
 

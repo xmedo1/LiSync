@@ -46,3 +46,11 @@ export function describeError(error: unknown): string {
       return `Something went wrong. (${error.detail})`;
   }
 }
+
+export function describeDamagedSettings(copy: string | null): string {
+  const started = "The settings file was damaged, so LiSync started with the default settings.";
+  if (copy === null) {
+    return started;
+  }
+  return `${started} The old file is kept as ${fileName(copy)}.`;
+}

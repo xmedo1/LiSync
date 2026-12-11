@@ -3,6 +3,7 @@
 
 mod error;
 
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -10,6 +11,7 @@ use std::time::{Duration, Instant};
 
 use lisync_core::audio::AudioPlayer;
 use lisync_core::brackets;
+use lisync_core::error::Error;
 use lisync_core::history::History;
 use lisync_core::json_file;
 use lisync_core::lyrics::{Details, Lyrics, format_time};
@@ -201,11 +203,38 @@ fn current_settings(app: &AppHandle) -> Settings {
         .unwrap_or_default()
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LoadedSettings {
+    settings: Settings,
+    damaged: bool,
+    damaged_copy: Option<String>,
+}
+
 #[tauri::command]
-fn load_settings(app: AppHandle) -> AppResult<Settings> {
-    let mut settings = Settings::load(&settings_path(&app)?)?;
-    settings.volume = settings.start_volume();
-    Ok(settings)
+fn load_settings(app: AppHandle) -> AppResult<LoadedSettings> {
+    let path = settings_path(&app)?;
+    let mut loaded = match Settings::load(&path) {
+        Ok(settings) => LoadedSettings {
+            settings,
+            damaged: false,
+            damaged_copy: None,
+        },
+        Err(Error::BadJson { .. }) => LoadedSettings {
+            settings: Settings::default(),
+            damaged: true,
+            damaged_copy: put_aside(&path).map(|copy| copy.display().to_string()),
+        },
+        Err(error) => return Err(error.into()),
+    };
+    loaded.settings.volume = loaded.settings.start_volume();
+    Ok(loaded)
+}
+
+fn put_aside(path: &Path) -> Option<PathBuf> {
+    let copy = path.with_extension("damaged.json");
+    fs::rename(path, &copy).ok()?;
+    Some(copy)
 }
 
 #[tauri::command]
