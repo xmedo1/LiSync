@@ -22,7 +22,9 @@ use lisync_core::waveform::load_peaks;
 use serde::Serialize;
 use tauri::ipc::Response;
 use tauri::{AppHandle, Manager, State, WebviewWindowBuilder, WindowEvent};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogResult};
+use tauri_plugin_dialog::{
+    DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
+};
 
 use crate::error::{AppError, AppResult};
 
@@ -650,6 +652,13 @@ fn save(app: &AppHandle, state: &AppState) -> AppResult<Option<String>> {
     let Some(next_to_song) = lock(&state.lrc_path).clone() else {
         return Err(AppError::NoAudioFile);
     };
+    let (without_time, out_of_order) = {
+        let lyrics = lock(&state.lyrics);
+        (lyrics.lines_without_time(), lyrics.lines_out_of_order())
+    };
+    if !may_save_as_it_is(app, without_time, out_of_order) {
+        return Ok(None);
+    }
     let settings = current_settings(app);
     let path = match settings.save_location {
         SaveLocation::NextToSong => {
@@ -672,6 +681,32 @@ fn save(app: &AppHandle, state: &AppState) -> AppResult<Option<String>> {
     lyrics.save_lrc(&path, &settings.header_tags, length)?;
     *lock(&state.saved_lrc) = lyrics.to_lrc();
     Ok(Some(path.display().to_string()))
+}
+
+fn may_save_as_it_is(app: &AppHandle, without_time: usize, out_of_order: usize) -> bool {
+    let mut problems = Vec::new();
+    if without_time > 0 {
+        problems.push(format!(
+            "Lines without a time: {without_time}. They won't be in the file."
+        ));
+    }
+    if out_of_order > 0 {
+        problems.push(format!(
+            "Lines earlier than the line above them: {out_of_order}. Players may show them in the wrong order."
+        ));
+    }
+    if problems.is_empty() {
+        return true;
+    }
+    app.dialog()
+        .message(problems.join("\n"))
+        .title("Save anyway?")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            "Save anyway".to_string(),
+            "Cancel".to_string(),
+        ))
+        .blocking_show()
 }
 
 fn may_replace(app: &AppHandle, path: &Path) -> bool {
