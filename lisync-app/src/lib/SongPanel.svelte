@@ -11,9 +11,17 @@
     type FileInfo,
   } from "#lib/app.svelte.js";
 
-  const fields: { key: keyof Details; label: string; tag: string; placeholder?: string }[] = [
+  type Field = { key: keyof Details; label: string; tag: string; placeholder?: string; wide?: boolean };
+
+  const fields: Field[] = [
     { key: "title", label: "Title", tag: "[ti]" },
-    { key: "artist", label: "Artist", tag: "[ar]", placeholder: "Several? Separate with commas" },
+    {
+      key: "artist",
+      label: "Artist",
+      tag: "[ar]",
+      placeholder: "Several? Separate with commas",
+      wide: true,
+    },
     { key: "album", label: "Album", tag: "[al]" },
     { key: "lyricist", label: "Lyrics by", tag: "[au]", placeholder: "Songwriter (optional)" },
     { key: "syncedBy", label: "Synced by", tag: "[by]", placeholder: "Your name" },
@@ -68,31 +76,35 @@
 {#if app.song}
   <section class="card">
     <div class="file">
-      {#if app.cover}
-        <img src={app.cover} alt="Album art" />
-      {:else}
-        <div class="no-cover"><Music /></div>
-      {/if}
       <div class="about">
-        <span class="name" title={app.song}>{app.song}</span>
-        {#if app.file}
-          <span class="detail">{quality(app.file)}</span>
-          <span class="detail">{moreDetails(app.file, app.length)}</span>
+        {#if app.cover}
+          <img src={app.cover} alt="Album art" />
+        {:else}
+          <div class="no-cover"><Music /></div>
         {/if}
+        <div class="names">
+          <span class="name" title={app.song}>{app.song}</span>
+          {#if app.file}
+            <span class="detail">{quality(app.file)}</span>
+            <span class="detail">{moreDetails(app.file, app.length)}</span>
+          {/if}
+        </div>
       </div>
-      <button onclick={() => openSong()}>Change file...</button>
-      <button
-        class="close"
-        aria-label="Close the audio file"
-        title="Close the audio file (the lyrics stay)"
-        onclick={closeSong}
-      >
-        <X size={16} />
-      </button>
+      <div class="actions">
+        <button class="change" onclick={() => openSong()}>Change file...</button>
+        <button
+          class="close"
+          aria-label="Close the audio file"
+          title="Close the audio file (the lyrics stay)"
+          onclick={closeSong}
+        >
+          <X size={16} />
+        </button>
+      </div>
     </div>
     <div class="fields">
       {#each shownFields as field (field.key)}
-        <label>
+        <label class:wide={field.wide}>
           <span class="label">
             {field.label}
             <code>{field.tag}</code>
@@ -128,8 +140,8 @@
 <style>
   .card {
     display: flex;
-    flex-direction: column;
-    gap: 14px;
+    flex-wrap: wrap;
+    gap: 16px;
     margin: 0.75rem 1rem 0;
     padding: 14px 16px;
     border: 1px solid var(--border);
@@ -138,7 +150,6 @@
   }
 
   .card.empty {
-    flex-flow: row wrap;
     align-items: center;
     justify-content: center;
     gap: 20px;
@@ -162,16 +173,24 @@
 
   .file {
     display: flex;
+    flex: 0 1 230px;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .about {
+    display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
 
   img,
   .no-cover {
     flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    border-radius: var(--radius-small);
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius);
   }
 
   img {
@@ -181,13 +200,12 @@
   .no-cover {
     display: grid;
     place-items: center;
-    background: var(--surface-2);
-    color: var(--muted);
+    background: var(--accent-soft);
+    color: var(--accent);
   }
 
-  .about {
+  .names {
     display: flex;
-    flex: 1;
     flex-direction: column;
     gap: 2px;
     min-width: 0;
@@ -207,6 +225,15 @@
   .detail {
     color: var(--muted);
     font-size: 12px;
+  }
+
+  .actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .change {
+    flex: 1;
   }
 
   .close {
@@ -241,14 +268,20 @@
 
   .fields {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-    gap: 10px 16px;
+    flex: 999 1 480px;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px 12px;
+    min-width: 0;
   }
 
   label {
     display: flex;
     flex-direction: column;
     gap: 4px;
+  }
+
+  label.wide {
+    grid-column: span 2;
   }
 
   .label {
@@ -280,7 +313,8 @@
   }
 
   input {
-    padding: 6px 8px;
+    height: 32px;
+    padding: 0 10px;
     border: 1px solid var(--border);
     border-radius: var(--radius-small);
     background: var(--background);
