@@ -26,7 +26,7 @@
 <header data-tauri-drag-region="deep">
   <div class="song">
     <img class="logo" src={logo} alt="" />
-    {#if app.song}
+    {#if app.song && app.tab !== "text"}
       <SongCard />
     {:else}
       <span class="app-name">LiSync</span>
