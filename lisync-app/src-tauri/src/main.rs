@@ -12,7 +12,7 @@ use lisync_core::json_file;
 use lisync_core::lyrics::{Details, Lyrics, format_time};
 use lisync_core::session::Session;
 use lisync_core::settings::{DEFAULT_VOLUME, HeaderTags, SaveLocation, Settings, TitleBar};
-use lisync_core::tags::{Cover, read_tags};
+use lisync_core::tags::{Cover, FileInfo, read_tags};
 use lisync_core::waveform::load_peaks;
 use serde::Serialize;
 use tauri::ipc::Response;
@@ -89,6 +89,7 @@ struct SongView {
     title: Option<String>,
     artist: Option<String>,
     cover_type: Option<String>,
+    file: FileInfo,
     lyrics: LyricsView,
 }
 
@@ -253,6 +254,7 @@ fn load_song(path: &Path, state: &AppState, settings: &Settings) -> Result<SongV
         title: tags.title,
         artist: tags.artist,
         cover_type,
+        file: tags.file,
         lyrics,
     })
 }
@@ -347,6 +349,15 @@ fn preview_lrc_header(tags: HeaderTags, sample: Details, state: State<'_, AppSta
 }
 
 #[tauri::command]
+fn close_audio(state: State<'_, AppState>) {
+    *lock(&state.audio) = None;
+    *lock(&state.lrc_path) = None;
+    *lock(&state.cover) = None;
+    *lock(&state.song_details) = Details::default();
+    *lock(&state.song_length) = None;
+}
+
+#[tauri::command]
 fn cover(state: State<'_, AppState>) -> Response {
     let data = match lock(&state.cover).as_ref() {
         Some(cover) => cover.data.clone(),
@@ -413,7 +424,7 @@ fn position(state: State<'_, AppState>) -> PositionView {
         time: format_time(time),
         line: lyrics.line_at(time),
         seconds: time.as_secs_f64(),
-        paused: audio.as_ref().is_some_and(AudioPlayer::is_paused),
+        paused: audio.as_ref().is_none_or(AudioPlayer::is_paused),
         finished: audio.as_ref().is_some_and(AudioPlayer::is_finished),
     }
 }
@@ -711,6 +722,7 @@ fn main() -> ExitCode {
             save_settings,
             reset_settings,
             open_audio,
+            close_audio,
             cover,
             open_lyrics,
             reopen_last_song,
