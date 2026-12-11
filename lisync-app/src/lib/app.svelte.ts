@@ -5,7 +5,15 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export type Line = { text: string; time: string | null; seconds: number | null; edited: boolean };
 export type Details = { title: string; artist: string; album: string; lyricist: string; syncedBy: string };
-export type Lyrics = { lines: Line[]; next: number; details: Details; canUndo: boolean; canRedo: boolean };
+export type Lyrics = {
+  lines: Line[];
+  next: number;
+  details: Details;
+  canUndo: boolean;
+  canRedo: boolean;
+  labelLines: number;
+  bracketLines: number;
+};
 type Position = { time: string; seconds: number; line: number | null; paused: boolean; finished: boolean };
 export type Tab = "text" | "sync" | "preview";
 export type Theme = "system" | "light" | "dark";
@@ -79,6 +87,8 @@ export const app = $state({
     details: { title: "", artist: "", album: "", lyricist: "", syncedBy: "" },
     canUndo: false,
     canRedo: false,
+    labelLines: 0,
+    bracketLines: 0,
   } as Lyrics,
   text: "",
   position: "00:00.00",
@@ -228,6 +238,23 @@ export async function setText(text: string) {
   if (updated) {
     app.lyrics = updated;
   }
+}
+
+async function fixBrackets(command: string) {
+  const breaks = settings.sync.emptyLinesAreBreaks;
+  const fixed = await call<{ text: string; lyrics: Lyrics }>(command, { text: app.text, breaks });
+  if (fixed) {
+    app.text = fixed.text;
+    app.lyrics = fixed.lyrics;
+  }
+}
+
+export async function removeSectionLabels() {
+  await fixBrackets("remove_section_labels");
+}
+
+export async function bracketsToParentheses() {
+  await fixBrackets("brackets_to_parentheses");
 }
 
 export async function stamp() {
