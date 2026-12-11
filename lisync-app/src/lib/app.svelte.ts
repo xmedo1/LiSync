@@ -13,7 +13,7 @@ export type Accent = "green" | "blue" | "violet" | "orange" | "rose";
 export type TitleBar = "custom" | "system";
 export type TextSize = "small" | "normal" | "large";
 export type WaveformLook = "bars" | "peaks" | "smooth";
-export type SettingsSection = "general" | "appearance" | "lrc";
+export type SettingsSection = "general" | "appearance" | "lrc" | "sync";
 export type SaveLocation = "nextToSong" | "askEveryTime";
 export type HeaderTags = {
   enabled: boolean;
@@ -40,6 +40,7 @@ export type Settings = {
   artists: { separators: string[]; joinWith: string };
   saveLocation: SaveLocation;
   askBeforeReplacing: boolean;
+  sync: { reactionMs: number; seekMs: number; nudgeMs: number; emptyLinesAreBreaks: boolean };
 };
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -116,7 +117,9 @@ function showSong(song: Song) {
 }
 
 async function reopenLastSong() {
-  const session = await call<{ song: Song | null; lyrics: Lyrics } | null>("reopen_last_song");
+  const session = await call<{ song: Song | null; lyrics: Lyrics } | null>("reopen_last_song", {
+    breaks: settings.sync.emptyLinesAreBreaks,
+  });
   if (session) {
     if (session.song) {
       showSong(session.song);
@@ -146,7 +149,8 @@ async function loadWaveform(song: string) {
 }
 
 export async function openLyrics(path?: string) {
-  const loaded = await call<Lyrics | null>("open_lyrics", { path });
+  const breaks = settings.sync.emptyLinesAreBreaks;
+  const loaded = await call<Lyrics | null>("open_lyrics", { path, breaks });
   if (loaded) {
     showLyrics(loaded);
   }
@@ -182,20 +186,34 @@ async function changeLyrics(command: string, args?: Record<string, unknown>): Pr
 }
 
 function showLyrics(lyrics: Lyrics) {
+  const sameLines =
+    lyrics.lines.length === app.lyrics.lines.length &&
+    lyrics.lines.every((line, index) => line.text === app.lyrics.lines[index].text);
   app.lyrics = lyrics;
-  app.text = lyrics.lines.map((line) => line.text).join("\n");
+  if (!sameLines) {
+    app.text = lyrics.lines.map((line) => line.text).join("\n");
+  }
 }
 
 export async function setText(text: string) {
   app.text = text;
-  const updated = await call<Lyrics>("set_text", { text });
+  const breaks = settings.sync.emptyLinesAreBreaks;
+  const updated = await call<Lyrics>("set_text", { text, breaks });
   if (updated) {
     app.lyrics = updated;
   }
 }
 
-export async function sync(command: "stamp" | "unstamp") {
-  await changeLyrics(command);
+export async function stamp() {
+  await changeLyrics("stamp", { reactionMs: settings.sync.reactionMs });
+}
+
+export async function unstamp() {
+  await changeLyrics("unstamp");
+}
+
+export function seekStep(forward: boolean) {
+  call("seek_step", { forward, stepMs: settings.sync.seekMs });
 }
 
 export async function moveNext(forward: boolean) {
@@ -218,14 +236,14 @@ export function nudgeTarget(): number | null {
 export async function nudge(later: boolean) {
   const index = nudgeTarget();
   if (index !== null) {
-    await changeLyrics("nudge", { index, later });
+    await changeLyrics("nudge", { index, later, stepMs: settings.sync.nudgeMs });
   }
 }
 
 export async function shiftFrom(later: boolean) {
   const index = nudgeTarget();
   if (index !== null) {
-    await changeLyrics("shift_from", { index, later });
+    await changeLyrics("shift_from", { index, later, stepMs: settings.sync.nudgeMs });
   }
 }
 
@@ -264,6 +282,7 @@ export const settings: Settings = $state({
   artists: { separators: ["\\", ";"], joinWith: ", " },
   saveLocation: "nextToSong",
   askBeforeReplacing: true,
+  sync: { reactionMs: 0, seekMs: 5000, nudgeMs: 100, emptyLinesAreBreaks: true },
 });
 
 export async function loadSettings() {
@@ -324,6 +343,18 @@ export async function saveSettings() {
 
 export async function previewLrcHeader(tags: HeaderTags, sample: Details) {
   return await call<string>("preview_lrc_header", { tags, sample });
+}
+
+export async function setBreaks(breaks: boolean) {
+  settings.sync.emptyLinesAreBreaks = breaks;
+  await saveSettings();
+  if (app.text.trim() !== "") {
+    await setText(app.text);
+  }
+}
+
+export function formatStep(ms: number) {
+  return `${ms / 1000} s`;
 }
 
 export function openSettings(section: SettingsSection = "general") {

@@ -1,8 +1,16 @@
 <script lang="ts">
   import { Play } from "@lucide/svelte";
-  import { nudge, nudgeTarget, playLine, shiftFrom } from "#lib/app.svelte.js";
+  import {
+    formatStep,
+    nudge,
+    nudgeTarget,
+    playLine,
+    settings,
+    shiftFrom,
+  } from "#lib/app.svelte.js";
 
   const target = $derived(nudgeTarget());
+  const step = $derived(formatStep(settings.sync.nudgeMs));
 </script>
 
 <div class="toolbar" role="toolbar" aria-label="Line">
@@ -21,31 +29,31 @@
     <button
       onclick={() => nudge(false)}
       disabled={target === null}
-      title="Move the time 0.1 s earlier"
+      title={`Move the time ${step} earlier`}
     >
-      −0.1 s
+      −{step}
     </button>
     <button
       onclick={() => nudge(true)}
       disabled={target === null}
-      title="Move the time 0.1 s later"
+      title={`Move the time ${step} later`}
     >
-      +0.1 s
+      +{step}
     </button>
-    <span class="label later">…and later</span>
+    <span class="label later">...and later</span>
     <button
       onclick={() => shiftFrom(false)}
       disabled={target === null}
-      title="Move this and every later time 0.1 s earlier"
+      title={`Move this and every later time ${step} earlier`}
     >
-      −0.1 s
+      −{step}
     </button>
     <button
       onclick={() => shiftFrom(true)}
       disabled={target === null}
-      title="Move this and every later time 0.1 s later"
+      title={`Move this and every later time ${step} later`}
     >
-      +0.1 s
+      +{step}
     </button>
   </div>
 </div>

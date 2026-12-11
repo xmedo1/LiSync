@@ -19,7 +19,6 @@ use tauri::ipc::Response;
 use tauri::{AppHandle, Manager, State, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogResult};
 
-const SEEK_STEP: Duration = Duration::from_secs(5);
 const AUDIO_EXTENSIONS: [&str; 5] = ["mp3", "flac", "ogg", "wav", "m4a"];
 const SAMPLE_LENGTH: Duration = Duration::from_millis(201_500);
 
@@ -261,6 +260,7 @@ fn load_song(path: &Path, state: &AppState, settings: &Settings) -> Result<SongV
 #[tauri::command]
 async fn open_lyrics(
     path: Option<PathBuf>,
+    breaks: bool,
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Option<LyricsView>, String> {
@@ -276,6 +276,9 @@ async fn open_lyrics(
     };
 
     let mut lyrics = Lyrics::load(&path).map_err(|error| error.to_string())?;
+    if !breaks {
+        lyrics.remove_breaks();
+    }
     lyrics.fill_details(&lock(&state.song_details));
     let mut current = lock(&state.lyrics);
     *lock(&state.saved_lrc) = lyrics.to_lrc();
@@ -287,6 +290,7 @@ async fn open_lyrics(
 
 #[tauri::command]
 async fn reopen_last_song(
+    breaks: bool,
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Option<SessionView>, String> {
@@ -303,6 +307,9 @@ async fn reopen_last_song(
     let saved = session.saved;
     let mut lyrics = lock(&state.lyrics);
     *lyrics = session.into_lyrics();
+    if !breaks {
+        lyrics.remove_breaks();
+    }
     *lock(&state.saved_lrc) = if saved {
         lyrics.to_lrc()
     } else {
@@ -373,15 +380,16 @@ fn set_speed(speed: f32, state: State<'_, AppState>) {
 }
 
 #[tauri::command]
-fn seek_step(forward: bool, state: State<'_, AppState>) -> Result<(), String> {
+fn seek_step(forward: bool, step_ms: u64, state: State<'_, AppState>) -> Result<(), String> {
     let audio = lock(&state.audio);
     let Some(player) = audio.as_ref() else {
         return Ok(());
     };
+    let step = Duration::from_millis(step_ms);
     let position = if forward {
-        player.position() + SEEK_STEP
+        player.position().saturating_add(step)
     } else {
-        player.position().saturating_sub(SEEK_STEP)
+        player.position().saturating_sub(step)
     };
     player.seek(position).map_err(|error| error.to_string())
 }
@@ -411,8 +419,11 @@ fn position(state: State<'_, AppState>) -> PositionView {
 }
 
 #[tauri::command]
-fn stamp(state: State<'_, AppState>) -> LyricsView {
-    let position = lock(&state.audio).as_ref().map(AudioPlayer::position);
+fn stamp(reaction_ms: u64, state: State<'_, AppState>) -> LyricsView {
+    let reaction = Duration::from_millis(reaction_ms);
+    let position = lock(&state.audio)
+        .as_ref()
+        .map(|player| player.position().saturating_sub(reaction));
     change(&state, |lyrics| {
         if let Some(position) = position {
             lyrics.stamp_next(position);
@@ -457,10 +468,13 @@ fn set_time(index: usize, seconds: f64, state: State<'_, AppState>) -> Result<Ly
 }
 
 #[tauri::command]
-fn set_text(text: String, state: State<'_, AppState>) -> LyricsView {
+fn set_text(text: String, breaks: bool, state: State<'_, AppState>) -> LyricsView {
     let mut lyrics = lock(&state.lyrics);
     let before = lyrics.clone();
     lyrics.set_text(&text);
+    if !breaks {
+        lyrics.remove_breaks();
+    }
     let mut history = lock(&state.history);
     if *lyrics != before {
         history.record_typing(before, Instant::now());
@@ -509,13 +523,15 @@ fn redo(state: State<'_, AppState>) -> LyricsView {
 }
 
 #[tauri::command]
-fn shift_from(index: usize, later: bool, state: State<'_, AppState>) -> LyricsView {
-    change(&state, |lyrics| lyrics.shift_from(index, later))
+fn shift_from(index: usize, later: bool, step_ms: u64, state: State<'_, AppState>) -> LyricsView {
+    let step = Duration::from_millis(step_ms);
+    change(&state, |lyrics| lyrics.shift_from(index, later, step))
 }
 
 #[tauri::command]
-fn nudge(index: usize, later: bool, state: State<'_, AppState>) -> LyricsView {
-    change(&state, |lyrics| lyrics.nudge(index, later))
+fn nudge(index: usize, later: bool, step_ms: u64, state: State<'_, AppState>) -> LyricsView {
+    let step = Duration::from_millis(step_ms);
+    change(&state, |lyrics| lyrics.nudge(index, later, step))
 }
 
 #[tauri::command]

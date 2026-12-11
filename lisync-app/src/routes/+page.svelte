@@ -22,11 +22,13 @@
     moveNext,
     redo,
     save,
+    seekStep,
     setTextSize,
     settings,
+    stamp,
     stepTextSize,
-    sync,
     undo,
+    unstamp,
     updatePosition,
   } from "#lib/app.svelte.js";
 
@@ -88,7 +90,7 @@
     }
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
-      call("seek_step", { forward: event.key === "ArrowRight" });
+      seekStep(event.key === "ArrowRight");
       return;
     }
     if (syncing && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
@@ -107,10 +109,10 @@
       call("toggle_pause");
     } else if (syncing && event.key === "Enter") {
       event.preventDefault();
-      sync("stamp");
+      stamp();
     } else if (syncing && event.key === "Backspace") {
       event.preventDefault();
-      sync("unstamp");
+      unstamp();
     } else if (event.key === "s" && event.ctrlKey) {
       event.preventDefault();
       save();

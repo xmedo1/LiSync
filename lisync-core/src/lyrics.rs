@@ -9,7 +9,6 @@ use crate::error::{Error, Result};
 use crate::settings::HeaderTags;
 
 const REWIND: Duration = Duration::from_secs(3);
-const NUDGE: Duration = Duration::from_millis(100);
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct Line {
@@ -181,19 +180,19 @@ impl Lyrics {
         self.next = index.min(self.lines.len());
     }
 
-    pub fn nudge(&mut self, index: usize, later: bool) {
+    pub fn nudge(&mut self, index: usize, later: bool, step: Duration) {
         if let Some(line) = self.lines.get_mut(index)
             && let Some(time) = line.time
         {
-            line.time = Some(nudged(time, later));
+            line.time = Some(nudged(time, later, step));
             line.edited = false;
         }
     }
 
-    pub fn shift_from(&mut self, index: usize, later: bool) {
+    pub fn shift_from(&mut self, index: usize, later: bool, step: Duration) {
         for line in self.lines.iter_mut().skip(index) {
             if let Some(time) = line.time {
-                line.time = Some(nudged(time, later));
+                line.time = Some(nudged(time, later, step));
             }
         }
     }
@@ -255,6 +254,15 @@ impl Lyrics {
                 .unwrap_or(lines.len()),
         };
         self.lines = lines;
+    }
+
+    pub fn remove_breaks(&mut self) {
+        let breaks_before_next = self.lines[..self.next]
+            .iter()
+            .filter(|line| line.is_break())
+            .count();
+        self.lines.retain(|line| !line.is_break());
+        self.next -= breaks_before_next;
     }
 
     pub fn line_at(&self, time: Duration) -> Option<usize> {
@@ -354,11 +362,11 @@ impl Lyrics {
     }
 }
 
-fn nudged(time: Duration, later: bool) -> Duration {
+fn nudged(time: Duration, later: bool, step: Duration) -> Duration {
     if later {
-        time.saturating_add(NUDGE)
+        time.saturating_add(step)
     } else {
-        time.saturating_sub(NUDGE)
+        time.saturating_sub(step)
     }
 }
 
@@ -462,6 +470,8 @@ mod tests {
     fn secs(seconds: u64) -> Duration {
         Duration::from_secs(seconds)
     }
+
+    const TENTH: Duration = Duration::from_millis(100);
 
     #[test]
     fn trims_lines() {
@@ -588,25 +598,38 @@ mod tests {
         let mut lyrics = Lyrics::from_text("One\nTwo");
         lyrics.stamp_next(secs(5));
         lyrics.stamp_next(secs(10));
-        lyrics.nudge(0, true);
-        lyrics.nudge(1, false);
+        lyrics.nudge(0, true, TENTH);
+        lyrics.nudge(1, false, TENTH);
         assert_eq!(lyrics.lines[0].time, Some(Duration::from_millis(5_100)));
         assert_eq!(lyrics.lines[1].time, Some(Duration::from_millis(9_900)));
+    }
+
+    #[test]
+    fn nudging_moves_by_the_step_given() {
+        let mut lyrics = Lyrics::from_text("One\nTwo");
+        lyrics.stamp_next(secs(5));
+        lyrics.stamp_next(secs(10));
+        lyrics.nudge(0, true, Duration::from_millis(50));
+        lyrics.shift_from(0, false, secs(1));
+        assert_eq!(
+            times(&lyrics),
+            [Some(Duration::from_millis(4_050)), Some(secs(9))]
+        );
     }
 
     #[test]
     fn nudging_stops_at_zero() {
         let mut lyrics = Lyrics::from_text("One");
         lyrics.stamp_next(Duration::from_millis(50));
-        lyrics.nudge(0, false);
+        lyrics.nudge(0, false, TENTH);
         assert_eq!(lyrics.lines[0].time, Some(Duration::ZERO));
     }
 
     #[test]
     fn nudging_a_line_without_a_time_changes_nothing() {
         let mut lyrics = Lyrics::from_text("One");
-        lyrics.nudge(0, true);
-        lyrics.nudge(5, true);
+        lyrics.nudge(0, true, TENTH);
+        lyrics.nudge(5, true, TENTH);
         assert_eq!(lyrics.lines[0].time, None);
     }
 
@@ -617,7 +640,7 @@ mod tests {
         lyrics.stamp_next(secs(2));
         lyrics.move_next(true);
         lyrics.stamp_next(secs(4));
-        lyrics.shift_from(1, true);
+        lyrics.shift_from(1, true, TENTH);
         assert_eq!(
             times(&lyrics),
             [
@@ -634,7 +657,7 @@ mod tests {
         let mut lyrics = Lyrics::from_text("One\nTwo");
         lyrics.stamp_next(Duration::from_millis(50));
         lyrics.stamp_next(secs(1));
-        lyrics.shift_from(0, false);
+        lyrics.shift_from(0, false, TENTH);
         assert_eq!(
             times(&lyrics),
             [Some(Duration::ZERO), Some(Duration::from_millis(900))]
@@ -645,7 +668,7 @@ mod tests {
     fn shifting_past_the_end_changes_nothing() {
         let mut lyrics = Lyrics::from_text("One");
         lyrics.stamp_next(secs(1));
-        lyrics.shift_from(5, true);
+        lyrics.shift_from(5, true, TENTH);
         assert_eq!(times(&lyrics), [Some(secs(1))]);
     }
 
@@ -751,6 +774,26 @@ mod tests {
     }
 
     #[test]
+    fn removing_breaks_keeps_the_next_line() {
+        let mut lyrics = Lyrics::from_text("One\n\nTwo\n\nThree");
+        lyrics.stamp_next(secs(1));
+        lyrics.stamp_next(secs(2));
+        lyrics.stamp_next(secs(3));
+        lyrics.remove_breaks();
+        assert_eq!(texts(&lyrics), ["One", "Two", "Three"]);
+        assert_eq!(times(&lyrics), [Some(secs(1)), Some(secs(3)), None]);
+        assert_eq!(lyrics.lines[lyrics.next()].text, "Three");
+    }
+
+    #[test]
+    fn removing_breaks_with_the_next_line_on_a_break_moves_it_to_the_line_after() {
+        let mut lyrics = Lyrics::from_text("One\n\nTwo");
+        lyrics.stamp_next(secs(1));
+        lyrics.remove_breaks();
+        assert_eq!(lyrics.lines[lyrics.next()].text, "Two");
+    }
+
+    #[test]
     fn new_text_keeps_one_break_between_verses() {
         let mut lyrics = Lyrics::default();
         lyrics.set_text("One\n\n\n\nTwo\n");
@@ -790,7 +833,7 @@ mod tests {
             lyrics.stamp_next(secs(second));
         }
         lyrics.set_text("One!\nTwo!\nThree!\nFour!");
-        lyrics.nudge(0, true);
+        lyrics.nudge(0, true, TENTH);
         lyrics.set_time(1, secs(2));
         lyrics.unstamp();
         lyrics.move_next(false);

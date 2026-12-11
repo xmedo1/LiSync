@@ -7,6 +7,7 @@
     outOfOrder,
     redo,
     setText,
+    settings,
     undo,
   } from "#lib/app.svelte.js";
   import SongPanel from "#lib/SongPanel.svelte";
@@ -19,12 +20,13 @@
 
   const rows = $derived.by(() => {
     const texts = app.text.split("\n");
+    const breaks = settings.sync.emptyLinesAreBreaks;
     const rows: (number | null)[] = [];
     let index = 0;
     let previousEmpty = true;
     for (const text of texts) {
       const empty = text.trim() === "";
-      if (empty && previousEmpty) {
+      if (empty && (previousEmpty || !breaks)) {
         rows.push(null);
       } else {
         rows.push(index);
