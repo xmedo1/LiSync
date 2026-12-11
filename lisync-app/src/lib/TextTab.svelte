@@ -281,13 +281,8 @@
     background: none;
     color: var(--text);
     font: inherit;
-    font-size: 15px;
     line-height: 24px;
     resize: none;
-  }
-
-  textarea::placeholder {
-    color: var(--faint);
   }
 
   textarea:focus {

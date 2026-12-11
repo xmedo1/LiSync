@@ -322,10 +322,6 @@
     font: inherit;
   }
 
-  input::placeholder {
-    color: var(--faint);
-  }
-
   input:focus {
     border-color: var(--accent);
     outline: none;

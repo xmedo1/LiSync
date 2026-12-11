@@ -139,13 +139,14 @@
 
   .time {
     margin-left: 0.5rem;
-    font-family: ui-monospace, monospace;
-    font-size: 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 500;
   }
 
   .length {
     color: var(--muted);
-    font-size: 0.9rem;
+    font-size: 13px;
   }
 
   .speed {
