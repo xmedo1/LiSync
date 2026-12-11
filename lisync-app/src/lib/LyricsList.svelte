@@ -9,6 +9,7 @@
     startEditing,
     type Line,
   } from "#lib/app.svelte.js";
+  import { keysOf, keysOfEvent } from "#lib/shortcuts.js";
 
   let list: HTMLOListElement | undefined = $state();
   const items: HTMLLIElement[] = [];
@@ -35,7 +36,7 @@
       finishEditing(event.currentTarget.value);
     } else if (event.key === "Escape") {
       cancelEditing();
-    } else if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "s") {
+    } else if (keysOfEvent(event) === keysOf("splitLine")) {
       splitEditedLine();
     } else {
       return;

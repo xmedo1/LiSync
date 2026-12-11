@@ -1,53 +1,15 @@
 <script lang="ts">
   import { X } from "@lucide/svelte";
-  import { app, formatStep, settings } from "#lib/app.svelte.js";
+  import { app } from "#lib/app.svelte.js";
+  import { GROUPS, keyLabels, keysOf, labelOf } from "#lib/shortcuts.js";
 
   let dialog: HTMLDialogElement | undefined = $state();
 
-  const groups: { label: string; shortcuts: { action: string; keys: string[] }[] }[] = $derived([
-    {
-      label: "Playback",
-      shortcuts: [
-        { action: "Play or pause", keys: ["Space"] },
-        { action: `Back or forward ${formatStep(settings.sync.seekMs)}`, keys: ["←", "→"] },
-      ],
-    },
-    {
-      label: "Syncing, in the Sync tab",
-      shortcuts: [
-        { action: "Stamp the line", keys: ["Enter"] },
-        { action: "Take the last stamp back", keys: ["Backspace"] },
-        { action: "Line to stamp up or down", keys: ["↑", "↓"] },
-      ],
-    },
-    {
-      label: "Lines, in the Sync tab",
-      shortcuts: [
-        { action: "Edit the line", keys: ["F2"] },
-        { action: "Insert a line below", keys: ["Ctrl", "Enter"] },
-        { action: "Split the line while editing", keys: ["Ctrl", "Shift", "S"] },
-        { action: "Join with the next line", keys: ["Ctrl", "J"] },
-        { action: "Delete the line", keys: ["Delete"] },
-      ],
-    },
-    {
-      label: "Lyrics",
-      shortcuts: [
-        { action: "Undo", keys: ["Ctrl", "Z"] },
-        { action: "Redo", keys: ["Ctrl", "Y"] },
-        { action: "Save LRC", keys: ["Ctrl", "S"] },
-      ],
-    },
-    {
-      label: "View",
-      shortcuts: [
-        { action: "Larger or smaller text", keys: ["Ctrl", "+", "-"] },
-        { action: "Normal text size", keys: ["Ctrl", "0"] },
-        { action: "Zoom the waveform", keys: ["Ctrl", "Wheel"] },
-        { action: "This list", keys: ["?"] },
-      ],
-    },
-  ]);
+  const view = [
+    { action: "Larger or smaller text", keys: ["Ctrl", "+", "-"] },
+    { action: "Normal text size", keys: ["Ctrl", "0"] },
+    { action: "Zoom the waveform", keys: ["Ctrl", "Wheel"] },
+  ];
 
   $effect(() => {
     if (app.shortcutsOpen && !dialog?.open) {
@@ -57,6 +19,17 @@
     }
   });
 </script>
+
+{#snippet row(action: string, keys: string[])}
+  <div class="row">
+    <span class="action">{action}</span>
+    <span class="keys">
+      {#each keys as key (key)}
+        <kbd>{key}</kbd>
+      {/each}
+    </span>
+  </div>
+{/snippet}
 
 <dialog bind:this={dialog} aria-label="Keyboard shortcuts" onclose={() => (app.shortcutsOpen = false)}>
   <header>
@@ -68,21 +41,20 @@
     </form>
   </header>
   <div class="groups">
-    {#each groups as group (group.label)}
+    {#each GROUPS as group (group.label)}
       <section>
         <h3>{group.label}</h3>
-        {#each group.shortcuts as shortcut (shortcut.action)}
-          <div class="row">
-            <span class="action">{shortcut.action}</span>
-            <span class="keys">
-              {#each shortcut.keys as key (key)}
-                <kbd>{key}</kbd>
-              {/each}
-            </span>
-          </div>
+        {#each group.actions as action (action)}
+          {@render row(labelOf(action), keyLabels(keysOf(action)))}
         {/each}
       </section>
     {/each}
+    <section>
+      <h3>View</h3>
+      {#each view as shortcut (shortcut.action)}
+        {@render row(shortcut.action, shortcut.keys)}
+      {/each}
+    </section>
   </div>
   <p class="hint">In text fields the usual keys work as always: Ctrl+Z, arrows, Enter.</p>
 </dialog>

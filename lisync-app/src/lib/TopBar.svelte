@@ -3,6 +3,7 @@
   import SongCard from "#lib/SongCard.svelte";
   import WindowControls from "#lib/WindowControls.svelte";
   import { app, canSave, openSettings, redo, save, undo, type Tab } from "#lib/app.svelte.js";
+  import { withKeys } from "#lib/shortcuts.js";
   import logo from "../../src-tauri/icons/128x128.png?no-inline";
 
   const tabs: { id: Tab; label: string }[] = [
@@ -37,17 +38,29 @@
   </div>
 
   <div class="actions">
-    <button class="icon" onclick={undo} disabled={!app.lyrics.canUndo} aria-label="Undo" title="Undo (Ctrl + Z)">
+    <button
+      class="icon"
+      onclick={undo}
+      disabled={!app.lyrics.canUndo}
+      aria-label="Undo"
+      title={withKeys("Undo", "undo")}
+    >
       <Undo2 />
     </button>
-    <button class="icon" onclick={redo} disabled={!app.lyrics.canRedo} aria-label="Redo" title="Redo (Ctrl + Y)">
+    <button
+      class="icon"
+      onclick={redo}
+      disabled={!app.lyrics.canRedo}
+      aria-label="Redo"
+      title={withKeys("Redo", "redo")}
+    >
       <Redo2 />
     </button>
     <button
       class="icon"
       onclick={() => (app.shortcutsOpen = true)}
       aria-label="Keyboard shortcuts"
-      title="Keyboard shortcuts (?)"
+      title={withKeys("Keyboard shortcuts", "help")}
     >
       <Keyboard />
     </button>
@@ -55,11 +68,16 @@
       class="icon"
       onclick={() => openSettings()}
       aria-label="Settings"
-      title="Settings"
+      title={withKeys("Settings", "settings")}
     >
       <Settings />
     </button>
-    <button class="primary save" onclick={save} disabled={!canSave()}>
+    <button
+      class="primary save"
+      onclick={save}
+      disabled={!canSave()}
+      title={withKeys("Save LRC", "save")}
+    >
       <Save />
       Save LRC
     </button>

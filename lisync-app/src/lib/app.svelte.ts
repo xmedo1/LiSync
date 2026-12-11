@@ -372,6 +372,15 @@ export function setSpeed(speed: number) {
   call("set_speed", { speed });
 }
 
+export function changeSpeed(faster: boolean) {
+  const speed = faster
+    ? SPEEDS.find((speed) => speed > app.speed)
+    : SPEEDS.findLast((speed) => speed < app.speed);
+  if (speed !== undefined) {
+    setSpeed(speed);
+  }
+}
+
 const TEXT_SIZES: TextSize[] = ["small", "normal", "large"];
 const ZOOM: Record<TextSize, number> = { small: 0.9, normal: 1, large: 1.15 };
 // Must match the window's minWidth and minHeight in tauri.conf.json

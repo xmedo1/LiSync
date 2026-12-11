@@ -500,12 +500,7 @@
           </div>
 
           <div class="row inline">
-            {@render heading(
-              "Empty lines are breaks",
-              settings.sync.emptyLinesAreBreaks
-                ? "An empty line between verses gets a time of its own, for an instrumental part"
-                : "Empty lines only separate verses in the text and are skipped when syncing",
-            )}
+            {@render heading("Fine-tune step", "Alt + ← → and the time buttons in the Sync tab")}
             <Toggle
               label="Empty lines are breaks"
               checked={settings.sync.emptyLinesAreBreaks}

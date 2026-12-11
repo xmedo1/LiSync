@@ -13,21 +13,27 @@
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import Waveform from "#lib/Waveform.svelte";
-    import {
+  import {
     app,
     applyTextSize,
     call,
+    changeSpeed,
     deleteLine,
     insertLine,
     joinWithNext,
     loadSettings,
-    openDropped,
     moveNext,
+    nudge,
+    openDropped,
+    openSettings,
+    playLine,
     redo,
     save,
     seekStep,
     setTextSize,
     settings,
+    shiftFrom,
+    splitEditedLine,
     stamp,
     startEditing,
     stepTextSize,
@@ -35,6 +41,7 @@
     unstamp,
     updatePosition,
   } from "#lib/app.svelte.js";
+  import { actionOf, keysOfEvent, repeats, type Action } from "#lib/shortcuts.js";
 
   loadSettings();
 
@@ -71,6 +78,50 @@
     return () => clearInterval(timer);
   });
 
+  const SYNC_TAB_ONLY: Action[] = [
+    "stamp",
+    "unstamp",
+    "previousLine",
+    "nextLine",
+    "playLine",
+    "editLine",
+    "insertLine",
+    "splitLine",
+    "joinLines",
+    "deleteLine",
+    "nudgeEarlier",
+    "nudgeLater",
+    "shiftEarlier",
+    "shiftLater",
+  ];
+
+  const run: Record<Action, () => void> = {
+    playPause: () => call("toggle_pause"),
+    seekBack: () => seekStep(false),
+    seekForward: () => seekStep(true),
+    slower: () => changeSpeed(false),
+    faster: () => changeSpeed(true),
+    stamp: () => stamp(),
+    unstamp: () => unstamp(),
+    previousLine: () => moveNext(false),
+    nextLine: () => moveNext(true),
+    playLine: () => playLine(),
+    editLine: () => startEditing(),
+    insertLine: () => insertLine(),
+    splitLine: () => splitEditedLine(),
+    joinLines: () => joinWithNext(),
+    deleteLine: () => deleteLine(),
+    nudgeEarlier: () => nudge(false),
+    nudgeLater: () => nudge(true),
+    shiftEarlier: () => shiftFrom(false),
+    shiftLater: () => shiftFrom(true),
+    undo: () => undo(),
+    redo: () => redo(),
+    save: () => save(),
+    settings: () => openSettings(),
+    help: () => (app.shortcutsOpen = true),
+  };
+
   function onKeyDown(event: KeyboardEvent) {
     if (document.querySelector("dialog[open]")) {
       return;
@@ -84,64 +135,23 @@
       }
       return;
     }
-    const syncing = app.tab === "sync";
-    // while typing, keys belong to the text field, only shortcuts with Ctrl still work
+    const keys = keysOfEvent(event);
+    const action = keys === null ? null : actionOf(keys);
+    if (action === null) {
+      return;
+    }
     const typing =
       (event.target instanceof HTMLInputElement && event.target.type === "text") ||
       event.target instanceof HTMLTextAreaElement;
-    if (typing && !(event.ctrlKey && event.key === "s")) {
+    if (typing && action !== "save" && action !== "settings") {
       return;
     }
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      event.preventDefault();
-      seekStep(event.key === "ArrowRight");
+    if (SYNC_TAB_ONLY.includes(action) && app.tab !== "sync") {
       return;
     }
-    if (syncing && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
-      event.preventDefault();
-      moveNext(event.key === "ArrowDown");
-      return;
-    }
-    if (event.repeat) {
-      return;
-    }
-    if (event.key === "?") {
-      event.preventDefault();
-      app.shortcutsOpen = true;
-    } else if (event.key === " ") {
-      event.preventDefault();
-      call("toggle_pause");
-    } else if (syncing && event.key === "Enter" && event.ctrlKey) {
-      event.preventDefault();
-      insertLine();
-    } else if (syncing && event.key === "Enter") {
-      event.preventDefault();
-      stamp();
-    } else if (syncing && event.key === "Backspace") {
-      event.preventDefault();
-      unstamp();
-    } else if (syncing && event.key === "F2") {
-      event.preventDefault();
-      startEditing();
-    } else if (syncing && event.key === "Delete") {
-      event.preventDefault();
-      deleteLine();
-    } else if (syncing && event.ctrlKey && event.key.toLowerCase() === "j") {
-      event.preventDefault();
-      joinWithNext();
-    } else if (event.key === "s" && event.ctrlKey) {
-      event.preventDefault();
-      save();
-    } else if (event.ctrlKey && event.key.toLowerCase() === "z") {
-      event.preventDefault();
-      if (event.shiftKey) {
-        redo();
-      } else {
-        undo();
-      }
-    } else if (event.ctrlKey && event.key.toLowerCase() === "y") {
-      event.preventDefault();
-      redo();
+    event.preventDefault();
+    if (!event.repeat || repeats(action)) {
+      run[action]();
     }
   }
 </script>
