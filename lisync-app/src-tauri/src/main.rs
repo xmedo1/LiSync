@@ -41,6 +41,7 @@ struct AppState {
     history: Mutex<History<Lyrics>>,
     lrc_path: Mutex<Option<PathBuf>>,
     saved_lrc: Mutex<String>,
+    loaded_text: Mutex<String>,
     cover: Mutex<Option<Cover>>,
     song_details: Mutex<Details>,
     song_length: Mutex<Option<Duration>>,
@@ -393,17 +394,32 @@ async fn open_lyrics(
 }
 
 fn load_lyrics(path: &Path, breaks: bool, state: &AppState) -> AppResult<LyricsView> {
-    let mut lyrics = Lyrics::load(path)?;
+    let mut loaded = Lyrics::load(path)?;
     if !breaks {
-        lyrics.remove_breaks();
+        loaded.remove_breaks();
     }
-    lyrics.fill_details(&lock(&state.song_details));
-    let mut current = lock(&state.lyrics);
-    *lock(&state.saved_lrc) = lyrics.to_lrc();
-    *current = lyrics;
-    let mut history = lock(&state.history);
-    history.clear();
-    Ok(lyrics_view(&current, &history))
+    loaded.fill_details(&lock(&state.song_details));
+    let saved_lrc = loaded.to_lrc();
+    let loaded_text = text_of(&loaded);
+    let view = change(state, |lyrics| *lyrics = loaded);
+    *lock(&state.saved_lrc) = saved_lrc;
+    *lock(&state.loaded_text) = loaded_text;
+    Ok(view)
+}
+
+fn text_of(lyrics: &Lyrics) -> String {
+    let lines: Vec<&str> = lyrics.lines.iter().map(|line| line.text.as_str()).collect();
+    lines.join("\n")
+}
+
+fn loses_unsynced_text(app: &AppHandle, state: &AppState) -> bool {
+    if current_settings(app).reopen_last_song {
+        return false;
+    }
+    let lyrics = lock(&state.lyrics);
+    let typed = lyrics.lines.iter().any(|line| !line.text.trim().is_empty());
+    let synced = lyrics.lines.iter().any(|line| line.time.is_some());
+    typed && !synced && text_of(&lyrics) != *lock(&state.loaded_text)
 }
 
 #[tauri::command]
@@ -476,6 +492,21 @@ fn close_audio(state: State<'_, AppState>) -> LyricsView {
     change(&state, |lyrics| {
         lyrics.replace_song_details(&previous, &Details::default());
     })
+}
+
+fn may_close(app: &AppHandle, state: &AppState) -> bool {
+    if loses_unsynced_text(app, state) {
+        let texts = texts(app);
+        return message_dialog(app, texts.unsynced_message)
+            .title(texts.unsynced_title)
+            .kind(MessageDialogKind::Warning)
+            .buttons(MessageDialogButtons::OkCancelCustom(
+                texts.close,
+                texts.cancel,
+            ))
+            .blocking_show();
+    }
+    may_lose_changes(app, state)
 }
 
 #[tauri::command]
@@ -844,12 +875,13 @@ fn main() -> ExitCode {
         .plugin(tauri_plugin_dialog::init())
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. }
-                if has_unsaved_changes(&window.state::<AppState>()) =>
+                if has_unsaved_changes(&window.state::<AppState>())
+                    || loses_unsynced_text(window.app_handle(), &window.state::<AppState>()) =>
             {
                 api.prevent_close();
                 let window = window.clone();
                 std::thread::spawn(move || {
-                    if may_lose_changes(window.app_handle(), &window.state::<AppState>())
+                    if may_close(window.app_handle(), &window.state::<AppState>())
                         && let Err(error) = window.destroy()
                     {
                         eprintln!("Error: {error}");
@@ -878,6 +910,7 @@ fn main() -> ExitCode {
             history: Mutex::new(History::default()),
             lrc_path: Mutex::new(None),
             saved_lrc: Mutex::new(String::new()),
+            loaded_text: Mutex::new(String::new()),
             cover: Mutex::new(None),
             song_details: Mutex::new(Details::default()),
             song_length: Mutex::new(None),

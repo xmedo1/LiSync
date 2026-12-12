@@ -66,6 +66,9 @@ export const en = {
   unsavedMessage: "The synced lines aren't saved.",
   save: "Save",
   dontSave: "Don't save",
+  unsyncedTitle: "Close without saving?",
+  unsyncedMessage:
+    "The lyrics have no times yet, so they can't be saved as LRC. They will be lost when LiSync closes.",
   lrcFoundTitle: "Synced lyrics found",
   lrcFoundMessage: "{name} is next to the song. Open its lyrics to fix or finish them?",
   open: "Open",

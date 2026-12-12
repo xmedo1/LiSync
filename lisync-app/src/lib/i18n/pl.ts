@@ -74,6 +74,9 @@ export const pl: Messages = {
   unsavedMessage: "Zsynchronizowane linie nie są zapisane.",
   save: "Zapisz",
   dontSave: "Nie zapisuj",
+  unsyncedTitle: "Zamknąć bez zapisu?",
+  unsyncedMessage:
+    "Tekst nie ma jeszcze czasów, więc nie da się go zapisać do LRC. Po zamknięciu przepadnie.",
   lrcFoundTitle: "Znaleziono zsynchronizowany tekst",
   lrcFoundMessage: "Obok piosenki jest {name}. Otworzyć go, żeby poprawić albo dokończyć tekst?",
   open: "Otwórz",
