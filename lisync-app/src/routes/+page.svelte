@@ -155,9 +155,15 @@
       run[action]();
     }
   }
+
+  function blockMenu(event: MouseEvent) {
+    if (!import.meta.env.DEV) {
+      event.preventDefault();
+    }
+  }
 </script>
 
-<svelte:window onkeydown={onKeyDown} />
+<svelte:window onkeydown={onKeyDown} oncontextmenu={blockMenu} />
 
 <main class:framed={!app.systemFrame}>
   <TopBar />

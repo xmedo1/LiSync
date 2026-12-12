@@ -16,6 +16,7 @@
         "height": 800,
         "minWidth": 900,
         "minHeight": 560,
+        "browserAcceleratorKeys": false,
         "create": false
       }
     ],
