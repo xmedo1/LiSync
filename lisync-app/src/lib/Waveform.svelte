@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, call, setTime, settings, waveform } from "#lib/app.svelte.js";
+  import { app, call, outOfOrder, setTime, settings, waveform } from "#lib/app.svelte.js";
   import { Maximize2, ZoomIn, ZoomOut } from "@lucide/svelte";
   import { untrack } from "svelte";
   import { t } from "#lib/i18n/index.svelte.js";
@@ -143,6 +143,8 @@
 
     const accent = cssColor(canvas, "--accent");
     const text = cssColor(canvas, "--text");
+    const error = cssColor(canvas, "--error");
+    const early = outOfOrder(app.lyrics.lines);
     context.font = "10px sans-serif";
     app.lyrics.lines.forEach((line, index) => {
       if (line.seconds === null) {
@@ -152,7 +154,13 @@
       if (x < 0 || x > width) {
         return;
       }
-      context.fillStyle = index === app.lyrics.next ? text : accent;
+      if (index === app.lyrics.next) {
+        context.fillStyle = text;
+      } else if (early[index]) {
+        context.fillStyle = error;
+      } else {
+        context.fillStyle = accent;
+      }
       context.fillRect(x, 0, 1, waveHeight);
       context.fillText(String(index + 1), x + 3, 10);
     });
