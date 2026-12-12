@@ -10,6 +10,7 @@
   import TextTab from "#lib/TextTab.svelte";
   import Toast from "#lib/Toast.svelte";
   import TopBar from "#lib/TopBar.svelte";
+  import { listen } from "@tauri-apps/api/event";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import Waveform from "#lib/Waveform.svelte";
@@ -41,6 +42,7 @@
     unstamp,
     updatePosition,
   } from "#lib/app.svelte.js";
+  import { describeError } from "#lib/errors.js";
   import { t } from "#lib/i18n/index.svelte.js";
   import { actionOf, keysOfEvent, repeats, type Action } from "#lib/shortcuts.js";
 
@@ -68,6 +70,15 @@
       if (event.payload.type === "drop") {
         openDropped(event.payload.paths);
       }
+    });
+    return () => {
+      stopListening.then((stop) => stop());
+    };
+  });
+
+  $effect(() => {
+    const stopListening = listen("save-failed", (event) => {
+      app.error = describeError(event.payload);
     });
     return () => {
       stopListening.then((stop) => stop());
