@@ -14,6 +14,7 @@
     undo,
     type Line,
   } from "#lib/app.svelte.js";
+  import { t } from "#lib/i18n/index.svelte.js";
   import SongPanel from "#lib/SongPanel.svelte";
 
   const total = $derived(app.lyrics.lines.length);
@@ -76,58 +77,54 @@
 <section>
   <SongPanel />
   <div class="bar">
-    <span class="heading">Lyrics</span>
+    <span class="heading">{t("lyrics")}</span>
     {#if total > 0}
-      <span class="count">{total} {total === 1 ? "line" : "lines"} · {synced} synced</span>
+      <span class="count">
+        {t("lineCount", { count: total })} · {t("syncedCount", { count: synced })}
+      </span>
     {:else}
-      <span class="count">Paste or type them below, one lyric line per line</span>
+      <span class="count">{t("pasteHint")}</span>
     {/if}
     {#if edited > 0}
       <span class="count legend">
         <span class="mark edited"></span>
-        {edited} edited, time kept
+        {t("editedCount", { count: edited })}
       </span>
     {/if}
     {#if unsynced > 0}
       <span class="count legend">
         <span class="mark new"></span>
-        {unsynced} new, not synced yet
+        {t("newCount", { count: unsynced })}
       </span>
     {/if}
     <span class="spacer"></span>
     {#if breaks > 0}
-      <button onclick={removeEmptyLines} title="Takes out the breaks between verses, with their times">
-        Remove empty lines
+      <button onclick={removeEmptyLines} title={t("removeEmptyLinesHint")}>
+        {t("removeEmptyLines")}
       </button>
     {/if}
-    <button
-      onclick={clearLyrics}
-      disabled={total === 0}
-      title="Remove all lines"
-    >
-      Clear
+    <button onclick={clearLyrics} disabled={total === 0} title={t("clearHint")}>
+      {t("clear")}
     </button>
-    <button onclick={() => openLyrics()} title="Plain text (.txt), or an LRC file synced before">
-      Load lyrics...
+    <button onclick={() => openLyrics()} title={t("loadLyricsHint")}>
+      {t("loadLyrics")}
     </button>
   </div>
   {#if withBrackets > 0}
     <div class="brackets" role="status">
-      <span class="warning">
-        Lines with square brackets: {withBrackets}. Players may read them as LRC tags.
-      </span>
+      <span class="warning">{t("bracketWarning", { count: withBrackets })}</span>
       {#if app.lyrics.labelLines > 0}
         <button
           title={settings.sync.emptyLinesAreBreaks
-            ? "Lines like [Chorus] become empty lines between verses"
-            : "Lines like [Chorus] are taken out"}
+            ? t("removeLabelsToBreaks")
+            : t("removeLabelsHint")}
           onclick={removeSectionLabels}
         >
-          Remove labels like [Chorus] ({app.lyrics.labelLines})
+          {t("removeLabels", { count: app.lyrics.labelLines })}
         </button>
       {/if}
       {#if app.lyrics.bracketLines > 0}
-        <button onclick={bracketsToParentheses}>Change [ ] to ( )</button>
+        <button onclick={bracketsToParentheses}>{t("toParentheses")}</button>
       {/if}
     </div>
   {/if}
@@ -158,10 +155,10 @@
       </div>
     </div>
     <textarea
-      aria-label="Lyrics"
+      aria-label={t("lyrics")}
       spellcheck="false"
       wrap="off"
-      placeholder={"Paste or type the lyrics here...\n\nAn empty line between verses is a break, which you can sync too."}
+      placeholder={t("lyricsPlaceholder")}
       value={app.text}
       oninput={(event) => setText(event.currentTarget.value)}
       onkeydown={onKeyDown}

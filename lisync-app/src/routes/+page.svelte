@@ -41,6 +41,7 @@
     unstamp,
     updatePosition,
   } from "#lib/app.svelte.js";
+  import { t } from "#lib/i18n/index.svelte.js";
   import { actionOf, keysOfEvent, repeats, type Action } from "#lib/shortcuts.js";
 
   loadSettings();
@@ -179,8 +180,8 @@
 
 {#if dropping}
   <div class="drop-overlay">
-    <span class="drop-title">Drop to open</span>
-    <span>An audio file, lyrics (.txt or .lrc), or both</span>
+    <span class="drop-title">{t("dropToOpen")}</span>
+    <span>{t("dropWhat")}</span>
   </div>
 {/if}
 

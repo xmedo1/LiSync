@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod error;
+mod texts;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -27,6 +28,7 @@ use tauri_plugin_dialog::{
 };
 
 use crate::error::{AppError, AppResult};
+use crate::texts::Texts;
 
 const AUDIO_EXTENSIONS: [&str; 5] = ["mp3", "flac", "ogg", "wav", "m4a"];
 const SAMPLE_LENGTH: Duration = Duration::from_millis(201_500);
@@ -42,6 +44,7 @@ struct AppState {
     song_details: Mutex<Details>,
     song_length: Mutex<Option<Duration>>,
     volume: Mutex<f32>,
+    texts: Mutex<Texts>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -260,7 +263,7 @@ async fn open_audio(
 ) -> AppResult<Option<SongView>> {
     let path = match path {
         Some(path) => path,
-        None => match pick_file(&app, "Audio", &AUDIO_EXTENSIONS)? {
+        None => match pick_file(&app, &texts(&app).audio_files, &AUDIO_EXTENSIONS)? {
             Some(path) => path,
             None => return Ok(None),
         },
@@ -280,17 +283,24 @@ async fn open_audio(
 }
 
 fn wants_lrc_next_to_song(app: &AppHandle, lrc: &Path) -> bool {
-    let name = file_name(lrc);
+    let texts = texts(app);
     app.dialog()
-        .message(format!(
-            "{name} is next to the song. Open its lyrics to fix or finish them?"
-        ))
-        .title("Synced lyrics found")
+        .message(texts.lrc_found_message.replace("{name}", &file_name(lrc)))
+        .title(texts.lrc_found_title)
         .buttons(MessageDialogButtons::OkCancelCustom(
-            "Open".to_string(),
-            "Not now".to_string(),
+            texts.open,
+            texts.not_now,
         ))
         .blocking_show()
+}
+
+fn texts(app: &AppHandle) -> Texts {
+    lock(&app.state::<AppState>().texts).clone()
+}
+
+#[tauri::command]
+fn set_texts(texts: Texts, state: State<'_, AppState>) {
+    *lock(&state.texts) = texts;
 }
 
 fn file_name(path: &Path) -> String {
@@ -346,7 +356,7 @@ async fn open_lyrics(
     }
     let path = match path {
         Some(path) => path,
-        None => match pick_file(&app, "Lyrics", &["txt", "lrc"])? {
+        None => match pick_file(&app, &texts(&app).lyrics_files, &["txt", "lrc"])? {
             Some(path) => path,
             None => return Ok(None),
         },
@@ -726,39 +736,38 @@ fn save(app: &AppHandle, state: &AppState) -> AppResult<Option<String>> {
 }
 
 fn may_save_as_it_is(app: &AppHandle, without_time: usize, out_of_order: usize) -> bool {
+    let texts = texts(app);
     let mut problems = Vec::new();
     if without_time > 0 {
-        problems.push(format!(
-            "Lines without a time: {without_time}. They won't be in the file."
-        ));
+        let count = without_time.to_string();
+        problems.push(texts.lines_without_time.replace("{count}", &count));
     }
     if out_of_order > 0 {
-        problems.push(format!(
-            "Lines earlier than the line above them: {out_of_order}. Players may show them in the wrong order."
-        ));
+        let count = out_of_order.to_string();
+        problems.push(texts.lines_out_of_order.replace("{count}", &count));
     }
     if problems.is_empty() {
         return true;
     }
     app.dialog()
         .message(problems.join("\n"))
-        .title("Save anyway?")
+        .title(texts.save_anyway_title)
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::OkCancelCustom(
-            "Save anyway".to_string(),
-            "Cancel".to_string(),
+            texts.save_anyway,
+            texts.cancel,
         ))
         .blocking_show()
 }
 
 fn may_replace(app: &AppHandle, path: &Path) -> bool {
-    let name = file_name(path);
+    let texts = texts(app);
     app.dialog()
-        .message(format!("{name} already exists. Replace it?"))
-        .title("Replace the LRC file?")
+        .message(texts.replace_message.replace("{name}", &file_name(path)))
+        .title(texts.replace_title)
         .buttons(MessageDialogButtons::OkCancelCustom(
-            "Replace".to_string(),
-            "Cancel".to_string(),
+            texts.replace,
+            texts.cancel,
         ))
         .blocking_show()
 }
@@ -790,23 +799,23 @@ fn may_lose_changes(app: &AppHandle, state: &AppState) -> bool {
     if !has_unsaved_changes(state) {
         return true;
     }
-    const SAVE: &str = "Save";
-    const DONT_SAVE: &str = "Don't save";
+    let texts = texts(app);
     let answer = app
         .dialog()
-        .message("The synced lines aren't saved.")
-        .title("Save the LRC file?")
+        .message(texts.unsaved_message)
+        .title(texts.unsaved_title)
         .buttons(MessageDialogButtons::YesNoCancelCustom(
-            SAVE.to_string(),
-            DONT_SAVE.to_string(),
-            "Cancel".to_string(),
+            texts.save.clone(),
+            texts.dont_save.clone(),
+            texts.cancel,
         ))
         .blocking_show_with_result();
+    // The dialog answers with the label of the clicked button
     match answer {
-        MessageDialogResult::Custom(label) if label == SAVE => {
+        MessageDialogResult::Custom(label) if label == texts.save => {
             matches!(save(app, state), Ok(Some(_)))
         }
-        MessageDialogResult::Custom(label) => label == DONT_SAVE,
+        MessageDialogResult::Custom(label) => label == texts.dont_save,
         _ => false,
     }
 }
@@ -854,6 +863,7 @@ fn main() -> ExitCode {
             song_details: Mutex::new(Details::default()),
             song_length: Mutex::new(None),
             volume: Mutex::new(DEFAULT_VOLUME),
+            texts: Mutex::new(Texts::default()),
         })
         .invoke_handler(tauri::generate_handler![
             load_settings,
@@ -894,6 +904,7 @@ fn main() -> ExitCode {
             checkpoint,
             undo,
             redo,
+            set_texts,
         ]);
 
     match builder.run(tauri::generate_context!()) {

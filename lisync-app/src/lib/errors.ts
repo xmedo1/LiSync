@@ -1,3 +1,5 @@
+import { t } from "#lib/i18n/index.svelte.js";
+
 // Must match `AppError` in src-tauri/src/error.rs
 type AppError =
   | { kind: "fileNotFound"; path: string }
@@ -25,32 +27,31 @@ export function describeError(error: unknown): string {
   }
   switch (error.kind) {
     case "fileNotFound":
-      return `${fileName(error.path)} no longer exists. Was it moved or deleted?`;
+      return t("errorFileNotFound", { name: fileName(error.path) });
     case "noPermission":
-      return `LiSync has no permission to use ${fileName(error.path)}.`;
+      return t("errorNoPermission", { name: fileName(error.path) });
     case "cantRead":
-      return `Could not read ${fileName(error.path)}. (${error.detail})`;
+      return t("errorCantRead", { name: fileName(error.path), detail: error.detail });
     case "cantWrite":
-      return `Could not save ${fileName(error.path)}. (${error.detail})`;
+      return t("errorCantWrite", { name: fileName(error.path), detail: error.detail });
     case "unsupportedAudio":
-      return `This audio file is damaged or in a format LiSync can't play. (${error.detail})`;
+      return t("errorUnsupportedAudio", { detail: error.detail });
     case "noSoundOutput":
-      return `No sound output found. Are speakers or headphones connected? (${error.detail})`;
+      return t("errorNoSoundOutput", { detail: error.detail });
     case "damaged":
-      return `${fileName(error.path)} is damaged. (${error.detail})`;
+      return t("errorDamaged", { name: fileName(error.path), detail: error.detail });
     case "badSession":
-      return `Could not bring back the last song. (${error.detail})`;
+      return t("errorBadSession", { detail: error.detail });
     case "noAudioFile":
-      return "Open an audio file first.";
+      return t("errorNoAudioFile");
     case "unexpected":
-      return `Something went wrong. (${error.detail})`;
+      return t("errorUnexpected", { detail: error.detail });
   }
 }
 
 export function describeDamagedSettings(copy: string | null): string {
-  const started = "The settings file was damaged, so LiSync started with the default settings.";
   if (copy === null) {
-    return started;
+    return t("settingsDamaged");
   }
-  return `${started} The old file is kept as ${fileName(copy)}.`;
+  return `${t("settingsDamaged")} ${t("settingsDamagedCopy", { name: fileName(copy) })}`;
 }

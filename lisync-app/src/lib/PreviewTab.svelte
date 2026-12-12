@@ -1,5 +1,6 @@
 <script lang="ts">
   import { app, call } from "#lib/app.svelte.js";
+  import { t } from "#lib/i18n/index.svelte.js";
 
   const WHEEL_STEP = 50;
   const FOLLOW_AGAIN_MS = 3000;
@@ -51,9 +52,9 @@
 
 <section>
   {#if app.lyrics.lines.length === 0}
-    <p class="hint">Add the lyrics in the Text tab first.</p>
+    <p class="hint">{t("addLyricsFirst")}</p>
   {:else}
-     <div
+    <div
       class="viewport"
       bind:clientHeight={viewportHeight}
       bind:clientWidth={viewportWidth}
@@ -79,7 +80,7 @@
         {/each}
       </div>
     </div>
-      <p class="hint">Plays the lyrics the way a player will show the LRC file. Scroll to look around, click a line to jump to it.</p>
+    <p class="hint">{t("previewHint")}</p>
   {/if}
 </section>
 

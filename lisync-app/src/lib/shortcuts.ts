@@ -1,4 +1,5 @@
 import { saveSettings, settings } from "#lib/app.svelte.js";
+import { t, type Key } from "#lib/i18n/index.svelte.js";
 export type Action =
   | "playPause"
   | "seekBack"
@@ -25,51 +26,51 @@ export type Action =
   | "settings"
   | "help";
 
-export const ACTIONS: { id: Action; label: string; keys: string; repeat?: boolean }[] = [
-  { id: "playPause", label: "Play or pause", keys: "Space" },
-  { id: "seekBack", label: "Seek back", keys: "ArrowLeft", repeat: true },
-  { id: "seekForward", label: "Seek forward", keys: "ArrowRight", repeat: true },
-  { id: "slower", label: "Slower", keys: "BracketLeft" },
-  { id: "faster", label: "Faster", keys: "BracketRight" },
-  { id: "stamp", label: "Stamp the line", keys: "Enter" },
-  { id: "unstamp", label: "Take the last stamp back", keys: "Backspace" },
-  { id: "previousLine", label: "Line to stamp up", keys: "ArrowUp", repeat: true },
-  { id: "nextLine", label: "Line to stamp down", keys: "ArrowDown", repeat: true },
-  { id: "playLine", label: "Play the line", keys: "P" },
-  { id: "editLine", label: "Edit the line", keys: "F2" },
-  { id: "insertLine", label: "Insert a line below", keys: "Ctrl+Enter" },
-  { id: "splitLine", label: "Split the line while editing", keys: "Ctrl+Shift+S" },
-  { id: "joinLines", label: "Join with the next line", keys: "Ctrl+J" },
-  { id: "deleteLine", label: "Delete the line", keys: "Delete" },
-  { id: "nudgeEarlier", label: "Move the time earlier", keys: "Alt+ArrowLeft", repeat: true },
-  { id: "nudgeLater", label: "Move the time later", keys: "Alt+ArrowRight", repeat: true },
+export const ACTIONS: { id: Action; label: Key; keys: string; repeat?: boolean }[] = [
+  { id: "playPause", label: "actionPlayPause", keys: "Space" },
+  { id: "seekBack", label: "actionSeekBack", keys: "ArrowLeft", repeat: true },
+  { id: "seekForward", label: "actionSeekForward", keys: "ArrowRight", repeat: true },
+  { id: "slower", label: "actionSlower", keys: "BracketLeft" },
+  { id: "faster", label: "actionFaster", keys: "BracketRight" },
+  { id: "stamp", label: "actionStamp", keys: "Enter" },
+  { id: "unstamp", label: "actionUnstamp", keys: "Backspace" },
+  { id: "previousLine", label: "actionPreviousLine", keys: "ArrowUp", repeat: true },
+  { id: "nextLine", label: "actionNextLine", keys: "ArrowDown", repeat: true },
+  { id: "playLine", label: "actionPlayLine", keys: "P" },
+  { id: "editLine", label: "actionEditLine", keys: "F2" },
+  { id: "insertLine", label: "actionInsertLine", keys: "Ctrl+Enter" },
+  { id: "splitLine", label: "actionSplitLine", keys: "Ctrl+Shift+S" },
+  { id: "joinLines", label: "actionJoinLines", keys: "Ctrl+J" },
+  { id: "deleteLine", label: "actionDeleteLine", keys: "Delete" },
+  { id: "nudgeEarlier", label: "actionNudgeEarlier", keys: "Alt+ArrowLeft", repeat: true },
+  { id: "nudgeLater", label: "actionNudgeLater", keys: "Alt+ArrowRight", repeat: true },
   {
     id: "shiftEarlier",
-    label: "Move this and later times earlier",
+    label: "actionShiftEarlier",
     keys: "Alt+Shift+ArrowLeft",
     repeat: true,
   },
   {
     id: "shiftLater",
-    label: "Move this and later times later",
+    label: "actionShiftLater",
     keys: "Alt+Shift+ArrowRight",
     repeat: true,
   },
-  { id: "undo", label: "Undo", keys: "Ctrl+Z" },
-  { id: "redo", label: "Redo", keys: "Ctrl+Shift+Z" },
-  { id: "save", label: "Save LRC", keys: "Ctrl+S" },
-  { id: "settings", label: "Settings", keys: "Ctrl+Comma" },
-  { id: "help", label: "Keyboard shortcuts", keys: "Shift+Slash" },
+  { id: "undo", label: "actionUndo", keys: "Ctrl+Z" },
+  { id: "redo", label: "actionRedo", keys: "Ctrl+Shift+Z" },
+  { id: "save", label: "actionSave", keys: "Ctrl+S" },
+  { id: "settings", label: "actionSettings", keys: "Ctrl+Comma" },
+  { id: "help", label: "actionHelp", keys: "Shift+Slash" },
 ];
 
-export const GROUPS: { label: string; actions: Action[] }[] = [
-  { label: "Playback", actions: ["playPause", "seekBack", "seekForward", "slower", "faster"] },
+export const GROUPS: { label: Key; actions: Action[] }[] = [
+  { label: "groupPlayback", actions: ["playPause", "seekBack", "seekForward", "slower", "faster"] },
   {
-    label: "Syncing, in the Sync tab",
+    label: "groupSyncing",
     actions: ["stamp", "unstamp", "previousLine", "nextLine", "playLine"],
   },
   {
-    label: "Lines, in the Sync tab",
+    label: "groupLines",
     actions: [
       "editLine",
       "insertLine",
@@ -82,13 +83,14 @@ export const GROUPS: { label: string; actions: Action[] }[] = [
       "shiftLater",
     ],
   },
-  { label: "General", actions: ["undo", "redo", "save", "settings", "help"] },
+  { label: "groupGeneral", actions: ["undo", "redo", "save", "settings", "help"] },
 ];
 
 const ALIASES: { id: Action; keys: string }[] = [{ id: "redo", keys: "Ctrl+Y" }];
 
 export function labelOf(action: Action): string {
-  return ACTIONS.find((item) => item.id === action)?.label ?? action;
+  const label = ACTIONS.find((item) => item.id === action)?.label;
+  return label === undefined ? action : t(label);
 }
 
 export function defaultKeysOf(action: Action): string {

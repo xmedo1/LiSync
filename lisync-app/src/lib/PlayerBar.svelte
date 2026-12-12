@@ -12,6 +12,7 @@
     settings,
     SPEEDS,
   } from "#lib/app.svelte.js";
+  import { formatNumber, t } from "#lib/i18n/index.svelte.js";
   import { withKeys } from "#lib/shortcuts.js";
   const slowest = $derived(app.speed <= SPEEDS[0]);
   const fastest = $derived(app.speed >= SPEEDS[SPEEDS.length - 1]);
@@ -25,8 +26,8 @@
     class="icon"
     onclick={() => seekStep(false)}
     disabled={!app.song}
-    aria-label={`Back ${step}`}
-    title={withKeys(`Back ${step}`, "seekBack")}
+    aria-label={t("seekBack", { step })}
+    title={withKeys(t("seekBack", { step }), "seekBack")}
   >
     <RotateCcw size={20} />
   </button>
@@ -35,8 +36,8 @@
     class="play primary"
     onclick={() => call("toggle_pause")}
     disabled={!app.song}
-    aria-label={playing ? "Pause" : "Play"}
-    title={withKeys(playing ? "Pause" : "Play", "playPause")}
+    aria-label={playing ? t("pause") : t("play")}
+    title={withKeys(playing ? t("pause") : t("play"), "playPause")}
   >
     {#if playing}
       <Pause size={20} fill="currentColor" />
@@ -49,25 +50,25 @@
     class="icon"
     onclick={() => seekStep(true)}
     disabled={!app.song}
-    aria-label={`Forward ${step}`}
-    title={withKeys(`Forward ${step}`, "seekForward")}
+    aria-label={t("seekForward", { step })}
+    title={withKeys(t("seekForward", { step }), "seekForward")}
   >
     <RotateCw size={20} />
   </button>
 
   <span class="time">
-    {app.finished ? "Finished" : app.position}
+    {app.finished ? t("finished") : app.position}
     {#if app.length}
       <span class="length">/ {app.length}</span>
     {/if}
   </span>
 
-  <div class="speed" role="group" aria-label="Speed">
+  <div class="speed" role="group" aria-label={t("speed")}>
     <button
       onclick={() => changeSpeed(false)}
       disabled={slowest}
-      aria-label="Slower"
-      title={withKeys("Slower", "slower")}
+      aria-label={t("slower")}
+      title={withKeys(t("slower"), "slower")}
     >
       <Minus size={14} />
     </button>
@@ -75,21 +76,21 @@
       class="value"
       class:changed={app.speed !== 1}
       onclick={() => setSpeed(1)}
-      title={app.speed === 1 ? "Speed" : "Back to normal speed"}
+      title={app.speed === 1 ? t("speed") : t("normalSpeed")}
     >
-      {app.speed}×
+      {formatNumber(app.speed)}×
     </button>
     <button
       onclick={() => changeSpeed(true)}
       disabled={fastest}
-      aria-label="Faster"
-      title={withKeys("Faster", "faster")}
+      aria-label={t("faster")}
+      title={withKeys(t("faster"), "faster")}
     >
       <Plus size={14} />
     </button>
   </div>
 
-  <label class="volume" title="Volume">
+  <label class="volume" title={t("volume")}>
     {#if settings.volume === 0}
       <VolumeX />
     {:else}
@@ -103,7 +104,7 @@
       value={settings.volume}
       oninput={(event) => setVolume(event.currentTarget.valueAsNumber)}
       onchange={saveSettings}
-      aria-label="Volume"
+      aria-label={t("volume")}
     />
   </label>
 </footer>

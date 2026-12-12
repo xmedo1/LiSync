@@ -14,6 +14,7 @@
     splitEditedLine,
     startEditing,
   } from "#lib/app.svelte.js";
+  import { t } from "#lib/i18n/index.svelte.js";
   import { withKeys } from "#lib/shortcuts.js";
 
   const target = $derived(nudgeTarget());
@@ -25,77 +26,77 @@
   const step = $derived(formatStep(settings.sync.nudgeMs));
 </script>
 
-<div class="toolbar" role="toolbar" aria-label="Line">
-  <span class="label">Line {selected === null ? "–" : selected + 1}</span>
+<div class="toolbar" role="toolbar" aria-label={t("line")}>
+  <span class="label">{t("lineNumber", { number: selected === null ? "–" : selected + 1 })}</span>
   <button
     onclick={() => startEditing()}
     disabled={selected === null || app.editing !== null}
-    title={`${withKeys("Edit the text", "editLine")} or double-click`}
+    title={t("editHint", { action: withKeys(t("editText"), "editLine") })}
   >
-    Edit
+    {t("edit")}
   </button>
-  <button onclick={insertLine} title={withKeys("Insert a line below", "insertLine")}>
-    Insert
+  <button onclick={insertLine} title={withKeys(t("insertHint"), "insertLine")}>
+    {t("insert")}
   </button>
   <button
     onmousedown={keepFocus}
     onclick={splitEditedLine}
     disabled={app.editing === null}
-    title={withKeys("Split at the cursor while editing", "splitLine")}
+    title={withKeys(t("splitHint"), "splitLine")}
   >
-    Split
+    {t("split")}
   </button>
   <button
     onclick={joinWithNext}
     disabled={selected === null || selected + 1 >= app.lyrics.lines.length}
-    title={withKeys("Join with the next line", "joinLines")}
+    title={withKeys(t("joinHint"), "joinLines")}
   >
-    Join
+    {t("join")}
   </button>
   <button
     onclick={deleteLine}
     disabled={selected === null}
-    title={withKeys("Delete the line", "deleteLine")}
+    title={withKeys(t("deleteHint"), "deleteLine")}
   >
-    Delete
+    {t("delete")}
   </button>
   <button
     class="play"
     onclick={playLine}
     disabled={target === null}
-    title={withKeys("Play from its time to the next line, then pause", "playLine")}
+    title={withKeys(t("playLineHint"), "playLine")}
   >
     <Play size={14} />
-    Play
+    {t("play")}
   </button>
   <div class="group">
-    <span class="label">Time</span>
+    <span class="label">{t("time")}</span>
     <button
       onclick={() => nudge(false)}
       disabled={target === null}
-      title={withKeys(`Move the time ${step} earlier`, "nudgeEarlier")}
+      title={withKeys(t("nudgeEarlierHint", { step }), "nudgeEarlier")}
     >
       −{step}
     </button>
     <button
       onclick={() => nudge(true)}
       disabled={target === null}
-      title={withKeys(`Move the time ${step} later`, "nudgeLater")}
+      title={withKeys(t("nudgeLaterHint", { step }), "nudgeLater")}
     >
       +{step}
     </button>
-    <span class="label later">...and later</span>
+    <span class="label later">{t("andLater")}</span>
     <button
       onclick={() => shiftFrom(false)}
       disabled={target === null}
-      title={withKeys(`Move this and every later time ${step} earlier`, "shiftEarlier")}
+      title={withKeys(t("shiftEarlierHint", { step }), "shiftEarlier")}
     >
       −{step}
     </button>
     <button
       onclick={() => shiftFrom(true)}
       disabled={target === null}
-      title={withKeys(`Move this and every later time ${step} later`, "shiftLater")}
+      title={withKeys(t("shiftLaterHint", { step }), "shiftLater")}
     >
       +{step}
     </button>

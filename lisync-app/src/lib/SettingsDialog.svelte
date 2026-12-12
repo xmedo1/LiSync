@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { Check, RotateCcw, X } from "@lucide/svelte";
+  import { Check, ChevronDown, RotateCcw, X } from "@lucide/svelte";
   import Segmented from "#lib/Segmented.svelte";
   import Stepper from "#lib/Stepper.svelte";
   import Toggle from "#lib/Toggle.svelte";
   import {
     app,
+    applyLanguage,
     previewLrcHeader,
     resetSettings,
     saveSettings,
@@ -20,6 +21,7 @@
     type TitleBar,
     type WaveformLook,
   } from "#lib/app.svelte.js";
+  import { LANGUAGES, t, type Key } from "#lib/i18n/index.svelte.js";
   import {
     defaultKeysOf,
     GROUPS,
@@ -37,59 +39,64 @@
   let dialog: HTMLDialogElement | undefined = $state();
   let confirmingReset = $state(false);
 
-  const sections: { id: SettingsSection; label: string }[] = [
-    { id: "general", label: "General" },
-    { id: "appearance", label: "Appearance" },
-    { id: "lrc", label: "LRC file" },
-    { id: "sync", label: "Syncing" },
-    { id: "shortcuts", label: "Shortcuts" },
+  const sections: { id: SettingsSection; label: Key }[] = [
+    { id: "general", label: "sectionGeneral" },
+    { id: "appearance", label: "sectionAppearance" },
+    { id: "lrc", label: "sectionLrc" },
+    { id: "sync", label: "sectionSync" },
+    { id: "shortcuts", label: "sectionShortcuts" },
   ];
 
-  const themes: { value: Theme; label: string }[] = [
-    { value: "system", label: "System" },
-    { value: "light", label: "Light" },
-    { value: "dark", label: "Dark" },
+  const languages = $derived([
+    { value: "system", label: t("system") },
+    ...LANGUAGES.map((language) => ({ value: language.code, label: language.name })),
+  ]);
+
+  const themes = $derived<{ value: Theme; label: string }[]>([
+    { value: "system", label: t("system") },
+    { value: "light", label: t("light") },
+    { value: "dark", label: t("dark") },
+  ]);
+
+  const accents: { value: Accent; label: Key }[] = [
+    { value: "green", label: "green" },
+    { value: "blue", label: "blue" },
+    { value: "violet", label: "violet" },
+    { value: "orange", label: "orange" },
+    { value: "rose", label: "rose" },
   ];
 
-  const accents: { value: Accent; label: string }[] = [
-    { value: "green", label: "Green" },
-    { value: "blue", label: "Blue" },
-    { value: "violet", label: "Violet" },
-    { value: "orange", label: "Orange" },
-    { value: "rose", label: "Rose" },
-  ];
+  const textSizes = $derived<{ value: TextSize; label: string }[]>([
+    { value: "small", label: t("small") },
+    { value: "normal", label: t("normal") },
+    { value: "large", label: t("large") },
+  ]);
 
-  const textSizes: { value: TextSize; label: string }[] = [
-    { value: "small", label: "Small" },
-    { value: "normal", label: "Normal" },
-    { value: "large", label: "Large" },
-  ];
+  const waveforms = $derived<{ value: WaveformLook; label: string }[]>([
+    { value: "bars", label: t("bars") },
+    { value: "peaks", label: t("peaks") },
+    { value: "smooth", label: t("smooth") },
+  ]);
 
-  const waveforms: { value: WaveformLook; label: string }[] = [
-    { value: "bars", label: "Bars" },
-    { value: "peaks", label: "Peaks" },
-    { value: "smooth", label: "Smooth" },
-  ];
-
-  const titleBars: { value: TitleBar; label: string }[] = [
+  const titleBars = $derived<{ value: TitleBar; label: string }[]>([
     { value: "custom", label: "LiSync" },
-    { value: "system", label: "System" },
+    { value: "system", label: t("system") },
+  ]);
+
+  const tags: { key: keyof HeaderTags; label: Key; code: string }[] = [
+    { key: "title", label: "title", code: "[ti]" },
+    { key: "artist", label: "artist", code: "[ar]" },
+    { key: "album", label: "album", code: "[al]" },
+    { key: "lyricist", label: "lyricist", code: "[au]" },
+    { key: "syncedBy", label: "syncedBy", code: "[by]" },
+    { key: "length", label: "length", code: "[length]" },
+    { key: "program", label: "madeWithLiSync", code: "[re] [ve]" },
   ];
 
-  const tags: { key: keyof HeaderTags; label: string; code: string }[] = [
-    { key: "title", label: "Title", code: "[ti]" },
-    { key: "artist", label: "Artist", code: "[ar]" },
-    { key: "album", label: "Album", code: "[al]" },
-    { key: "lyricist", label: "Lyrics by", code: "[au]" },
-    { key: "syncedBy", label: "Synced by", code: "[by]" },
-    { key: "length", label: "Length", code: "[length]" },
-    { key: "program", label: "Made with LiSync", code: "[re] [ve]" },
-  ];
-
-  const saveLocations: { value: SaveLocation; label: string }[] = [
-    { value: "nextToSong", label: "Next to the song" },
-    { value: "askEveryTime", label: "Ask every time" },
-  ];
+  const saveLocations = $derived<{ value: SaveLocation; label: string }[]>([
+    { value: "nextToSong", label: t("nextToSong") },
+    { value: "askEveryTime", label: t("askEveryTime") },
+  ]);
 
   let preview = $state("");
   let previewRequest = 0;
@@ -111,11 +118,11 @@
     }
     const tags = $state.snapshot(settings.headerTags);
     const sample = {
-      title: "Song title",
-      artist: ["Main artist", "Guest artist"].join(settings.artists.joinWith),
-      album: "Album",
-      lyricist: "Songwriter",
-      syncedBy: settings.syncedBy || "Your name",
+      title: t("sampleTitle"),
+      artist: [t("sampleMainArtist"), t("sampleGuestArtist")].join(settings.artists.joinWith),
+      album: t("album"),
+      lyricist: t("sampleSongwriter"),
+      syncedBy: settings.syncedBy || t("yourName"),
     };
     void app.song;
     void $state.snapshot(app.lyrics.details);
@@ -148,7 +155,7 @@
       return;
     }
     if (isReserved(keys)) {
-      shortcutNote = `${keyLabels(keys).join("+")} is kept for LiSync itself. Try other keys.`;
+      shortcutNote = t("reservedKeys", { keys: keyLabels(keys).join("+") });
       return;
     }
     recording = null;
@@ -160,7 +167,7 @@
     shortcutNote =
       takenFrom === null
         ? ""
-        : `${keyLabels(keys).join("+")} was taken from "${labelOf(takenFrom)}", which now has no shortcut.`;
+        : t("keysTaken", { keys: keyLabels(keys).join("+"), action: labelOf(takenFrom) });
   }
 
   function resetAllShortcuts() {
@@ -189,6 +196,12 @@
     }
     confirmingReset = false;
     await resetSettings();
+  }
+
+  function chooseLanguage(code: string) {
+    settings.language = code;
+    applyLanguage();
+    saveSettings();
   }
 
   function setRememberVolume(remember: boolean) {
@@ -284,19 +297,19 @@
   </div>
 {/snippet}
 
-<dialog bind:this={dialog} aria-label="Settings" onclose={closed} onclick={clickedBackdrop}>
+<dialog bind:this={dialog} aria-label={t("settings")} onclose={closed} onclick={clickedBackdrop}>
   <div class="box">
     <header>
-      <h2>Settings</h2>
+      <h2>{t("settings")}</h2>
       <form method="dialog">
-        <button class="icon" aria-label="Close settings" title="Close">
+        <button class="icon" aria-label={t("closeSettings")} title={t("close")}>
           <X size={18} />
         </button>
       </form>
     </header>
 
     <div class="body">
-      <nav aria-label="Settings sections">
+      <nav aria-label={t("settingsSections")}>
         {#each sections as section (section.id)}
           <button
             class:active={app.settingsSection === section.id}
@@ -304,60 +317,76 @@
             onclick={() => (app.settingsSection = section.id)}
           >
             <span class="dot"></span>
-            {section.label}
+            {t(section.label)}
           </button>
         {/each}
       </nav>
 
       <div class="content">
         {#if app.settingsSection === "general"}
+          <div class="row">
+            {@render heading(t("language"), t("languageHint"))}
+            <div class="select">
+              <select
+                class="field"
+                aria-label={t("language")}
+                value={settings.language}
+                onchange={(event) => chooseLanguage(event.currentTarget.value)}
+              >
+                {#each languages as language (language.value)}
+                  <option value={language.value}>{language.label}</option>
+                {/each}
+              </select>
+              <ChevronDown size={16} />
+            </div>
+          </div>
+
           <div class="row inline">
-            {@render heading("Remember the volume", "Start at the volume you used last time")}
+            {@render heading(t("rememberVolume"), t("rememberVolumeHint"))}
             <Toggle
-              label="Remember the volume"
+              label={t("rememberVolume")}
               checked={settings.rememberVolume}
               onchange={setRememberVolume}
             />
           </div>
 
           <div class="row inline">
-            {@render heading(
-              "Reopen the last song",
-              "Start with the song and lyrics you had open when you closed LiSync",
-            )}
+            {@render heading(t("reopenLastSong"), t("reopenLastSongHint"))}
             <Toggle
-              label="Reopen the last song"
+              label={t("reopenLastSong")}
               checked={settings.reopenLastSong}
               onchange={setReopenLastSong}
             />
           </div>
 
           <div class="row inline danger-zone">
-            {@render heading(
-              "Reset all settings",
-              "Back to how LiSync came. Your songs and lyrics are not touched.",
-            )}
+            {@render heading(t("resetAll"), t("resetAllHint"))}
             <button class="danger" onclick={reset} onblur={() => (confirmingReset = false)}>
-              {confirmingReset ? "Click again to reset" : "Reset..."}
+              {confirmingReset ? t("resetConfirm") : t("reset")}
             </button>
           </div>
         {:else if app.settingsSection === "appearance"}
           <div class="row">
-            {@render heading("Theme", "Follow the system or pick one")}
-            <Segmented label="Theme" options={themes} value={settings.theme} onchange={setTheme} />
+            {@render heading(t("theme"), t("themeHint"))}
+            <Segmented
+              label={t("theme")}
+              options={themes}
+              value={settings.theme}
+              onchange={setTheme}
+            />
           </div>
 
           <div class="row">
-            {@render heading("Accent color", "Buttons, markers, the current line")}
-            <div class="swatches" role="radiogroup" aria-label="Accent color">
+            {@render heading(t("accent"), t("accentHint"))}
+            <div class="swatches" role="radiogroup" aria-label={t("accent")}>
               {#each accents as accent (accent.value)}
                 <button
                   class="swatch"
                   data-accent={accent.value}
                   role="radio"
                   aria-checked={settings.accent === accent.value}
-                  aria-label={accent.label}
-                  title={accent.label}
+                  aria-label={t(accent.label)}
+                  title={t(accent.label)}
                   onclick={() => setAccent(accent.value)}
                 >
                   {#if settings.accent === accent.value}
@@ -369,9 +398,9 @@
           </div>
 
           <div class="row">
-            {@render heading("Text size", "Also Ctrl + and Ctrl -, Ctrl 0 for normal")}
+            {@render heading(t("textSize"), t("textSizeHint"))}
             <Segmented
-              label="Text size"
+              label={t("textSize")}
               options={textSizes}
               value={settings.textSize}
               onchange={setTextSize}
@@ -379,9 +408,9 @@
           </div>
 
           <div class="row">
-            {@render heading("Waveform", "How the song is drawn under the lyrics")}
+            {@render heading(t("waveform"), t("waveformLookHint"))}
             <Segmented
-              label="Waveform"
+              label={t("waveform")}
               options={waveforms}
               value={settings.waveform}
               onchange={setWaveform}
@@ -389,25 +418,22 @@
           </div>
 
           <div class="row">
-            {@render heading("Title bar", "System: your desktop's own frame, shadow and buttons")}
+            {@render heading(t("titleBar"), t("titleBarHint"))}
             <Segmented
-              label="Title bar"
+              label={t("titleBar")}
               options={titleBars}
               value={settings.titleBar}
               onchange={setTitleBar}
             />
           </div>
           {#if titleBarWaits}
-            <p class="note" role="status">The title bar changes the next time LiSync starts.</p>
+            <p class="note" role="status">{t("titleBarNextStart")}</p>
           {/if}
         {:else if app.settingsSection === "lrc"}
           <div class="row inline">
-            {@render heading(
-              "Song tags at the top",
-              "Title, artist and the rest, so players can show them",
-            )}
+            {@render heading(t("songTags"), t("songTagsHint"))}
             <Toggle
-              label="Song tags at the top"
+              label={t("songTags")}
               checked={settings.headerTags.enabled}
               onchange={(on) => setTag("enabled", on)}
             />
@@ -423,44 +449,39 @@
                     disabled={!settings.headerTags.enabled}
                     onchange={(event) => setTag(tag.key, event.currentTarget.checked)}
                   />
-                  <span>{tag.label}</span>
+                  <span>{t(tag.label)}</span>
                   <code>{tag.code}</code>
                 </label>
               {/each}
             </div>
             <div class="preview">
-              <span class="hint">{app.song ? "Preview with this song" : "Preview"}</span>
-              <pre>{#if preview}{preview}{:else}<span class="faint"
-                    >Nothing - the file starts with the lyrics</span
-                  >
-{/if}<span class="faint">[00:12.40]First line of the lyrics</span></pre>
+              <span class="hint">{app.song ? t("previewWithSong") : t("preview")}</span>
+              <pre>{#if preview}{preview}{:else}<span class="faint">{t("noHeader")}</span>
+{/if}<span class="faint">[00:12.40]{t("firstLine")}</span></pre>
             </div>
           </div>
 
           <div class="row">
-            {@render heading("Synced by", "Filled in for every song you open")}
+            {@render heading(t("syncedBy"), t("syncedByHint"))}
             <input
               class="field"
               spellcheck="false"
-              placeholder="Your name"
+              placeholder={t("yourName")}
               value={settings.syncedBy}
               oninput={(event) => setSyncedBy(event.currentTarget.value)}
             />
           </div>
 
           <div class="row">
-            {@render heading(
-              "Several artists",
-              "Names in the audio file are split at these and joined again",
-            )}
+            {@render heading(t("severalArtists"), t("severalArtistsHint"))}
             <div class="artists">
               <div class="chips">
                 {#each settings.artists.separators as separator (separator)}
                   <span class="chip">
                     <code>{separator}</code>
                     <button
-                      aria-label={`Remove ${separator}`}
-                      title="Remove"
+                      aria-label={t("removeSeparator", { separator })}
+                      title={t("remove")}
                       onclick={() => removeSeparator(separator)}
                     >
                       <X size={14} />
@@ -470,8 +491,8 @@
                 <input
                   class="field small"
                   spellcheck="false"
-                  placeholder="Add..."
-                  aria-label="Add a separator"
+                  placeholder={t("add")}
+                  aria-label={t("addSeparator")}
                   bind:value={newSeparator}
                   onkeydown={(event) => {
                     if (event.key === "Enter") {
@@ -482,7 +503,7 @@
                 />
               </div>
               <label class="join">
-                <span class="hint">Join with</span>
+                <span class="hint">{t("joinWith")}</span>
                 <input
                   class="field small"
                   spellcheck="false"
@@ -494,9 +515,9 @@
           </div>
 
           <div class="row">
-            {@render heading("Where to save")}
+            {@render heading(t("whereToSave"))}
             <Segmented
-              label="Where to save"
+              label={t("whereToSave")}
               options={saveLocations}
               value={settings.saveLocation}
               onchange={setSaveLocation}
@@ -504,24 +525,18 @@
           </div>
 
           <div class="row inline">
-            {@render heading(
-              "Ask before replacing",
-              "When an .lrc file with that name is already next to the song",
-            )}
+            {@render heading(t("askBeforeReplacing"), t("askBeforeReplacingHint"))}
             <Toggle
-              label="Ask before replacing"
+              label={t("askBeforeReplacing")}
               checked={settings.askBeforeReplacing}
               onchange={setAskBeforeReplacing}
             />
           </div>
         {:else if app.settingsSection === "sync"}
           <div class="row">
-            {@render heading(
-              "Reaction time",
-              "Each time is set this much earlier, to make up for how fast you press",
-            )}
+            {@render heading(t("reactionTime"), t("reactionTimeHint"))}
             <Stepper
-              label="Reaction time"
+              label={t("reactionTime")}
               value={settings.sync.reactionMs}
               min={0}
               max={500}
@@ -532,9 +547,9 @@
           </div>
 
           <div class="row">
-            {@render heading("Seek step", "The ← → keys and the buttons next to Play")}
+            {@render heading(t("seekStep"), t("seekStepHint"))}
             <Stepper
-              label="Seek step"
+              label={t("seekStep")}
               value={settings.sync.seekMs}
               min={1000}
               max={30000}
@@ -546,11 +561,14 @@
 
           <div class="row">
             {@render heading(
-              "Fine-tune step",
-              `${keysText("nudgeEarlier")}, ${keysText("nudgeLater")} and the time buttons in the Sync tab`,
+              t("nudgeStep"),
+              t("nudgeStepHint", {
+                earlier: keysText("nudgeEarlier"),
+                later: keysText("nudgeLater"),
+              }),
             )}
             <Stepper
-              label="Fine-tune step"
+              label={t("nudgeStep")}
               value={settings.sync.nudgeMs}
               min={10}
               max={1000}
@@ -562,21 +580,21 @@
 
           <div class="row inline">
             {@render heading(
-              "Empty lines are breaks",
-              settings.sync.emptyLinesAreBreaks
-                ? "An empty line between verses gets a time of its own, for an instrumental part"
-                : "Empty lines only separate verses in the text and are skipped when syncing",
+              t("breaks"),
+              settings.sync.emptyLinesAreBreaks ? t("breaksOnHint") : t("breaksOffHint"),
             )}
             <Toggle
-              label="Empty lines are breaks"
+              label={t("breaks")}
               checked={settings.sync.emptyLinesAreBreaks}
               onchange={setBreaks}
             />
           </div>
         {:else if app.settingsSection === "shortcuts"}
           <div class="shortcuts-top">
-            <span class="hint">Click a shortcut, then press the new keys. Esc cancels.</span>
-            <button disabled={!shortcutsChanged} onclick={resetAllShortcuts}>Reset all</button>
+            <span class="hint">{t("shortcutsHint")}</span>
+            <button disabled={!shortcutsChanged} onclick={resetAllShortcuts}>
+              {t("resetShortcuts")}
+            </button>
           </div>
           {#if shortcutNote}
             <p class="note" role="status">{shortcutNote}</p>
@@ -584,15 +602,17 @@
 
           {#each GROUPS as group (group.label)}
             <section class="shortcut-group">
-              <h3>{group.label}</h3>
+              <h3>{t(group.label)}</h3>
               {#each group.actions as action (action)}
                 <div class="shortcut">
                   <span>{labelOf(action)}</span>
                   {#if keysOf(action) !== defaultKeysOf(action)}
+                    {@const defaultKeys = keyLabels(defaultKeysOf(action)).join("+")}
+                    {@const backTo = t("backTo", { keys: defaultKeys })}
                     <button
                       class="restore"
-                      aria-label={`Back to ${keyLabels(defaultKeysOf(action)).join("+")}`}
-                      title={`Back to ${keyLabels(defaultKeysOf(action)).join("+")}`}
+                      aria-label={backTo}
+                      title={backTo}
                       onclick={() => giveKeys(action, defaultKeysOf(action))}
                     >
                       <RotateCcw size={14} />
@@ -601,7 +621,7 @@
                   <button
                     class="keys"
                     class:recording={recording === action}
-                    aria-label={`Shortcut for ${labelOf(action)}`}
+                    aria-label={t("shortcutFor", { action: labelOf(action) })}
                     onclick={() => startRecording(action)}
                     onkeydown={record}
                     onblur={() => {
@@ -611,9 +631,9 @@
                     }}
                   >
                     {#if recording === action}
-                      Press keys...
+                      {t("pressKeys")}
                     {:else if keysOf(action) === ""}
-                      <span class="faint">None</span>
+                      <span class="faint">{t("none")}</span>
                     {:else}
                       {#each keyLabels(keysOf(action)) as key, index (index)}<kbd>{key}</kbd>{/each}
                     {/if}
@@ -622,7 +642,7 @@
               {/each}
             </section>
           {/each}
-          <p class="hint">In text fields the usual keys work as always: Ctrl+Z, arrows, Enter.</p>
+          <p class="hint">{t("textFieldKeys")}</p>
         {/if}
       </div>
     </div>
@@ -630,10 +650,10 @@
     <footer>
       <span class="saved">
         <Check size={14} />
-        Changes are saved right away
+        {t("savedRightAway")}
       </span>
       <form method="dialog">
-        <button class="primary">Done</button>
+        <button class="primary">{t("done")}</button>
       </form>
     </footer>
   </div>
@@ -918,6 +938,25 @@
 
   .field::placeholder {
     color: var(--faint);
+  }
+
+  .select {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .select select {
+    padding-right: 32px;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .select :global(svg) {
+    position: absolute;
+    right: 10px;
+    color: var(--muted);
+    pointer-events: none;
   }
 
   .artists {

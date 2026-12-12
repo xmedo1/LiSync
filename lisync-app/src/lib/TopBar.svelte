@@ -12,13 +12,14 @@
     undo,
     type Tab,
   } from "#lib/app.svelte.js";
+  import { t, type Key } from "#lib/i18n/index.svelte.js";
   import { withKeys } from "#lib/shortcuts.js";
   import logo from "../../src-tauri/icons/128x128.png?no-inline";
 
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "text", label: "Text" },
-    { id: "sync", label: "Sync" },
-    { id: "preview", label: "Preview" },
+  const tabs: { id: Tab; label: Key }[] = [
+    { id: "text", label: "tabText" },
+    { id: "sync", label: "tabSync" },
+    { id: "preview", label: "tabPreview" },
   ];
   const early = $derived(outOfOrder(app.lyrics.lines).filter((mark) => mark).length);
 </script>
@@ -35,9 +36,9 @@
       <button
         class="early"
         onclick={() => (app.tab = "sync")}
-        title="Lines earlier than the line above them - show them in the Sync tab"
+        title={t("outOfOrderHint")}
       >
-        {early} out of order
+        {t("outOfOrder", { count: early })}
       </button>
     {/if}
   </div>
@@ -51,7 +52,7 @@
         onclick={() => (app.tab = tab.id)}
       >
         <span class="number">{index + 1}</span>
-        {tab.label}
+        {t(tab.label)}
       </button>
     {/each}
   </div>
@@ -61,8 +62,8 @@
       class="icon"
       onclick={undo}
       disabled={!app.lyrics.canUndo}
-      aria-label="Undo"
-      title={withKeys("Undo", "undo")}
+      aria-label={t("undo")}
+      title={withKeys(t("undo"), "undo")}
     >
       <Undo2 />
     </button>
@@ -70,24 +71,24 @@
       class="icon"
       onclick={redo}
       disabled={!app.lyrics.canRedo}
-      aria-label="Redo"
-      title={withKeys("Redo", "redo")}
+      aria-label={t("redo")}
+      title={withKeys(t("redo"), "redo")}
     >
       <Redo2 />
     </button>
     <button
       class="icon"
       onclick={() => (app.shortcutsOpen = true)}
-      aria-label="Keyboard shortcuts"
-      title={withKeys("Keyboard shortcuts", "help")}
+      aria-label={t("keyboardShortcuts")}
+      title={withKeys(t("keyboardShortcuts"), "help")}
     >
       <Keyboard />
     </button>
     <button
       class="icon"
       onclick={() => openSettings()}
-      aria-label="Settings"
-      title={withKeys("Settings", "settings")}
+      aria-label={t("settings")}
+      title={withKeys(t("settings"), "settings")}
     >
       <Settings />
     </button>
@@ -95,10 +96,10 @@
       class="primary save"
       onclick={save}
       disabled={!canSave()}
-      title={withKeys("Save LRC", "save")}
+      title={withKeys(t("saveLrc"), "save")}
     >
       <Save />
-      Save LRC
+      {t("saveLrc")}
     </button>
     {#if !app.systemFrame}
       <WindowControls />

@@ -2,6 +2,7 @@
   import { X } from "@lucide/svelte";
   import { fly } from "svelte/transition";
   import { app } from "#lib/app.svelte.js";
+  import { t } from "#lib/i18n/index.svelte.js";
 
   const text = $derived(app.error || app.message);
 
@@ -14,7 +15,7 @@
 {#if text}
   <div class="toast" class:error={app.error !== ""} role="status" transition:fly={{ y: 8, duration: 200 }}>
     <span>{text}</span>
-    <button class="icon" aria-label="Dismiss" title="Dismiss" onclick={dismiss}>
+      <button class="icon" aria-label={t("dismiss")} title={t("dismiss")} onclick={dismiss}>
       <X size={16} />
     </button>
     {#key text}
