@@ -1,7 +1,10 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod crash_log;
 mod error;
+#[cfg(target_os = "linux")]
+mod realtime;
 mod texts;
 
 use std::fs;
@@ -48,6 +51,7 @@ struct AppState {
     song_length: Mutex<Option<Duration>>,
     volume: Mutex<f32>,
     texts: Mutex<Texts>,
+    crash_log: Mutex<Option<String>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -364,7 +368,11 @@ fn load_song(path: &Path, state: &AppState, settings: &Settings) -> AppResult<So
     };
     let previous = lock(&state.song_details).clone();
     let lyrics = change(state, |lyrics| {
-        lyrics.replace_song_details(&previous, &details)
+        if previous == Details::default() {
+            lyrics.fill_details(&details);
+        } else {
+            lyrics.replace_song_details(&previous, &details);
+        }
     });
     *lock(&state.song_details) = details;
     Ok(SongView {
@@ -470,6 +478,20 @@ fn save_session(app: &AppHandle, state: &AppState) -> AppResult<()> {
     let saved = !has_unsaved_changes(state);
     let session = Session::new(audio_path, &lock(&state.lyrics), saved);
     json_file::save(&path, &session).map_err(AppError::from)
+}
+
+// Called shortly after every change, so a crash loses at most a moment of work
+#[tauri::command]
+fn keep_session(app: AppHandle, state: State<'_, AppState>) {
+    if let Err(error) = save_session(&app, &state) {
+        log::error!("Could not save the session: {error:?}");
+    }
+}
+
+// The log file's path when the last run ended in a crash, once
+#[tauri::command]
+fn last_crash(state: State<'_, AppState>) -> Option<String> {
+    lock(&state.crash_log).take()
 }
 
 #[tauri::command]
@@ -883,14 +905,16 @@ fn may_lose_changes(app: &AppHandle, state: &AppState) -> AppResult<bool> {
 }
 
 fn main() -> ExitCode {
+    crash_log::log_panics();
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _folder| {
             if let Some(window) = app.get_webview_window("main")
                 && let Err(error) = window.unminimize().and_then(|()| window.set_focus())
             {
-                eprintln!("Error: {error}");
+                log::error!("Could not show the open window: {error}");
             }
         }))
+        .plugin(crash_log::plugin())
         .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_window_state::Builder::new()
@@ -908,13 +932,13 @@ fn main() -> ExitCode {
                     match may_close(window.app_handle(), &window.state::<AppState>()) {
                         Ok(true) => {
                             if let Err(error) = window.destroy() {
-                                eprintln!("Error: {error}");
+                                log::error!("Could not close the window: {error}");
                             }
                         }
                         Ok(false) => {}
                         Err(error) => {
                             if let Err(error) = window.emit("save-failed", &error) {
-                                eprintln!("Error: {error}");
+                                log::error!("Could not report a failed save: {error}");
                             }
                         }
                     }
@@ -922,12 +946,16 @@ fn main() -> ExitCode {
             }
             WindowEvent::Destroyed => {
                 if let Err(error) = save_session(window.app_handle(), &window.state::<AppState>()) {
-                    eprintln!("Error: {error:?}");
+                    log::error!("Could not save the session: {error:?}");
                 }
+                crash_log::closed(window.app_handle());
             }
             _ => {}
         })
         .setup(|app| {
+            *lock(&app.state::<AppState>().crash_log) = crash_log::start(app.handle());
+            #[cfg(target_os = "linux")]
+            realtime::leave_time_to_slow_down();
             let title_bar = current_settings(app.handle()).title_bar;
             if let Some(config) = app.config().app.windows.first() {
                 WebviewWindowBuilder::from_config(app.handle(), config)?
@@ -948,6 +976,7 @@ fn main() -> ExitCode {
             song_length: Mutex::new(None),
             volume: Mutex::new(DEFAULT_VOLUME),
             texts: Mutex::new(Texts::default()),
+            crash_log: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![
             load_settings,
@@ -958,6 +987,8 @@ fn main() -> ExitCode {
             cover,
             open_lyrics,
             reopen_last_song,
+            keep_session,
+            last_crash,
             preview_lrc_header,
             toggle_pause,
             set_volume,
@@ -994,7 +1025,7 @@ fn main() -> ExitCode {
     match builder.run(tauri::generate_context!()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("Error: {error}");
+            eprintln!("LiSync could not start: {error}");
             ExitCode::FAILURE
         }
     }

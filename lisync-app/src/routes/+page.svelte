@@ -85,6 +85,15 @@
     };
   });
 
+  let sessionTimer: ReturnType<typeof setTimeout> | undefined;
+
+  $effect(() => {
+    void app.lyrics;
+    void app.song;
+    clearTimeout(sessionTimer);
+    sessionTimer = setTimeout(() => void call("keep_session"), 2000);
+  });
+
   $effect(() => {
     const timer = setInterval(() => void updatePosition(), 100);
     return () => clearInterval(timer);
