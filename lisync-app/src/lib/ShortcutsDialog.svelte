@@ -1,6 +1,6 @@
 <script lang="ts">
   import { X } from "@lucide/svelte";
-  import { app } from "#lib/app.svelte.js";
+  import { app, openSettings } from "#lib/app.svelte.js";
   import { t } from "#lib/i18n/index.svelte.js";
   import { GROUPS, keyLabels, keysOf, labelOf } from "#lib/shortcuts.js";
 
@@ -19,6 +19,11 @@
       dialog.close();
     }
   });
+
+  function changeShortcuts() {
+    app.shortcutsOpen = false;
+    openSettings("shortcuts");
+  }
 </script>
 
 {#snippet row(action: string, keys: string[])}
@@ -39,11 +44,14 @@
 >
   <header>
     <h2>{t("keyboardShortcuts")}</h2>
-    <form method="dialog">
-      <button class="icon" aria-label={t("closeShortcuts")} title={t("close")}>
-        <X size={18} />
-      </button>
-    </form>
+    <div class="actions">
+      <button onclick={changeShortcuts}>{t("changeShortcuts")}</button>
+      <form method="dialog">
+        <button class="icon" aria-label={t("closeShortcuts")} title={t("close")}>
+          <X size={18} />
+        </button>
+      </form>
+    </div>
   </header>
   <div class="groups">
     {#each GROUPS as group (group.label)}
@@ -89,6 +97,12 @@
   h2 {
     margin: 0;
     font-size: 17px;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   .icon {

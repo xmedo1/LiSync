@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, call, setTime, settings, waveform } from "#lib/app.svelte.js";
+  import { app, call, outOfOrder, setTime, settings, waveform } from "#lib/app.svelte.js";
   import { Maximize2, ZoomIn, ZoomOut } from "@lucide/svelte";
   import { untrack } from "svelte";
   import { t } from "#lib/i18n/index.svelte.js";
@@ -38,7 +38,9 @@
 
   const duration = $derived(waveform.peaks.length / PEAKS_PER_SECOND);
   const loudest = $derived(loudestWindow(waveform.peaks));
-  const minViewLength = $derived(Math.min(duration, width / (MAX_PIXELS_PER_PEAK * PEAKS_PER_SECOND)));
+  const minViewLength = $derived(
+    Math.min(duration, width / (MAX_PIXELS_PER_PEAK * PEAKS_PER_SECOND)),
+  );
 
   $effect(() => {
     void settings.theme;
@@ -143,6 +145,8 @@
 
     const accent = cssColor(canvas, "--accent");
     const text = cssColor(canvas, "--text");
+    const error = cssColor(canvas, "--error");
+    const early = outOfOrder(app.lyrics.lines);
     context.font = "10px sans-serif";
     app.lyrics.lines.forEach((line, index) => {
       if (line.seconds === null) {
@@ -152,7 +156,13 @@
       if (x < 0 || x > width) {
         return;
       }
-      context.fillStyle = index === app.lyrics.next ? text : accent;
+      if (index === app.lyrics.next) {
+        context.fillStyle = text;
+      } else if (early[index]) {
+        context.fillStyle = error;
+      } else {
+        context.fillStyle = accent;
+      }
       context.fillRect(x, 0, 1, waveHeight);
       context.fillText(String(index + 1), x + 3, 10);
     });
@@ -174,7 +184,10 @@
     const path = new Path2D();
     for (let x = 0; x < width; x += BAR_WIDTH + BAR_GAP) {
       const loudness = average(waveform.peaks, ...peakRange(x, x + BAR_WIDTH + BAR_GAP));
-      const barHeight = Math.max(BAR_WIDTH, Math.min(1, loudness / loudest) * waveHeight * MAX_BAR_HEIGHT);
+      const barHeight = Math.max(
+        BAR_WIDTH,
+        Math.min(1, loudness / loudest) * waveHeight * MAX_BAR_HEIGHT,
+      );
       path.roundRect(x, (waveHeight - barHeight) / 2, BAR_WIDTH, barHeight, BAR_WIDTH / 2);
     }
     return path;
@@ -259,7 +272,7 @@
       dragTo(event);
     } else {
       grabOffset = event.offsetX - timeToX(app.lyrics.lines[marker].seconds ?? 0);
-      call("checkpoint");
+      void call("checkpoint");
     }
   }
 
@@ -284,9 +297,9 @@
     lastDrag = performance.now();
     if (marker === null) {
       app.seconds = seconds;
-      call("seek_to", { seconds });
+      void call("seek_to", { seconds });
     } else {
-      setTime(marker, seconds);
+      void setTime(marker, seconds);
     }
   }
 
@@ -316,7 +329,7 @@
     }
     return sum / (last - first);
   }
-  
+
   function extremes(peaks: [number, number][], start: number, end: number): [number, number] {
     const first = Math.floor(start);
     const last = Math.max(Math.floor(end), first + 1);
@@ -333,7 +346,10 @@
   function loudestWindow(peaks: [number, number][]): number {
     let loudest = 0;
     for (let start = 0; start < peaks.length; start += LOUDEST_WINDOW) {
-      loudest = Math.max(loudest, average(peaks, start, Math.min(start + LOUDEST_WINDOW, peaks.length)));
+      loudest = Math.max(
+        loudest,
+        average(peaks, start, Math.min(start + LOUDEST_WINDOW, peaks.length)),
+      );
     }
     return loudest > 0 ? loudest : 1;
   }

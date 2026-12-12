@@ -10,6 +10,7 @@
   import TextTab from "#lib/TextTab.svelte";
   import Toast from "#lib/Toast.svelte";
   import TopBar from "#lib/TopBar.svelte";
+  import { listen } from "@tauri-apps/api/event";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import Waveform from "#lib/Waveform.svelte";
@@ -41,12 +42,13 @@
     unstamp,
     updatePosition,
   } from "#lib/app.svelte.js";
+  import { describeError } from "#lib/errors.js";
   import { t } from "#lib/i18n/index.svelte.js";
   import { actionOf, keysOfEvent, repeats, type Action } from "#lib/shortcuts.js";
 
-  loadSettings();
+  void loadSettings();
 
-  getCurrentWindow()
+  void getCurrentWindow()
     .isDecorated()
     .then((decorated) => (app.systemFrame = decorated));
 
@@ -56,7 +58,7 @@
   });
 
   $effect(() => {
-    applyTextSize(settings.textSize);
+    void applyTextSize(settings.textSize);
   });
 
   let dropping = $state(false);
@@ -66,16 +68,25 @@
       const type = event.payload.type;
       dropping = type === "enter" || type === "over";
       if (event.payload.type === "drop") {
-        openDropped(event.payload.paths);
+        void openDropped(event.payload.paths);
       }
     });
     return () => {
-      stopListening.then((stop) => stop());
+      void stopListening.then((stop) => stop());
     };
   });
 
   $effect(() => {
-    const timer = setInterval(updatePosition, 100);
+    const stopListening = listen("save-failed", (event) => {
+      app.error = describeError(event.payload);
+    });
+    return () => {
+      void stopListening.then((stop) => stop());
+    };
+  });
+
+  $effect(() => {
+    const timer = setInterval(() => void updatePosition(), 100);
     return () => clearInterval(timer);
   });
 
@@ -96,7 +107,7 @@
     "shiftLater",
   ];
 
-  const run: Record<Action, () => void> = {
+  const run: Record<Action, () => unknown> = {
     playPause: () => call("toggle_pause"),
     seekBack: () => seekStep(false),
     seekForward: () => seekStep(true),
@@ -144,20 +155,30 @@
     const typing =
       (event.target instanceof HTMLInputElement && event.target.type === "text") ||
       event.target instanceof HTMLTextAreaElement;
-    if (typing && action !== "save" && action !== "settings") {
-      return;
+    if (typing) {
+      const withModifier = event.ctrlKey || event.altKey;
+      const allowed = action === "save" || action === "settings";
+      if (!withModifier || !allowed) {
+        return;
+      }
     }
     if (SYNC_TAB_ONLY.includes(action) && app.tab !== "sync") {
       return;
     }
     event.preventDefault();
     if (!event.repeat || repeats(action)) {
-      run[action]();
+      void run[action]();
+    }
+  }
+
+  function blockMenu(event: MouseEvent) {
+    if (!import.meta.env.DEV) {
+      event.preventDefault();
     }
   }
 </script>
 
-<svelte:window onkeydown={onKeyDown} />
+<svelte:window onkeydown={onKeyDown} oncontextmenu={blockMenu} />
 
 <main class:framed={!app.systemFrame}>
   <TopBar />

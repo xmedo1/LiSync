@@ -13,9 +13,14 @@
 </script>
 
 {#if text}
-  <div class="toast" class:error={app.error !== ""} role="status" transition:fly={{ y: 8, duration: 200 }}>
+  <div
+    class="toast"
+    class:error={app.error !== ""}
+    role="status"
+    transition:fly={{ y: 8, duration: 200 }}
+  >
     <span>{text}</span>
-      <button class="icon" aria-label={t("dismiss")} title={t("dismiss")} onclick={dismiss}>
+    <button class="icon" aria-label={t("dismiss")} title={t("dismiss")} onclick={dismiss}>
       <X size={16} />
     </button>
     {#key text}

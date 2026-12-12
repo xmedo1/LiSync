@@ -1,35 +1,51 @@
-# LiSync
-Desktop application for Linux and Windows (soon) that syncs song lyrics line by line and saves them as LRC files.
+<p align="center">
+  <img src="lisync-app/app-icon.svg" width="96" alt="LiSync icon">
+</p>
 
-> **Status:** early development. You can already write, edit and sync lyrics, fix existing LRC files, preview the result and set LiSync up the way you like. Ready-made packages come in later versions.
+<h1 align="center">LiSync</h1>
+
+<p align="center">A desktop app for Linux and Windows that syncs song lyrics line by line and saves them as LRC files.</p>
+
+<p align="center">
+  <img src="docs/screenshot.png" width="800" alt="LiSync syncing a song">
+</p>
 
 ## What it does
 
 Play a song, and press Enter each time a new line of the lyrics starts. LiSync writes down the times and saves them as an `.lrc` file next to the song, which music players and servers such as Jellyfin and Navidrome show as synced lyrics.
 
-## Building
+- **Sync with one key:** Enter gives the next line the current time.
+- **Fix as you go:** take the last time back with Backspace, move a time by a step, drag the line markers on the waveform, and edit, insert, split, join or delete lines. Undo and redo cover every change.
+- **Slow down without the chipmunk effect:** play at 0.5x to 2x with the pitch unchanged.
+- **Instrumental breaks:** an empty line between verses is a break, which gets a time too.
+- **Song tags:** the title, artist and album are read from the audio file, can be edited, and you choose which go at the top of the LRC file.
+- **Your way:** light and dark themes, five accent colors, three text sizes, shortcuts you can change, English and Polish.
+- **Fix existing LRC files:** open one, and LiSync offers it by itself when it sits next to the song.
 
-You need [Rust](https://rustup.rs), [Node.js](https://nodejs.org) 22.17 or newer and, on Linux, the development files for sound (ALSA), the window (WebKitGTK) and Clang, which builds the part that changes the speed:
+LiSync works offline, on your own files. It plays MP3, FLAC, OGG, WAV and M4A.
 
-| System | Command |
+## Install
+
+Download the latest version from [Releases](https://github.com/xmedo1/LiSync/releases):
+
+| System | File |
 |---|---|
-| Debian | `sudo apt install libasound2-dev libwebkit2gtk-4.1-dev libclang-dev` |
-| Fedora | `sudo dnf install alsa-lib-devel webkit2gtk4.1-devel clang-devel` |
-| Arch | `sudo pacman -S alsa-lib webkit2gtk-4.1 clang` |
+| Any Linux | `LiSync_x.y.z_amd64.AppImage`: make it executable (`chmod +x`) and run it |
+| Debian, Ubuntu, Mint | `LiSync_x.y.z_amd64.deb` |
+| Fedora, openSUSE | `LiSync-x.y.z-1.x86_64.rpm` |
+| Windows 10 and 11 | `LiSync_x.y.z_x64-setup.exe` or `LiSync_x.y.z_x64_en-US.msi` |
 
-Building on Windows isn't tested yet.
+The Windows installers aren't signed, so SmartScreen may warn about them: choose **More info**, then **Run anyway**.
+
+Every release has a `SHA256SUMS.txt` file. To check a download, put it in the same folder and run:
 
 ```sh
-git clone https://github.com/xmedo1/LiSync.git
-cd LiSync/lisync-app
-npm ci
-npm run tauri build -- --no-bundle
+sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
-The program is `target/release/lisync-app` in the main folder (`lisync-app.exe` on Windows).
 
 ## Usage
 
-LiSync starts in the Text tab. Open a song with **Choose file...** or drop it on the window; MP3, FLAC, OGG, WAV and M4A files can be played. If an LRC file with the same name is next to the song, LiSync offers to open it. Otherwise load the lyrics with **Load lyrics...**, drop them on the window, or type or paste them into the big text field. The lyrics can be plain text with one lyric line per line, or an LRC file to fix or finish. An empty line between verses is an instrumental break, which can be synced too.
+LiSync starts in the Text tab. Open a song with **Choose file...** or drop it on the window. If an LRC file with the same name is next to the song, LiSync offers to open it. Otherwise load the lyrics with **Load lyrics...**, drop them on the window, or type or paste them into the big text field. The lyrics can be plain text with one lyric line per line, or an LRC file to fix or finish. An empty line between verses is an instrumental break, which can be synced too.
 
 The window has three tabs:
 
@@ -37,11 +53,11 @@ The window has three tabs:
 - **Sync**: give the lines their times. The line with the green frame is the one to stamp next; click any line to make it the next one. The toolbar above the list edits, inserts, splits, joins or deletes that line, plays it up to the next one, and moves its time a little earlier or later, alone or together with every later line.
 - **Preview**: see the synced lyrics like a music player shows them, with the sung line in the middle. Scroll to look around, and click a line to jump to it.
 
-The waveform and the player at the bottom stay in every tab. The speed goes from 0.5x to 2x without changing the pitch, every song starts at 1x, and clicking the speed goes back to 1x.
+The waveform and the player at the bottom stay in every tab. Lines earlier than the line above them are marked red on the waveform too. The speed goes from 0.5x to 2x without changing the pitch, every song starts at 1x, and clicking the speed goes back to 1x. The speaker button next to the volume mutes the sound, and clicking it again brings the volume back.
 
-LiSync asks before closing or loading other lyrics while synced lines aren't saved, and before saving lines without a time or out of order.
+Loading lyrics can be undone like any other change. LiSync asks before closing or loading other lyrics while synced lines aren't saved, before closing while typed lyrics have no times yet (unless LiSync reopens them next time), and before saving lines without a time or out of order.
 
-The keys below are the defaults; every one can be changed in the settings.
+The keys below are the defaults; every one can be changed in the settings, and **Change...** in the keyboard shortcuts window goes straight there. In text fields the usual keys work as always; of LiSync's shortcuts only Save and Settings work there, and only with Ctrl or Alt.
 
 | Key or button | Action |
 |---|---|
@@ -64,6 +80,7 @@ In the Sync tab:
 | Backspace | take back the time of the line above and rewind to 3 s before it |
 | P | play the line from its time to the next line, then pause |
 | F2 or double-click | edit the line's text |
+| Ctrl+Shift+S | split the line at the cursor while editing it |
 | Ctrl+Enter | insert a line below |
 | Ctrl+J | join the line with the next one |
 | Delete | delete the line |
@@ -82,13 +99,44 @@ In the Sync tab:
 
 The gear button in the top bar opens the settings:
 
-- **General**: remember the volume, and reopen the last song and lyrics when LiSync starts.
+- **General**: the language (English, Polish or the system's), remember the volume, and reopen the last song and lyrics when LiSync starts.
 - **Appearance**: the theme (light, dark or the system's), the accent color, the text size, how the waveform is drawn (bars, peaks or a smooth outline) and the title bar (LiSync's own or the system's).
 - **LRC file**: which song tags go at the top of the file, your name for Synced by, how several artists are split and joined, where to save, and whether to ask before replacing a file.
 - **Syncing**: the reaction time taken off every stamp, the seek step, the fine-tune step, and whether empty lines are breaks.
 - **Shortcuts**: change any keyboard shortcut.
 
-They are kept in `~/.config/LiSync/settings.json` on Linux and `%APPDATA%\LiSync\settings.json` on Windows. If that file gets damaged, LiSync keeps it as `settings.damaged.json` and starts with the default settings.
+If the settings file gets damaged, LiSync keeps it as `settings.damaged.json` and starts with the default settings.
+
+## Where LiSync keeps its files
+
+| | Linux | Windows |
+|---|---|---|
+| Settings | `~/.config/LiSync/settings.json` | `%APPDATA%\LiSync\settings.json` |
+| Last song and lyrics, when "Reopen the last song" is on | `~/.config/LiSync/session.json` | `%APPDATA%\LiSync\session.json` |
+| Window size and position | `~/.config/io.github.xmedo1.lisync/.window-state.json` | `%APPDATA%\io.github.xmedo1.lisync\.window-state.json` |
+
+The LRC file goes next to the song, with the same name (`song.mp3` → `song.lrc`), unless you choose "Ask every time" in the settings.
+
+## Building
+
+You need [Rust](https://rustup.rs), [Node.js](https://nodejs.org) 22.17 or newer and, on Linux, the development files for sound (ALSA), the window (WebKitGTK) and Clang, which builds the part that changes the speed:
+
+| System | Command |
+|---|---|
+| Debian | `sudo apt install libasound2-dev libwebkit2gtk-4.1-dev libclang-dev` |
+| Fedora | `sudo dnf install alsa-lib-devel webkit2gtk4.1-devel clang-devel` |
+| Arch | `sudo pacman -S alsa-lib webkit2gtk-4.1 clang` |
+
+For Windows, and for anything else Tauri needs, see the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+
+```sh
+git clone https://github.com/xmedo1/LiSync.git
+cd LiSync/lisync-app
+npm ci
+npm run tauri build
+```
+
+The packages are in `target/release/bundle/` in the main folder, and the program itself is `target/release/lisync-app` (`lisync-app.exe` on Windows).
 
 ## Development
 
@@ -106,11 +154,31 @@ Before opening a pull request, run the same checks as CI:
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-cd lisync-app && npm run check
+cd lisync-app && npm run lint && npm run check
 ```
 
-To run the formatting and clippy checks automatically before every commit:
+`npm run format` formats the frontend. CI also checks the licenses and known vulnerabilities of the Rust dependencies; to do it yourself, install [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) and run `cargo deny check`.
+
+To run the formatting, clippy, lint and type checks automatically before every commit:
 
 ```sh
 git config core.hooksPath .githooks
 ```
+
+## Project layout
+
+```
+lisync-core/          Rust library: playback, speed, lyrics, LRC files, tags, waveform, settings
+lisync-app/
+  src/                the window: Svelte 5 and SvelteKit
+  src-tauri/          the Tauri 2 app, which connects the window to lisync-core
+.github/workflows/    CI and releases
+```
+
+## Built with
+
+[Tauri](https://tauri.app) · [Svelte](https://svelte.dev) · [rodio](https://github.com/RustAudio/rodio) · [Symphonia](https://github.com/pdeljanov/Symphonia) · [lofty](https://github.com/Serial-ATA/lofty-rs) · [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) · [Lucide](https://lucide.dev) icons · [Inter](https://rsms.me/inter/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) fonts
+
+## License
+
+LiSync is free software under the [GNU General Public License v3.0 or later](LICENSE).

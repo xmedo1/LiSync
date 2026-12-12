@@ -3,3 +3,5 @@ set -e
 
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --quiet -- -D warnings
+npm --prefix lisync-app run --silent lint
+npm --prefix lisync-app run --silent check

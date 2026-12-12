@@ -7,7 +7,13 @@ import { dialogTexts, formatNumber, setLanguage, t } from "#lib/i18n/index.svelt
 import { withKeys } from "#lib/shortcuts.js";
 
 export type Line = { text: string; time: string | null; seconds: number | null; edited: boolean };
-export type Details = { title: string; artist: string; album: string; lyricist: string; syncedBy: string };
+export type Details = {
+  title: string;
+  artist: string;
+  album: string;
+  lyricist: string;
+  syncedBy: string;
+};
 export type Lyrics = {
   lines: Line[];
   next: number;
@@ -17,7 +23,13 @@ export type Lyrics = {
   labelLines: number;
   bracketLines: number;
 };
-type Position = { time: string; seconds: number; line: number | null; paused: boolean; finished: boolean };
+type Position = {
+  time: string;
+  seconds: number;
+  line: number | null;
+  paused: boolean;
+  finished: boolean;
+};
 export type Tab = "text" | "sync" | "preview";
 export type Theme = "system" | "light" | "dark";
 export type Accent = "green" | "blue" | "violet" | "orange" | "rose";
@@ -116,22 +128,30 @@ class Waveform {
 
 export const waveform = new Waveform();
 
-export async function call<T>(command: string, args?: Record<string, unknown>): Promise<T | undefined> {
+export async function call<T>(
+  command: string,
+  args?: Record<string, unknown>,
+): Promise<T | undefined> {
   try {
-    app.error = "";
     return await invoke<T>(command, args);
   } catch (error) {
     app.error = describeError(error);
   }
 }
 
-export async function openSong(path?: string) {
+function showMessage(text: string) {
+  app.error = "";
+  app.message = text;
+}
+
+export async function openSong(path?: string, offerLrc = true) {
   const breaks = settings.sync.emptyLinesAreBreaks;
-  const song = await call<Song | null>("open_audio", { path, breaks });
+  const song = await call<Song | null>("open_audio", { path, breaks, offerLrc });
   if (song) {
     showSong(song);
   }
 }
+
 function showSong(song: Song) {
   app.song = song.name;
   app.length = song.length;
@@ -141,8 +161,8 @@ function showSong(song: Song) {
   app.speed = 1;
   showLyrics(song.lyrics);
   app.message = "";
-  loadCover(song.cover_type);
-  loadWaveform(song.name);
+  void loadCover(song.cover_type);
+  void loadWaveform();
 }
 
 export async function closeSong() {
@@ -158,12 +178,15 @@ export async function closeSong() {
   app.speed = 1;
   URL.revokeObjectURL(app.cover);
   app.cover = "";
+  waveformRequest += 1;
   waveform.peaks = [];
   waveform.loading = false;
 }
 
+type Session = { song: Song | null; songError: unknown; lyrics: Lyrics };
+
 async function reopenLastSong() {
-  const session = await call<{ song: Song | null; lyrics: Lyrics } | null>("reopen_last_song", {
+  const session = await call<Session | null>("reopen_last_song", {
     breaks: settings.sync.emptyLinesAreBreaks,
   });
   if (session) {
@@ -171,6 +194,9 @@ async function reopenLastSong() {
       showSong(session.song);
     }
     showLyrics(session.lyrics);
+    if (session.songError) {
+      app.error = describeError(session.songError);
+    }
   }
 }
 
@@ -186,11 +212,15 @@ async function loadCover(type: string | null) {
   }
 }
 
-async function loadWaveform(song: string) {
+let waveformRequest = 0;
+
+async function loadWaveform() {
+  waveformRequest += 1;
+  const request = waveformRequest;
   waveform.peaks = [];
   waveform.loading = true;
   const peaks = await call<[number, number][]>("waveform");
-  if (app.song === song) {
+  if (request === waveformRequest) {
     waveform.loading = false;
     if (peaks) {
       waveform.peaks = peaks;
@@ -215,11 +245,11 @@ export async function openDropped(paths: string[]) {
   const song = paths.find((path) => AUDIO_EXTENSIONS.includes(extension(path)));
   const lyrics = paths.find((path) => LYRICS_EXTENSIONS.includes(extension(path)));
   if (!song && !lyrics) {
-    app.error = "LiSync opens audio files (MP3, FLAC, OGG, WAV, M4A) and lyrics (TXT, LRC)";
+    app.error = t("wrongDrop");
     return;
   }
   if (song) {
-    await openSong(song);
+    await openSong(song, !lyrics);
   }
   if (lyrics) {
     await openLyrics(lyrics);
@@ -280,7 +310,7 @@ export async function unstamp() {
 }
 
 export function seekStep(forward: boolean) {
-  call("seek_step", { forward, stepMs: settings.sync.seekMs });
+  void call("seek_step", { forward, stepMs: settings.sync.seekMs });
 }
 
 export async function moveNext(forward: boolean) {
@@ -326,6 +356,10 @@ export function startEditing(index = app.lyrics.next) {
 export async function finishEditing(text: string) {
   const index = app.editing;
   if (index === null) {
+    return;
+  }
+  if (editingNewLine && text.trim() === "" && !settings.sync.emptyLinesAreBreaks) {
+    await cancelEditing();
     return;
   }
   app.editing = null;
@@ -385,7 +419,7 @@ export async function setTime(index: number, seconds: number) {
 
 export async function clearLyrics() {
   if (await changeLyrics("clear_lyrics")) {
-    app.message = t("lyricsCleared", { undo: withKeys(t("undo"), "undo") });
+    showMessage(t("lyricsCleared", { undo: withKeys(t("undo"), "undo") }));
   }
 }
 
@@ -394,7 +428,12 @@ export async function removeEmptyLines() {
 }
 
 export async function setDetails(details: Details) {
-  await changeLyrics("set_details", details);
+  app.lyrics.details = details;
+  const updated = await call<Lyrics>("set_details", details);
+  if (updated) {
+    updated.details = app.lyrics.details;
+    app.lyrics = updated;
+  }
 }
 
 export const settings: Settings = $state({
@@ -406,7 +445,7 @@ export const settings: Settings = $state({
   titleBar: "custom",
   textSize: "normal",
   waveform: "bars",
-  volume: 1,
+  volume: 0.5,
   headerTags: {
     enabled: true,
     artist: true,
@@ -444,10 +483,10 @@ export async function loadSettings() {
 
 export function setVolume(volume: number) {
   settings.volume = volume;
-  call("set_volume", { volume });
+  void call("set_volume", { volume });
 }
 
-let volumeBeforeMute = 1;
+let volumeBeforeMute = 0.5;
 
 export function toggleMute() {
   if (settings.volume > 0) {
@@ -456,12 +495,12 @@ export function toggleMute() {
   } else {
     setVolume(volumeBeforeMute);
   }
-  saveSettings();
+  void saveSettings();
 }
 
 export function setSpeed(speed: number) {
   app.speed = speed;
-  call("set_speed", { speed });
+  void call("set_speed", { speed });
 }
 
 export function changeSpeed(faster: boolean) {
@@ -486,13 +525,13 @@ export async function applyTextSize(size: TextSize) {
     await getCurrentWebview().setZoom(zoom);
     await getCurrentWindow().setMinSize(new LogicalSize(MIN_WIDTH * zoom, MIN_HEIGHT * zoom));
   } catch (error) {
-    app.error = t("wrongDrop");
+    app.error = describeError(error);
   }
 }
 
 export function setTextSize(size: TextSize) {
   settings.textSize = size;
-  saveSettings();
+  void saveSettings();
 }
 
 // One size bigger or smaller, stopping at both ends
@@ -540,7 +579,7 @@ export async function resetSettings() {
 
 export function applyLanguage() {
   setLanguage(settings.language);
-  call("set_texts", { texts: dialogTexts() });
+  void call("set_texts", { texts: dialogTexts() });
 }
 
 export async function undo() {
@@ -573,7 +612,7 @@ export async function save() {
   }
   const path = await call<string | null>("save_lrc");
   if (path) {
-    app.message = t("saved", { path });
+    showMessage(t("saved", { path }));
   }
 }
 

@@ -22,10 +22,12 @@ use lisync_core::tags::{Cover, FileInfo, read_tags};
 use lisync_core::waveform::load_peaks;
 use serde::Serialize;
 use tauri::ipc::Response;
-use tauri::{AppHandle, Manager, State, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindowBuilder, WindowEvent, Wry};
 use tauri_plugin_dialog::{
-    DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
+    DialogExt, FileDialogBuilder, MessageDialogBuilder, MessageDialogButtons, MessageDialogKind,
+    MessageDialogResult,
 };
+use tauri_plugin_window_state::StateFlags;
 
 use crate::error::{AppError, AppResult};
 use crate::texts::Texts;
@@ -40,6 +42,7 @@ struct AppState {
     history: Mutex<History<Lyrics>>,
     lrc_path: Mutex<Option<PathBuf>>,
     saved_lrc: Mutex<String>,
+    loaded_text: Mutex<String>,
     cover: Mutex<Option<Cover>>,
     song_details: Mutex<Details>,
     song_length: Mutex<Option<Duration>>,
@@ -97,8 +100,10 @@ struct FixedTextView {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct SessionView {
     song: Option<SongView>,
+    song_error: Option<AppError>,
     lyrics: LyricsView,
 }
 
@@ -160,10 +165,37 @@ fn change(state: &AppState, apply: impl FnOnce(&mut Lyrics)) -> LyricsView {
     lyrics_view(&lyrics, &history)
 }
 
+// Like change(), but a burst of typing is one step to undo
+fn change_by_typing(state: &AppState, apply: impl FnOnce(&mut Lyrics)) -> LyricsView {
+    let mut lyrics = lock(&state.lyrics);
+    let before = lyrics.clone();
+    apply(&mut lyrics);
+    let mut history = lock(&state.history);
+    if *lyrics != before {
+        history.record_typing(before, Instant::now());
+    }
+    lyrics_view(&lyrics, &history)
+}
+
+// Dialogs belong to the window: without it, Linux freezes the window and Windows can hide them under it
+fn message_dialog(app: &AppHandle, message: String) -> MessageDialogBuilder<Wry> {
+    let dialog = app.dialog().message(message);
+    match app.get_webview_window("main") {
+        Some(window) => dialog.parent(&window),
+        None => dialog,
+    }
+}
+
+fn file_dialog(app: &AppHandle) -> FileDialogBuilder<Wry> {
+    let dialog = app.dialog().file();
+    match app.get_webview_window("main") {
+        Some(window) => dialog.set_parent(&window),
+        None => dialog,
+    }
+}
+
 fn pick_file(app: &AppHandle, filter: &str, extensions: &[&str]) -> AppResult<Option<PathBuf>> {
-    let picked = app
-        .dialog()
-        .file()
+    let picked = file_dialog(app)
         .add_filter(filter, extensions)
         .blocking_pick_file();
     match picked {
@@ -258,6 +290,7 @@ fn reset_settings(app: AppHandle) -> AppResult<Settings> {
 async fn open_audio(
     path: Option<PathBuf>,
     breaks: bool,
+    offer_lrc: bool,
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> AppResult<Option<SongView>> {
@@ -272,7 +305,8 @@ async fn open_audio(
     let mut song = load_song(&path, &state, &current_settings(&app))?;
     let lrc = path.with_extension("lrc");
     let has_lyrics = !lock(&state.lyrics).lines.is_empty();
-    if !has_lyrics
+    if offer_lrc
+        && !has_lyrics
         && lrc.exists()
         && wants_lrc_next_to_song(&app, &lrc)
         && let Ok(lyrics) = load_lyrics(&lrc, breaks, &state)
@@ -284,8 +318,8 @@ async fn open_audio(
 
 fn wants_lrc_next_to_song(app: &AppHandle, lrc: &Path) -> bool {
     let texts = texts(app);
-    app.dialog()
-        .message(texts.lrc_found_message.replace("{name}", &file_name(lrc)))
+    let message = texts.lrc_found_message.replace("{name}", &file_name(lrc));
+    message_dialog(app, message)
         .title(texts.lrc_found_title)
         .buttons(MessageDialogButtons::OkCancelCustom(
             texts.open,
@@ -351,7 +385,7 @@ async fn open_lyrics(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> AppResult<Option<LyricsView>> {
-    if !may_lose_changes(&app, &state) {
+    if !may_lose_changes(&app, &state)? {
         return Ok(None);
     }
     let path = match path {
@@ -366,17 +400,22 @@ async fn open_lyrics(
 }
 
 fn load_lyrics(path: &Path, breaks: bool, state: &AppState) -> AppResult<LyricsView> {
-    let mut lyrics = Lyrics::load(path)?;
+    let mut loaded = Lyrics::load(path)?;
     if !breaks {
-        lyrics.remove_breaks();
+        loaded.remove_breaks();
     }
-    lyrics.fill_details(&lock(&state.song_details));
-    let mut current = lock(&state.lyrics);
-    *lock(&state.saved_lrc) = lyrics.to_lrc();
-    *current = lyrics;
-    let mut history = lock(&state.history);
-    history.clear();
-    Ok(lyrics_view(&current, &history))
+    loaded.fill_details(&lock(&state.song_details));
+    let saved_lrc = loaded.to_lrc();
+    let loaded_text = text_of(&loaded);
+    let view = change(state, |lyrics| *lyrics = loaded);
+    *lock(&state.saved_lrc) = saved_lrc;
+    *lock(&state.loaded_text) = loaded_text;
+    Ok(view)
+}
+
+fn text_of(lyrics: &Lyrics) -> String {
+    let lines: Vec<&str> = lyrics.lines.iter().map(|line| line.text.as_str()).collect();
+    lines.join("\n")
 }
 
 #[tauri::command]
@@ -393,9 +432,12 @@ async fn reopen_last_song(
         return Ok(None);
     };
 
-    let song = match &session.audio_path {
-        Some(path) => load_song(path, &state, &current_settings(&app)).ok(),
-        None => None,
+    let (song, song_error) = match &session.audio_path {
+        Some(path) => match load_song(path, &state, &current_settings(&app)) {
+            Ok(song) => (Some(song), None),
+            Err(error) => (None, Some(error)),
+        },
+        None => (None, None),
     };
     let saved = session.saved;
     let mut lyrics = lock(&state.lyrics);
@@ -412,6 +454,7 @@ async fn reopen_last_song(
     history.clear();
     Ok(Some(SessionView {
         song,
+        song_error,
         lyrics: lyrics_view(&lyrics, &history),
     }))
 }
@@ -604,17 +647,12 @@ fn set_time(index: usize, seconds: f64, state: State<'_, AppState>) -> AppResult
 
 #[tauri::command]
 fn set_text(text: String, breaks: bool, state: State<'_, AppState>) -> LyricsView {
-    let mut lyrics = lock(&state.lyrics);
-    let before = lyrics.clone();
-    lyrics.set_text(&text);
-    if !breaks {
-        lyrics.remove_breaks();
-    }
-    let mut history = lock(&state.history);
-    if *lyrics != before {
-        history.record_typing(before, Instant::now());
-    }
-    lyrics_view(&lyrics, &history)
+    change_by_typing(&state, |lyrics| {
+        lyrics.set_text(&text);
+        if !breaks {
+            lyrics.remove_breaks();
+        }
+    })
 }
 
 // Like typed text, but always a step of its own to undo
@@ -664,7 +702,7 @@ fn set_details(
         lyricist,
         synced_by,
     };
-    change(&state, |lyrics| lyrics.set_details(details))
+    change_by_typing(&state, |lyrics| lyrics.set_details(details))
 }
 
 #[tauri::command]
@@ -749,8 +787,7 @@ fn may_save_as_it_is(app: &AppHandle, without_time: usize, out_of_order: usize) 
     if problems.is_empty() {
         return true;
     }
-    app.dialog()
-        .message(problems.join("\n"))
+    message_dialog(app, problems.join("\n"))
         .title(texts.save_anyway_title)
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::OkCancelCustom(
@@ -762,8 +799,8 @@ fn may_save_as_it_is(app: &AppHandle, without_time: usize, out_of_order: usize) 
 
 fn may_replace(app: &AppHandle, path: &Path) -> bool {
     let texts = texts(app);
-    app.dialog()
-        .message(texts.replace_message.replace("{name}", &file_name(path)))
+    let message = texts.replace_message.replace("{name}", &file_name(path));
+    message_dialog(app, message)
         .title(texts.replace_title)
         .buttons(MessageDialogButtons::OkCancelCustom(
             texts.replace,
@@ -773,7 +810,7 @@ fn may_replace(app: &AppHandle, path: &Path) -> bool {
 }
 
 fn pick_save_path(app: &AppHandle, suggested: &Path) -> AppResult<Option<PathBuf>> {
-    let mut dialog = app.dialog().file().add_filter("LRC", &["lrc"]);
+    let mut dialog = file_dialog(app).add_filter("LRC", &["lrc"]);
     if let Some(folder) = suggested.parent() {
         dialog = dialog.set_directory(folder);
     }
@@ -795,14 +832,38 @@ fn has_unsaved_changes(state: &AppState) -> bool {
     synced && lyrics.to_lrc() != *lock(&state.saved_lrc)
 }
 
-fn may_lose_changes(app: &AppHandle, state: &AppState) -> bool {
+fn loses_unsynced_text(app: &AppHandle, state: &AppState) -> bool {
+    if current_settings(app).reopen_last_song {
+        return false;
+    }
+    let lyrics = lock(&state.lyrics);
+    let typed = lyrics.lines.iter().any(|line| !line.text.trim().is_empty());
+    let synced = lyrics.lines.iter().any(|line| line.time.is_some());
+    typed && !synced && text_of(&lyrics) != *lock(&state.loaded_text)
+}
+
+fn may_close(app: &AppHandle, state: &AppState) -> AppResult<bool> {
+    if loses_unsynced_text(app, state) {
+        let texts = texts(app);
+        let close = message_dialog(app, texts.unsynced_message)
+            .title(texts.unsynced_title)
+            .kind(MessageDialogKind::Warning)
+            .buttons(MessageDialogButtons::OkCancelCustom(
+                texts.close,
+                texts.cancel,
+            ))
+            .blocking_show();
+        return Ok(close);
+    }
+    may_lose_changes(app, state)
+}
+
+fn may_lose_changes(app: &AppHandle, state: &AppState) -> AppResult<bool> {
     if !has_unsaved_changes(state) {
-        return true;
+        return Ok(true);
     }
     let texts = texts(app);
-    let answer = app
-        .dialog()
-        .message(texts.unsaved_message)
+    let answer = message_dialog(app, texts.unsaved_message)
         .title(texts.unsaved_title)
         .buttons(MessageDialogButtons::YesNoCancelCustom(
             texts.save.clone(),
@@ -813,27 +874,49 @@ fn may_lose_changes(app: &AppHandle, state: &AppState) -> bool {
     // The dialog answers with the label of the clicked button
     match answer {
         MessageDialogResult::Custom(label) if label == texts.save => {
-            matches!(save(app, state), Ok(Some(_)))
+            let saved = save(app, state)?;
+            Ok(saved.is_some())
         }
-        MessageDialogResult::Custom(label) => label == texts.dont_save,
-        _ => false,
+        MessageDialogResult::Custom(label) => Ok(label == texts.dont_save),
+        _ => Ok(false),
     }
 }
 
 fn main() -> ExitCode {
     let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _folder| {
+            if let Some(window) = app.get_webview_window("main")
+                && let Err(error) = window.unminimize().and_then(|()| window.set_focus())
+            {
+                eprintln!("Error: {error}");
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(StateFlags::all() - StateFlags::DECORATIONS - StateFlags::VISIBLE)
+                .build(),
+        )
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. }
-                if has_unsaved_changes(&window.state::<AppState>()) =>
+                if has_unsaved_changes(&window.state::<AppState>())
+                    || loses_unsynced_text(window.app_handle(), &window.state::<AppState>()) =>
             {
                 api.prevent_close();
                 let window = window.clone();
                 std::thread::spawn(move || {
-                    if may_lose_changes(window.app_handle(), &window.state::<AppState>())
-                        && let Err(error) = window.destroy()
-                    {
-                        eprintln!("Error: {error}");
+                    match may_close(window.app_handle(), &window.state::<AppState>()) {
+                        Ok(true) => {
+                            if let Err(error) = window.destroy() {
+                                eprintln!("Error: {error}");
+                            }
+                        }
+                        Ok(false) => {}
+                        Err(error) => {
+                            if let Err(error) = window.emit("save-failed", &error) {
+                                eprintln!("Error: {error}");
+                            }
+                        }
                     }
                 });
             }
@@ -859,6 +942,7 @@ fn main() -> ExitCode {
             history: Mutex::new(History::default()),
             lrc_path: Mutex::new(None),
             saved_lrc: Mutex::new(String::new()),
+            loaded_text: Mutex::new(String::new()),
             cover: Mutex::new(None),
             song_details: Mutex::new(Details::default()),
             song_length: Mutex::new(None),

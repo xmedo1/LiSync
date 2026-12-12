@@ -162,8 +162,7 @@
       value={app.text}
       oninput={(event) => setText(event.currentTarget.value)}
       onkeydown={onKeyDown}
-      onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}
-    ></textarea>
+      onscroll={(event) => (scrollTop = event.currentTarget.scrollTop)}></textarea>
   </div>
 </section>
 

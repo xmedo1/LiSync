@@ -66,6 +66,9 @@ export const en = {
   unsavedMessage: "The synced lines aren't saved.",
   save: "Save",
   dontSave: "Don't save",
+  unsyncedTitle: "Close without saving?",
+  unsyncedMessage:
+    "The lyrics have no times yet, so they can't be saved as LRC. They will be lost when LiSync closes.",
   lrcFoundTitle: "Synced lyrics found",
   lrcFoundMessage: "{name} is next to the song. Open its lyrics to fix or finish them?",
   open: "Open",
@@ -196,6 +199,7 @@ export const en = {
   wheel: "Wheel",
   textFieldKeys: "In text fields the usual keys work as always: Ctrl+Z, arrows, Enter.",
   closeShortcuts: "Close shortcuts",
+  changeShortcuts: "Change...",
 
   // Settings
   settingsSections: "Settings sections",
@@ -277,7 +281,7 @@ export const en = {
   shortcutsHint: "Click a shortcut, then press the new keys. Esc cancels.",
   resetShortcuts: "Reset all",
   reservedKeys: "{keys} is kept for LiSync itself. Try other keys.",
-  keysTaken: "{keys} was taken from \"{action}\", which now has no shortcut.",
+  keysTaken: '{keys} was taken from "{action}", which now has no shortcut.',
   backTo: "Back to {keys}",
   shortcutFor: "Shortcut for {action}",
   pressKeys: "Press keys...",

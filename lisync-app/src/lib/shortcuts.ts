@@ -136,13 +136,13 @@ export function setShortcut(action: Action, keys: string): Action | null {
   }
   settings.shortcuts[action] = keys;
   forgetDefaults();
-  saveSettings();
+  void saveSettings();
   return takenFrom;
 }
 
 export function resetShortcuts() {
   settings.shortcuts = {};
-  saveSettings();
+  void saveSettings();
 }
 
 function forgetDefaults() {

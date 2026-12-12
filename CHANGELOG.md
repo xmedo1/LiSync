@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-12
+
+### Added
+
+- Polish translation; choose the language in the settings or let LiSync follow the system
+- Mute and unmute with the speaker button next to the volume
+- LiSync remembers the window's size, position and whether it was maximized
+- Lines earlier than the line above them are marked red on the waveform
+- A Change... button in the keyboard shortcuts window opens the shortcut settings
+- Packages for every release: AppImage, deb and rpm for Linux, msi and exe installers for Windows, with SHA256 checksums
+- The Windows exe installer in Polish on a Polish system
+
+### Changed
+
+- The app icon is the fox logo, also shown in the top bar in the accent color
+- Loading lyrics is a step you can undo, and choosing a line is not a step anymore
+- Closing LiSync asks first when typed lyrics have no times yet and would be lost
+- Starting LiSync again brings the open window forward instead of opening a second one
+- The first start is at 50% volume
+- In text fields, the Save and Settings shortcuts work only with Ctrl or Alt
+- An error stays until it hides by itself or you close it, instead of going away with the next action
+- An LRC file is saved through a temporary copy, so a failed save never leaves half a file
+
+### Fixed
+
+- Ctrl+S while typing in a song field saves what the field shows
+- The right-click menu is gone, so its Reload can no longer empty the window; F5 and Ctrl+R don't reload it on Windows either
+- Dialogs belong to the LiSync window: on Linux the window no longer freezes while one is open
+- A failed save from the "Save the LRC file?" question is shown instead of being lost
+- The message about a wrong dropped file is translated, and a failed text size change shows its own error
+- An empty inserted line goes away when breaks are off
+- Dropping a song together with lyrics doesn't ask about the LRC file next to the song
+- A song that can't be reopened at the start says why
+- The waveform of an earlier song with the same file name is never shown
+
 ## [0.7.0] - 2026-12-12
 
 ### Added
@@ -198,7 +233,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - File names that aren't valid UTF-8 no longer crash LiSync.
 
-[Unreleased]: https://github.com/xmedo1/LiSync/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/xmedo1/LiSync/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/xmedo1/LiSync/compare/v0.7.0...v1.0.0
 [0.7.0]: https://github.com/xmedo1/LiSync/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/xmedo1/LiSync/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/xmedo1/LiSync/compare/v0.4.0...v0.5.0
