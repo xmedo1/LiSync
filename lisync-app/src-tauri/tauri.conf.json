@@ -30,7 +30,12 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["appimage", "deb", "rpm", "msi", "nsis"],
+    "category": "Music",
+    "shortDescription": "Sync song lyrics line by line and save them as LRC files",
+    "longDescription": "Play a song and press Enter each time a new line of the lyrics starts. LiSync writes down the times and saves them as an LRC file, which music players and servers such as Jellyfin and Navidrome show as synced lyrics.",
+    "publisher": "xmedo1",
+    "homepage": "https://github.com/xmedo1/LiSync",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
