@@ -41,11 +41,17 @@ pub struct Details {
     pub synced_by: String,
 }
 
-#[derive(Clone, Default, PartialEq)]
+#[derive(Clone, Default)]
 pub struct Lyrics {
     pub lines: Vec<Line>,
     next: usize,
     details: Details,
+}
+
+impl PartialEq for Lyrics {
+    fn eq(&self, other: &Self) -> bool {
+        self.lines == other.lines && self.details == other.details
+    }
 }
 
 impl Lyrics {
@@ -671,6 +677,16 @@ mod tests {
         lyrics.move_next(true);
         lyrics.move_next(true);
         assert_eq!(lyrics.next(), 1);
+    }
+
+    #[test]
+    fn moving_next_is_not_a_change() {
+        let mut lyrics = Lyrics::from_text("One\nTwo");
+        let before = lyrics.clone();
+        lyrics.set_next(1);
+        assert!(lyrics == before);
+        lyrics.stamp_next(secs(1));
+        assert!(lyrics != before);
     }
 
     #[test]
