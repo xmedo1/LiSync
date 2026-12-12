@@ -8,12 +8,19 @@ permissions:
 
 jobs:
   notes:
-    name: Release notes
+    name: Version and release notes
     runs-on: ubuntu-latest
     outputs:
       body: ${{ steps.notes.outputs.body }}
     steps:
       - uses: actions/checkout@v7
+      - name: Check that the tag matches the version in Cargo.toml
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "lisync-app") | .version')
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml says $version. Tag v$version instead."
+            exit 1
+          fi
       - name: Take this version's section from the CHANGELOG
         id: notes
         run: |
