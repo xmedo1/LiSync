@@ -447,6 +447,18 @@ export function setVolume(volume: number) {
   call("set_volume", { volume });
 }
 
+let volumeBeforeMute = 1;
+
+export function toggleMute() {
+  if (settings.volume > 0) {
+    volumeBeforeMute = settings.volume;
+    setVolume(0);
+  } else {
+    setVolume(volumeBeforeMute);
+  }
+  saveSettings();
+}
+
 export function setSpeed(speed: number) {
   app.speed = speed;
   call("set_speed", { speed });

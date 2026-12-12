@@ -11,6 +11,7 @@
     setVolume,
     settings,
     SPEEDS,
+    toggleMute,
   } from "#lib/app.svelte.js";
   import { formatNumber, t } from "#lib/i18n/index.svelte.js";
   import { withKeys } from "#lib/shortcuts.js";
@@ -90,12 +91,19 @@
     </button>
   </div>
 
-  <label class="volume" title={t("volume")}>
-    {#if settings.volume === 0}
-      <VolumeX />
-    {:else}
-      <Volume2 />
-    {/if}
+  <div class="volume">
+    <button
+      class="icon"
+      onclick={toggleMute}
+      aria-label={settings.volume === 0 ? t("unmute") : t("mute")}
+      title={settings.volume === 0 ? t("unmute") : t("mute")}
+    >
+      {#if settings.volume === 0}
+        <VolumeX />
+      {:else}
+        <Volume2 />
+      {/if}
+    </button>
     <input
       type="range"
       min="0"
@@ -104,9 +112,10 @@
       value={settings.volume}
       oninput={(event) => setVolume(event.currentTarget.valueAsNumber)}
       onchange={saveSettings}
+      title={t("volume")}
       aria-label={t("volume")}
     />
-  </label>
+  </div>
 </footer>
 
 <style>
@@ -188,8 +197,7 @@
   .volume {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
-    color: var(--muted);
+    gap: 0.25rem;
   }
 
   .volume :global(svg) {

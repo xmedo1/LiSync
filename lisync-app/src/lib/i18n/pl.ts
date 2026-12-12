@@ -35,6 +35,8 @@ export const pl: Messages = {
   slower: "Wolniej",
   faster: "Szybciej",
   volume: "Głośność",
+  mute: "Wycisz",
+  unmute: "Odcisz",
 
   // Messages
   dismiss: "Zamknij",
