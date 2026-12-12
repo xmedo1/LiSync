@@ -3,6 +3,8 @@
 
 mod crash_log;
 mod error;
+#[cfg(target_os = "linux")]
+mod realtime;
 mod texts;
 
 use std::fs;
@@ -952,6 +954,8 @@ fn main() -> ExitCode {
         })
         .setup(|app| {
             *lock(&app.state::<AppState>().crash_log) = crash_log::start(app.handle());
+            #[cfg(target_os = "linux")]
+            realtime::leave_time_to_slow_down();
             let title_bar = current_settings(app.handle()).title_bar;
             if let Some(config) = app.config().app.windows.first() {
                 WebviewWindowBuilder::from_config(app.handle(), config)?
