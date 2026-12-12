@@ -1,15 +1,16 @@
 <script lang="ts">
   import { X } from "@lucide/svelte";
   import { app } from "#lib/app.svelte.js";
+  import { t } from "#lib/i18n/index.svelte.js";
   import { GROUPS, keyLabels, keysOf, labelOf } from "#lib/shortcuts.js";
 
   let dialog: HTMLDialogElement | undefined = $state();
 
-  const view = [
-    { action: "Larger or smaller text", keys: ["Ctrl", "+", "-"] },
-    { action: "Normal text size", keys: ["Ctrl", "0"] },
-    { action: "Zoom the waveform", keys: ["Ctrl", "Wheel"] },
-  ];
+  const view = $derived([
+    { action: t("textSizeKeys"), keys: ["Ctrl", "+", "-"] },
+    { action: t("normalTextSize"), keys: ["Ctrl", "0"] },
+    { action: t("zoomWaveform"), keys: ["Ctrl", t("wheel")] },
+  ]);
 
   $effect(() => {
     if (app.shortcutsOpen && !dialog?.open) {
@@ -31,11 +32,15 @@
   </div>
 {/snippet}
 
-<dialog bind:this={dialog} aria-label="Keyboard shortcuts" onclose={() => (app.shortcutsOpen = false)}>
+<dialog
+  bind:this={dialog}
+  aria-label={t("keyboardShortcuts")}
+  onclose={() => (app.shortcutsOpen = false)}
+>
   <header>
-    <h2>Keyboard shortcuts</h2>
+    <h2>{t("keyboardShortcuts")}</h2>
     <form method="dialog">
-      <button class="icon" aria-label="Close shortcuts" title="Close">
+      <button class="icon" aria-label={t("closeShortcuts")} title={t("close")}>
         <X size={18} />
       </button>
     </form>
@@ -43,20 +48,20 @@
   <div class="groups">
     {#each GROUPS as group (group.label)}
       <section>
-        <h3>{group.label}</h3>
+        <h3>{t(group.label)}</h3>
         {#each group.actions as action (action)}
           {@render row(labelOf(action), keyLabels(keysOf(action)))}
         {/each}
       </section>
     {/each}
     <section>
-      <h3>View</h3>
+      <h3>{t("groupView")}</h3>
       {#each view as shortcut (shortcut.action)}
         {@render row(shortcut.action, shortcut.keys)}
       {/each}
     </section>
   </div>
-  <p class="hint">In text fields the usual keys work as always: Ctrl+Z, arrows, Enter.</p>
+  <p class="hint">{t("textFieldKeys")}</p>
 </dialog>
 
 <style>

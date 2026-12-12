@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Music } from "@lucide/svelte";
   import { app } from "#lib/app.svelte.js";
+  import { t } from "#lib/i18n/index.svelte.js";
 </script>
 
 <div class="card" title={app.song}>
@@ -10,8 +11,8 @@
     <div class="no-cover"><Music /></div>
   {/if}
   <div class="text">
-    <span class="title">{app.title ?? "Unknown title"}</span>
-    <span class="artist">{app.artist ?? "Unknown artist"}</span>
+    <span class="title">{app.title ?? t("unknownTitle")}</span>
+    <span class="artist">{app.artist ?? t("unknownArtist")}</span>
   </div>
 </div>
 

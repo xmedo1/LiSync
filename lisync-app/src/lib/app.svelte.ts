@@ -3,6 +3,7 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { describeDamagedSettings, describeError } from "#lib/errors.js";
+import { dialogTexts, formatNumber, setLanguage, t } from "#lib/i18n/index.svelte.js";
 import { withKeys } from "#lib/shortcuts.js";
 
 export type Line = { text: string; time: string | null; seconds: number | null; edited: boolean };
@@ -37,6 +38,7 @@ export type HeaderTags = {
 };
 // Must match `Settings` in lisync-core/src/settings.rs
 export type Settings = {
+  language: string;
   rememberVolume: boolean;
   reopenLastSong: boolean;
   theme: Theme;
@@ -383,7 +385,7 @@ export async function setTime(index: number, seconds: number) {
 
 export async function clearLyrics() {
   if (await changeLyrics("clear_lyrics")) {
-    app.message = `Lyrics cleared. ${withKeys("Undo", "undo")} brings them back.`;
+    app.message = t("lyricsCleared", { undo: withKeys(t("undo"), "undo") });
   }
 }
 
@@ -396,6 +398,7 @@ export async function setDetails(details: Details) {
 }
 
 export const settings: Settings = $state({
+  language: "system",
   rememberVolume: true,
   reopenLastSong: false,
   theme: "system",
@@ -429,6 +432,7 @@ export async function loadSettings() {
   if (loaded) {
     Object.assign(settings, loaded.settings);
   }
+  applyLanguage();
   setVolume(settings.volume);
   if (settings.reopenLastSong) {
     await reopenLastSong();
@@ -470,7 +474,7 @@ export async function applyTextSize(size: TextSize) {
     await getCurrentWebview().setZoom(zoom);
     await getCurrentWindow().setMinSize(new LogicalSize(MIN_WIDTH * zoom, MIN_HEIGHT * zoom));
   } catch (error) {
-    app.error = String(error);
+    app.error = t("wrongDrop");
   }
 }
 
@@ -505,7 +509,7 @@ export async function setBreaks(breaks: boolean) {
 }
 
 export function formatStep(ms: number) {
-  return `${ms / 1000} s`;
+  return `${formatNumber(ms / 1000)} s`;
 }
 
 export function openSettings(section: SettingsSection = "general") {
@@ -517,8 +521,14 @@ export async function resetSettings() {
   const defaults = await call<Settings>("reset_settings");
   if (defaults) {
     Object.assign(settings, defaults);
+    applyLanguage();
     setVolume(settings.volume);
   }
+}
+
+export function applyLanguage() {
+  setLanguage(settings.language);
+  call("set_texts", { texts: dialogTexts() });
 }
 
 export async function undo() {
@@ -551,7 +561,7 @@ export async function save() {
   }
   const path = await call<string | null>("save_lrc");
   if (path) {
-    app.message = `Saved ${path}`;
+    app.message = t("saved", { path });
   }
 }
 

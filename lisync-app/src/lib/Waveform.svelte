@@ -2,6 +2,7 @@
   import { app, call, setTime, settings, waveform } from "#lib/app.svelte.js";
   import { Maximize2, ZoomIn, ZoomOut } from "@lucide/svelte";
   import { untrack } from "svelte";
+  import { t } from "#lib/i18n/index.svelte.js";
 
   const BAR_WIDTH = 3;
   const BAR_GAP = 2;
@@ -344,28 +345,28 @@
       <button
         onclick={() => zoomButton(1 / BUTTON_ZOOM)}
         disabled={viewLength <= minViewLength}
-        aria-label="Zoom in"
-        title="Zoom in"
+        aria-label={t("zoomIn")}
+        title={t("zoomIn")}
       >
         <ZoomIn />
       </button>
       <button
         onclick={() => zoomButton(BUTTON_ZOOM)}
         disabled={viewLength >= duration}
-        aria-label="Zoom out"
-        title="Zoom out"
+        aria-label={t("zoomOut")}
+        title={t("zoomOut")}
       >
         <ZoomOut />
       </button>
       <button
         onclick={() => setView(0, duration)}
         disabled={viewLength >= duration}
-        aria-label="Show the whole song"
-        title="Show the whole song"
+        aria-label={t("wholeSong")}
+        title={t("wholeSong")}
       >
         <Maximize2 />
       </button>
-      <span class="hint"><kbd>Ctrl</kbd> + wheel: zoom · wheel: scroll</span>
+      <span class="hint"><kbd>Ctrl</kbd> {t("waveformHint")}</span>
     </div>
     <div class="area">
       <canvas
@@ -380,7 +381,7 @@
         onwheel={onWheel}
       ></canvas>
       {#if waveform.loading}
-        <span class="loading">Computing the waveform...</span>
+        <span class="loading">{t("computingWaveform")}</span>
       {/if}
     </div>
   </div>

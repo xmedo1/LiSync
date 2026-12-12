@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Copy, Minus, Square, X } from "@lucide/svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { t } from "#lib/i18n/index.svelte.js";
 
   const appWindow = getCurrentWindow();
   let maximized = $state(false);
@@ -18,12 +19,12 @@
 </script>
 
 <div class="window-controls">
-  <button aria-label="Minimize" title="Minimize" onclick={() => appWindow.minimize()}>
+  <button aria-label={t("minimize")} title={t("minimize")} onclick={() => appWindow.minimize()}>
     <Minus />
   </button>
   <button
-    aria-label={maximized ? "Restore" : "Maximize"}
-    title={maximized ? "Restore" : "Maximize"}
+    aria-label={maximized ? t("restore") : t("maximize")}
+    title={maximized ? t("restore") : t("maximize")}
     onclick={() => appWindow.toggleMaximize()}
   >
     {#if maximized}
@@ -32,7 +33,12 @@
       <Square />
     {/if}
   </button>
-  <button class="close" aria-label="Close" title="Close" onclick={() => appWindow.close()}>
+  <button
+    class="close"
+    aria-label={t("close")}
+    title={t("close")}
+    onclick={() => appWindow.close()}
+  >
     <X />
   </button>
 </div>

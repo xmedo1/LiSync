@@ -10,21 +10,22 @@
     type Details,
     type FileInfo,
   } from "#lib/app.svelte.js";
+  import { formatNumber, t, type Key } from "#lib/i18n/index.svelte.js";
 
-  type Field = { key: keyof Details; label: string; tag: string; placeholder?: string; wide?: boolean };
+  type Field = { key: keyof Details; label: Key; tag: string; placeholder?: Key; wide?: boolean };
 
   const fields: Field[] = [
-    { key: "title", label: "Title", tag: "[ti]" },
+    { key: "title", label: "title", tag: "[ti]" },
     {
       key: "artist",
-      label: "Artist",
+      label: "artist",
       tag: "[ar]",
-      placeholder: "Several? Separate with commas",
+      placeholder: "artistPlaceholder",
       wide: true,
     },
-    { key: "album", label: "Album", tag: "[al]" },
-    { key: "lyricist", label: "Lyrics by", tag: "[au]", placeholder: "Songwriter (optional)" },
-    { key: "syncedBy", label: "Synced by", tag: "[by]", placeholder: "Your name" },
+    { key: "album", label: "album", tag: "[al]" },
+    { key: "lyricist", label: "lyricist", tag: "[au]", placeholder: "lyricistPlaceholder" },
+    { key: "syncedBy", label: "syncedBy", tag: "[by]", placeholder: "yourName" },
   ];
 
   const shownFields = $derived(
@@ -32,7 +33,7 @@
   );
 
   function kilohertz(hz: number) {
-    return `${Number((hz / 1000).toFixed(1))} kHz`;
+    return `${formatNumber(hz / 1000, { maximumFractionDigits: 1 })} kHz`;
   }
 
   function quality(file: FileInfo) {
@@ -53,14 +54,18 @@
   function moreDetails(file: FileInfo, length: string | null) {
     const parts: string[] = [];
     if (file.channels === 1) {
-      parts.push("mono");
+      parts.push(t("mono"));
     } else if (file.channels === 2) {
-      parts.push("stereo");
+      parts.push(t("stereo"));
     } else if (file.channels !== null) {
-      parts.push(`${file.channels} channels`);
+      parts.push(t("channels", { count: file.channels }));
     }
     if (file.size !== null) {
-      parts.push(`${(file.size / 1_000_000).toFixed(1)} MB`);
+      const megabytes = formatNumber(file.size / 1_000_000, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
+      parts.push(`${megabytes} MB`);
     }
     if (length !== null) {
       parts.push(length.split(".")[0]);
@@ -78,7 +83,7 @@
     <div class="file">
       <div class="about">
         {#if app.cover}
-          <img src={app.cover} alt="Album art" />
+          <img src={app.cover} alt={t("albumArt")} />
         {:else}
           <div class="no-cover"><Music /></div>
         {/if}
@@ -91,11 +96,11 @@
         </div>
       </div>
       <div class="actions">
-        <button class="change" onclick={() => openSong()}>Change file...</button>
+        <button class="change" onclick={() => openSong()}>{t("changeFile")}</button>
         <button
           class="close"
-          aria-label="Close the audio file"
-          title="Close the audio file (the lyrics stay)"
+          aria-label={t("closeAudio")}
+          title={t("closeAudioHint")}
           onclick={closeSong}
         >
           <X size={16} />
@@ -106,22 +111,20 @@
       {#each shownFields as field (field.key)}
         <label class:wide={field.wide}>
           <span class="label">
-            {field.label}
+            {t(field.label)}
             <code>{field.tag}</code>
           </span>
           <input
             spellcheck="false"
             value={app.lyrics.details[field.key]}
-            placeholder={field.placeholder}
+            placeholder={field.placeholder && t(field.placeholder)}
             onchange={(event) => onFieldChange(event, field.key)}
           />
         </label>
       {:else}
         <p class="tags-off">
-          {settings.headerTags.enabled
-            ? "All song tags are turned off."
-            : "Tags are off - the LRC file will have only the lyrics."}
-          <button class="link" onclick={() => openSettings("lrc")}>Settings</button>
+          {settings.headerTags.enabled ? t("allTagsOff") : t("tagsOff")}
+          <button class="link" onclick={() => openSettings("lrc")}>{t("settings")}</button>
         </p>
       {/each}
     </div>
@@ -130,10 +133,10 @@
   <section class="card empty">
     <div class="drop-icon"><Music size={28} /></div>
     <div class="text">
-      <span class="heading">Load an audio file</span>
-      <span class="hint">MP3, FLAC, OGG, WAV or M4A - or drop it anywhere on this window</span>
+      <span class="heading">{t("loadAudio")}</span>
+      <span class="hint">{t("loadAudioHint")}</span>
     </div>
-    <button class="primary choose" onclick={() => openSong()}>Choose file...</button>
+    <button class="primary choose" onclick={() => openSong()}>{t("chooseFile")}</button>
   </section>
 {/if}
 

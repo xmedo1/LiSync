@@ -10,6 +10,7 @@
     type Line,
   } from "#lib/app.svelte.js";
   import Keys from "#lib/Keys.svelte";
+  import { t } from "#lib/i18n/index.svelte.js";
   import { keysOf, keysOfEvent } from "#lib/shortcuts.js";
 
   let list: HTMLOListElement | undefined = $state();
@@ -54,17 +55,31 @@
     class:edited={line.edited}
     class:early={early[index]}
     title={early[index]
-      ? "Earlier than the line above"
+      ? t("earlierThanAbove")
       : line.edited
-        ? "Text changed after syncing"
+        ? t("changedAfterSync")
         : undefined}
   >
     {line.time ?? "--:--.--"}
   </span>
 {/snippet}
 
+{#snippet stampHint(line: Line)}
+  <span class="hint">
+    {#if line.text === ""}
+      <Keys action="stamp" />
+      {t("whenSingingStops")}
+      <Keys action="nextLine" />
+      {t("hintSkip")}
+    {:else}
+      <Keys action="stamp" />
+      {t("onFirstWord")}
+    {/if}
+  </span>
+{/snippet}
+
 {#if app.lyrics.lines.length === 0}
-  <p class="no-lyrics">Add the lyrics in the Text tab first.</p>
+  <p class="no-lyrics">{t("addLyricsFirst")}</p>
 {:else}
   <ol bind:this={list}>
     {#each app.lyrics.lines as line, index}
@@ -80,20 +95,14 @@
               id="line-editor"
               class="text"
               spellcheck="false"
-              aria-label={`Text of line ${index + 1}`}
-              placeholder="Empty: an instrumental break"
+              aria-label={t("lineText", { number: index + 1 })}
+              placeholder={t("breakPlaceholder")}
               value={line.text}
               use:focus
               onkeydown={onEditKey}
               onblur={(event) => finishEditing(event.currentTarget.value)}
             />
-            <span class="hint">
-                {#if line.text === ""}
-                  <Keys action="stamp" /> when the singing stops <Keys action="nextLine" /> skip
-                {:else}
-                  <Keys action="stamp" /> on the first word
-                {/if}
-              </span>
+            {@render stampHint(line)}
           </div>
         {:else}
           <button
@@ -103,18 +112,12 @@
           >
             {@render numberAndTime(line, index)}
             {#if line.text === ""}
-              <span class="text break">♪ break</span>
+              <span class="text break">♪ {t("instrumentalBreak")}</span>
             {:else}
               <span class="text">{line.text}</span>
             {/if}
             {#if index === app.lyrics.next}
-              <span class="hint">
-                {#if line.text === ""}
-                  <kbd>Enter</kbd> when the singing stops <kbd>↓</kbd> skip
-                {:else}
-                  <kbd>Enter</kbd> on the first word
-                {/if}
-              </span>
+              {@render stampHint(line)}
             {/if}
           </button>
         {/if}

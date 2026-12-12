@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Minus, Plus } from "@lucide/svelte";
+  import { formatNumber, t } from "#lib/i18n/index.svelte.js";
 
   let {
     label,
@@ -20,7 +21,7 @@
   } = $props();
 
   const scale = $derived(unit === "s" ? 1000 : 1);
-  const shown = $derived(String(value / scale));
+  const shown = $derived(formatNumber(value / scale, { useGrouping: false }));
 
   function clamp(ms: number) {
     return Math.min(Math.max(ms, min), max);
@@ -58,7 +59,7 @@
 </script>
 
 <div class="stepper" role="group" aria-label={label}>
-  <button aria-label="Less" disabled={value <= min} onclick={() => change(-1)}>
+  <button aria-label={t("less")} disabled={value <= min} onclick={() => change(-1)}>
     <Minus size={16} />
   </button>
   <label>
@@ -72,7 +73,7 @@
     />
     <span>{unit}</span>
   </label>
-  <button aria-label="More" disabled={value >= max} onclick={() => change(1)}>
+  <button aria-label={t("more")} disabled={value >= max} onclick={() => change(1)}>
     <Plus size={16} />
   </button>
 </div>
