@@ -32,30 +32,45 @@
   --accent: light-dark(#047857, #34d399);
   --accent-soft: light-dark(rgb(4 120 87 / 0.1), rgb(52 211 153 / 0.14));
   --wave-played: light-dark(#7fbfa5, #2e7a5f);
+  --logo-light: #34d399;
+  --logo-dark: #047857;
+  --logo-ink: #064e3b;
 }
 
 [data-accent="blue"] {
   --accent: light-dark(#1d4ed8, #60a5fa);
   --accent-soft: light-dark(rgb(29 78 216 / 0.1), rgb(96 165 250 / 0.14));
   --wave-played: light-dark(#8fb0e8, #2f5a96);
+  --logo-light: #60a5fa;
+  --logo-dark: #1d4ed8;
+  --logo-ink: #1e3a8a;
 }
 
 [data-accent="violet"] {
   --accent: light-dark(#6d28d9, #a78bfa);
   --accent-soft: light-dark(rgb(109 40 217 / 0.1), rgb(167 139 250 / 0.14));
   --wave-played: light-dark(#b4a3e6, #5b4a99);
+  --logo-light: #a78bfa;
+  --logo-dark: #6d28d9;
+  --logo-ink: #4c1d95;
 }
 
 [data-accent="orange"] {
   --accent: light-dark(#c2410c, #fb923c);
   --accent-soft: light-dark(rgb(194 65 12 / 0.1), rgb(251 146 60 / 0.14));
   --wave-played: light-dark(#e8ae8c, #8f5330);
+  --logo-light: #fb923c;
+  --logo-dark: #c2410c;
+  --logo-ink: #7c2d12;
 }
 
 [data-accent="rose"] {
   --accent: light-dark(#be123c, #fb7185);
   --accent-soft: light-dark(rgb(190 18 60 / 0.1), rgb(251 113 133 / 0.14));
   --wave-played: light-dark(#e89aab, #8f3d50);
+  --logo-light: #fb7185;
+  --logo-dark: #be123c;
+  --logo-ink: #881337;
 }
 
 body {
