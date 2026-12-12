@@ -3,6 +3,7 @@ name = "lisync-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish = false
 
 [dependencies]
 lofty = "0.26.0"
