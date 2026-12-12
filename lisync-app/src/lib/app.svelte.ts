@@ -142,7 +142,7 @@ function showSong(song: Song) {
   showLyrics(song.lyrics);
   app.message = "";
   loadCover(song.cover_type);
-  loadWaveform(song.name);
+  loadWaveform();
 }
 
 export async function closeSong() {
@@ -158,6 +158,7 @@ export async function closeSong() {
   app.speed = 1;
   URL.revokeObjectURL(app.cover);
   app.cover = "";
+  waveformRequest += 1;
   waveform.peaks = [];
   waveform.loading = false;
 }
@@ -186,11 +187,15 @@ async function loadCover(type: string | null) {
   }
 }
 
-async function loadWaveform(song: string) {
+let waveformRequest = 0;
+
+async function loadWaveform() {
+  waveformRequest += 1;
+  const request = waveformRequest;
   waveform.peaks = [];
   waveform.loading = true;
   const peaks = await call<[number, number][]>("waveform");
-  if (app.song === song) {
+  if (request === waveformRequest) {
     waveform.loading = false;
     if (peaks) {
       waveform.peaks = peaks;
