@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::Result;
 use crate::json_file;
 
-pub const DEFAULT_VOLUME: f32 = 1.0;
+pub const DEFAULT_VOLUME: f32 = 0.5;
 
 #[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

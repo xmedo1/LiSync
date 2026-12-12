@@ -430,7 +430,7 @@ export const settings: Settings = $state({
   titleBar: "custom",
   textSize: "normal",
   waveform: "bars",
-  volume: 1,
+  volume: 0.5,
   headerTags: {
     enabled: true,
     artist: true,
@@ -471,7 +471,7 @@ export function setVolume(volume: number) {
   call("set_volume", { volume });
 }
 
-let volumeBeforeMute = 1;
+let volumeBeforeMute = 0.5;
 
 export function toggleMute() {
   if (settings.volume > 0) {
