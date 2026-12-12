@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-13
+
+### Fixed
+
+- On some Linux systems LiSync could close by itself during playback, when a WebKitGTK thread used too much real-time CPU
+
 ## [1.0.1] - 2026-12-13
 
 ### Added
@@ -15,7 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- On some Linux systems LiSync could close by itself during playback, when a WebKitGTK thread used too much real-time CPU
 - The session is saved a moment after every change, so a crash no longer loses the lyrics and song fields
 - Opening another song brings its own title, artist, album and lyricist instead of the ones from an earlier song
 
@@ -245,7 +250,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - File names that aren't valid UTF-8 no longer crash LiSync.
 
-[Unreleased]: https://github.com/xmedo1/LiSync/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/xmedo1/LiSync/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/xmedo1/LiSync/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/xmedo1/LiSync/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/xmedo1/LiSync/compare/v0.7.0...v1.0.0
 [0.7.0]: https://github.com/xmedo1/LiSync/compare/v0.6.0...v0.7.0
