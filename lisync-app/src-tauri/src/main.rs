@@ -27,6 +27,7 @@ use tauri_plugin_dialog::{
     DialogExt, FileDialogBuilder, MessageDialogBuilder, MessageDialogButtons, MessageDialogKind,
     MessageDialogResult,
 };
+use tauri_plugin_window_state::StateFlags;
 
 use crate::error::{AppError, AppResult};
 use crate::texts::Texts;
@@ -884,6 +885,11 @@ fn may_lose_changes(app: &AppHandle, state: &AppState) -> AppResult<bool> {
 fn main() -> ExitCode {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(StateFlags::all() - StateFlags::DECORATIONS - StateFlags::VISIBLE)
+                .build(),
+        )
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. }
                 if has_unsaved_changes(&window.state::<AppState>())

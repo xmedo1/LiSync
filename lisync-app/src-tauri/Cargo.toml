@@ -12,6 +12,7 @@ lisync-core = { path = "../../lisync-core" }
 serde = { version = "1.0.229", features = ["derive"] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2.9.0"
+tauri-plugin-window-state = "2.5.1"
 
 [lints]
 workspace = true
