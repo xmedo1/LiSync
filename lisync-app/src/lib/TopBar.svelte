@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Keyboard, Redo2, Save, Settings, Undo2 } from "@lucide/svelte";
+  import Logo from "#lib/Logo.svelte";
   import SongCard from "#lib/SongCard.svelte";
   import WindowControls from "#lib/WindowControls.svelte";
   import {
@@ -14,7 +15,6 @@
   } from "#lib/app.svelte.js";
   import { t, type Key } from "#lib/i18n/index.svelte.js";
   import { withKeys } from "#lib/shortcuts.js";
-  import logo from "../../src-tauri/icons/128x128.png?no-inline";
 
   const tabs: { id: Tab; label: Key }[] = [
     { id: "text", label: "tabText" },
@@ -26,7 +26,7 @@
 
 <header data-tauri-drag-region="deep">
   <div class="song">
-    <img class="logo" src={logo} alt="" />
+    <Logo size={36} />
     {#if app.song && app.tab !== "text"}
       <SongCard />
     {:else}
@@ -126,12 +126,6 @@
     gap: 14px;
     min-width: 0;
     overflow: hidden;
-  }
-
-  .logo {
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
   }
 
   .app-name {
