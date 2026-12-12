@@ -155,8 +155,12 @@
     const typing =
       (event.target instanceof HTMLInputElement && event.target.type === "text") ||
       event.target instanceof HTMLTextAreaElement;
-    if (typing && action !== "save" && action !== "settings") {
-      return;
+    if (typing) {
+      const withModifier = event.ctrlKey || event.altKey;
+      const allowed = action === "save" || action === "settings";
+      if (!withModifier || !allowed) {
+        return;
+      }
     }
     if (SYNC_TAB_ONLY.includes(action) && app.tab !== "sync") {
       return;
