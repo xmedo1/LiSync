@@ -161,8 +161,8 @@ function showSong(song: Song) {
   app.speed = 1;
   showLyrics(song.lyrics);
   app.message = "";
-  loadCover(song.cover_type);
-  loadWaveform();
+  void loadCover(song.cover_type);
+  void loadWaveform();
 }
 
 export async function closeSong() {
@@ -310,7 +310,7 @@ export async function unstamp() {
 }
 
 export function seekStep(forward: boolean) {
-  call("seek_step", { forward, stepMs: settings.sync.seekMs });
+  void call("seek_step", { forward, stepMs: settings.sync.seekMs });
 }
 
 export async function moveNext(forward: boolean) {
@@ -483,7 +483,7 @@ export async function loadSettings() {
 
 export function setVolume(volume: number) {
   settings.volume = volume;
-  call("set_volume", { volume });
+  void call("set_volume", { volume });
 }
 
 let volumeBeforeMute = 0.5;
@@ -495,12 +495,12 @@ export function toggleMute() {
   } else {
     setVolume(volumeBeforeMute);
   }
-  saveSettings();
+  void saveSettings();
 }
 
 export function setSpeed(speed: number) {
   app.speed = speed;
-  call("set_speed", { speed });
+  void call("set_speed", { speed });
 }
 
 export function changeSpeed(faster: boolean) {
@@ -531,7 +531,7 @@ export async function applyTextSize(size: TextSize) {
 
 export function setTextSize(size: TextSize) {
   settings.textSize = size;
-  saveSettings();
+  void saveSettings();
 }
 
 // One size bigger or smaller, stopping at both ends
@@ -579,7 +579,7 @@ export async function resetSettings() {
 
 export function applyLanguage() {
   setLanguage(settings.language);
-  call("set_texts", { texts: dialogTexts() });
+  void call("set_texts", { texts: dialogTexts() });
 }
 
 export async function undo() {

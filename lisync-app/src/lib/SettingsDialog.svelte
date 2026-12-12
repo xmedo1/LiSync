@@ -127,7 +127,7 @@
     void app.song;
     void $state.snapshot(app.lyrics.details);
     const request = ++previewRequest;
-    previewLrcHeader(tags, sample).then((text) => {
+    void previewLrcHeader(tags, sample).then((text) => {
       if (request === previewRequest && text !== undefined) {
         preview = text;
       }
@@ -201,90 +201,90 @@
   function chooseLanguage(code: string) {
     settings.language = code;
     applyLanguage();
-    saveSettings();
+    void saveSettings();
   }
 
   function setRememberVolume(remember: boolean) {
     settings.rememberVolume = remember;
-    saveSettings();
+    void saveSettings();
   }
 
   function setReopenLastSong(reopen: boolean) {
     settings.reopenLastSong = reopen;
-    saveSettings();
+    void saveSettings();
   }
 
   function setTag(key: keyof HeaderTags, on: boolean) {
     settings.headerTags[key] = on;
-    saveSettings();
+    void saveSettings();
   }
 
   function setSyncedBy(name: string) {
     settings.syncedBy = name;
-    saveSettings();
+    void saveSettings();
   }
 
   function addSeparator() {
     if (newSeparator !== "" && !settings.artists.separators.includes(newSeparator)) {
       settings.artists.separators.push(newSeparator);
-      saveSettings();
+      void saveSettings();
     }
     newSeparator = "";
   }
 
   function removeSeparator(separator: string) {
     settings.artists.separators = settings.artists.separators.filter((item) => item !== separator);
-    saveSettings();
+    void saveSettings();
   }
 
   function setJoinWith(text: string) {
     settings.artists.joinWith = text;
-    saveSettings();
+    void saveSettings();
   }
 
   function setSaveLocation(location: SaveLocation) {
     settings.saveLocation = location;
-    saveSettings();
+    void saveSettings();
   }
 
   function setAskBeforeReplacing(ask: boolean) {
     settings.askBeforeReplacing = ask;
-    saveSettings();
+    void saveSettings();
   }
 
   function setReaction(ms: number) {
     settings.sync.reactionMs = ms;
-    saveSettings();
+    void saveSettings();
   }
 
   function setSeekStep(ms: number) {
     settings.sync.seekMs = ms;
-    saveSettings();
+    void saveSettings();
   }
 
   function setNudgeStep(ms: number) {
     settings.sync.nudgeMs = ms;
-    saveSettings();
+    void saveSettings();
   }
 
   function setTheme(theme: Theme) {
     settings.theme = theme;
-    saveSettings();
+    void saveSettings();
   }
 
   function setAccent(accent: Accent) {
     settings.accent = accent;
-    saveSettings();
+    void saveSettings();
   }
 
   function setWaveform(look: WaveformLook) {
     settings.waveform = look;
-    saveSettings();
+    void saveSettings();
   }
 
   function setTitleBar(titleBar: TitleBar) {
     settings.titleBar = titleBar;
-    saveSettings();
+    void saveSettings();
   }
 </script>
 
@@ -435,7 +435,7 @@
             <Toggle
               label={t("songTags")}
               checked={settings.headerTags.enabled}
-              onchange={(on) => setTag("enabled", on)}
+              onchange={(on: boolean) => setTag("enabled", on)}
             />
           </div>
 

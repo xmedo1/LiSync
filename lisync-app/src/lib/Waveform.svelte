@@ -272,7 +272,7 @@
       dragTo(event);
     } else {
       grabOffset = event.offsetX - timeToX(app.lyrics.lines[marker].seconds ?? 0);
-      call("checkpoint");
+      void call("checkpoint");
     }
   }
 
@@ -297,9 +297,9 @@
     lastDrag = performance.now();
     if (marker === null) {
       app.seconds = seconds;
-      call("seek_to", { seconds });
+      void call("seek_to", { seconds });
     } else {
-      setTime(marker, seconds);
+      void setTime(marker, seconds);
     }
   }
 

@@ -74,7 +74,7 @@
   }
 
   function onFieldInput(event: Event & { currentTarget: HTMLInputElement }, key: keyof Details) {
-    setDetails({ ...app.lyrics.details, [key]: event.currentTarget.value });
+    void setDetails({ ...app.lyrics.details, [key]: event.currentTarget.value });
   }
 </script>
 

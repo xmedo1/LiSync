@@ -8,12 +8,12 @@
 
   $effect(() => {
     const update = () => {
-      appWindow.isMaximized().then((value) => (maximized = value));
+      void appWindow.isMaximized().then((value) => (maximized = value));
     };
     update();
     const unlisten = appWindow.onResized(update);
     return () => {
-      unlisten.then((stop) => stop());
+      void unlisten.then((stop) => stop());
     };
   });
 </script>

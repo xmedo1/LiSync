@@ -10,6 +10,7 @@
 </script>
 
 <span class="logo" style:width="{size}px" style:height="{size}px" aria-hidden="true">
+  <!-- eslint-disable-next-line svelte/no-at-html-tags -- our own app-icon.svg, not text from outside -->
   {@html svg}
 </span>
 

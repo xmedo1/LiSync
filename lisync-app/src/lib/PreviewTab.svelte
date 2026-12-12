@@ -46,7 +46,7 @@
     app.current = index;
     app.seconds = seconds;
     scrolledLines = 0;
-    call("seek_to", { seconds });
+    void call("seek_to", { seconds });
   }
 </script>
 
@@ -61,7 +61,7 @@
       onwheel={onWheel}
     >
       <div class="column" style:transform="translateY({offset}px)">
-        {#each app.lyrics.lines as line, index}
+        {#each app.lyrics.lines as line, index (index)}
           {@const distance = Math.min(Math.abs(index - center), 4)}
           <button
             class="line distance-{distance}"

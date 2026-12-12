@@ -46,9 +46,9 @@
   import { t } from "#lib/i18n/index.svelte.js";
   import { actionOf, keysOfEvent, repeats, type Action } from "#lib/shortcuts.js";
 
-  loadSettings();
+  void loadSettings();
 
-  getCurrentWindow()
+  void getCurrentWindow()
     .isDecorated()
     .then((decorated) => (app.systemFrame = decorated));
 
@@ -58,7 +58,7 @@
   });
 
   $effect(() => {
-    applyTextSize(settings.textSize);
+    void applyTextSize(settings.textSize);
   });
 
   let dropping = $state(false);
@@ -68,11 +68,11 @@
       const type = event.payload.type;
       dropping = type === "enter" || type === "over";
       if (event.payload.type === "drop") {
-        openDropped(event.payload.paths);
+        void openDropped(event.payload.paths);
       }
     });
     return () => {
-      stopListening.then((stop) => stop());
+      void stopListening.then((stop) => stop());
     };
   });
 
@@ -81,12 +81,12 @@
       app.error = describeError(event.payload);
     });
     return () => {
-      stopListening.then((stop) => stop());
+      void stopListening.then((stop) => stop());
     };
   });
 
   $effect(() => {
-    const timer = setInterval(updatePosition, 100);
+    const timer = setInterval(() => void updatePosition(), 100);
     return () => clearInterval(timer);
   });
 
@@ -107,7 +107,7 @@
     "shiftLater",
   ];
 
-  const run: Record<Action, () => void> = {
+  const run: Record<Action, () => unknown> = {
     playPause: () => call("toggle_pause"),
     seekBack: () => seekStep(false),
     seekForward: () => seekStep(true),
@@ -167,7 +167,7 @@
     }
     event.preventDefault();
     if (!event.repeat || repeats(action)) {
-      run[action]();
+      void run[action]();
     }
   }
 
