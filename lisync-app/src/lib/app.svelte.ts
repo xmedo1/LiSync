@@ -118,11 +118,15 @@ export const waveform = new Waveform();
 
 export async function call<T>(command: string, args?: Record<string, unknown>): Promise<T | undefined> {
   try {
-    app.error = "";
     return await invoke<T>(command, args);
   } catch (error) {
     app.error = describeError(error);
   }
+}
+
+function showMessage(text: string) {
+  app.error = "";
+  app.message = text;
 }
 
 export async function openSong(path?: string, offerLrc = true) {
@@ -400,7 +404,7 @@ export async function setTime(index: number, seconds: number) {
 
 export async function clearLyrics() {
   if (await changeLyrics("clear_lyrics")) {
-    app.message = t("lyricsCleared", { undo: withKeys(t("undo"), "undo") });
+    showMessage(t("lyricsCleared", { undo: withKeys(t("undo"), "undo") }));
   }
 }
 
@@ -593,7 +597,7 @@ export async function save() {
   }
   const path = await call<string | null>("save_lrc");
   if (path) {
-    app.message = t("saved", { path });
+    showMessage(t("saved", { path }));
   }
 }
 
