@@ -22,9 +22,10 @@ use lisync_core::tags::{Cover, FileInfo, read_tags};
 use lisync_core::waveform::load_peaks;
 use serde::Serialize;
 use tauri::ipc::Response;
-use tauri::{AppHandle, Manager, State, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Manager, State, WebviewWindowBuilder, WindowEvent, Wry};
 use tauri_plugin_dialog::{
-    DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
+    DialogExt, FileDialogBuilder, MessageDialogBuilder, MessageDialogButtons, MessageDialogKind,
+    MessageDialogResult,
 };
 
 use crate::error::{AppError, AppResult};
@@ -160,6 +161,7 @@ fn change(state: &AppState, apply: impl FnOnce(&mut Lyrics)) -> LyricsView {
     lyrics_view(&lyrics, &history)
 }
 
+// Like change(), but a burst of typing is one step to undo
 fn change_by_typing(state: &AppState, apply: impl FnOnce(&mut Lyrics)) -> LyricsView {
     let mut lyrics = lock(&state.lyrics);
     let before = lyrics.clone();
@@ -171,10 +173,24 @@ fn change_by_typing(state: &AppState, apply: impl FnOnce(&mut Lyrics)) -> Lyrics
     lyrics_view(&lyrics, &history)
 }
 
+fn message_dialog(app: &AppHandle, message: String) -> MessageDialogBuilder<Wry> {
+    let dialog = app.dialog().message(message);
+    match app.get_webview_window("main") {
+        Some(window) => dialog.parent(&window),
+        None => dialog,
+    }
+}
+
+fn file_dialog(app: &AppHandle) -> FileDialogBuilder<Wry> {
+    let dialog = app.dialog().file();
+    match app.get_webview_window("main") {
+        Some(window) => dialog.set_parent(&window),
+        None => dialog,
+    }
+}
+
 fn pick_file(app: &AppHandle, filter: &str, extensions: &[&str]) -> AppResult<Option<PathBuf>> {
-    let picked = app
-        .dialog()
-        .file()
+    let picked = file_dialog(app)
         .add_filter(filter, extensions)
         .blocking_pick_file();
     match picked {
@@ -295,8 +311,8 @@ async fn open_audio(
 
 fn wants_lrc_next_to_song(app: &AppHandle, lrc: &Path) -> bool {
     let texts = texts(app);
-    app.dialog()
-        .message(texts.lrc_found_message.replace("{name}", &file_name(lrc)))
+    let message = texts.lrc_found_message.replace("{name}", &file_name(lrc));
+    message_dialog(app, message)
         .title(texts.lrc_found_title)
         .buttons(MessageDialogButtons::OkCancelCustom(
             texts.open,
@@ -755,8 +771,7 @@ fn may_save_as_it_is(app: &AppHandle, without_time: usize, out_of_order: usize) 
     if problems.is_empty() {
         return true;
     }
-    app.dialog()
-        .message(problems.join("\n"))
+    message_dialog(app, problems.join("\n"))
         .title(texts.save_anyway_title)
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::OkCancelCustom(
@@ -768,8 +783,8 @@ fn may_save_as_it_is(app: &AppHandle, without_time: usize, out_of_order: usize) 
 
 fn may_replace(app: &AppHandle, path: &Path) -> bool {
     let texts = texts(app);
-    app.dialog()
-        .message(texts.replace_message.replace("{name}", &file_name(path)))
+    let message = texts.replace_message.replace("{name}", &file_name(path));
+    message_dialog(app, message)
         .title(texts.replace_title)
         .buttons(MessageDialogButtons::OkCancelCustom(
             texts.replace,
@@ -779,7 +794,7 @@ fn may_replace(app: &AppHandle, path: &Path) -> bool {
 }
 
 fn pick_save_path(app: &AppHandle, suggested: &Path) -> AppResult<Option<PathBuf>> {
-    let mut dialog = app.dialog().file().add_filter("LRC", &["lrc"]);
+    let mut dialog = file_dialog(app).add_filter("LRC", &["lrc"]);
     if let Some(folder) = suggested.parent() {
         dialog = dialog.set_directory(folder);
     }
@@ -806,9 +821,7 @@ fn may_lose_changes(app: &AppHandle, state: &AppState) -> bool {
         return true;
     }
     let texts = texts(app);
-    let answer = app
-        .dialog()
-        .message(texts.unsaved_message)
+    let answer = message_dialog(app, texts.unsaved_message)
         .title(texts.unsaved_title)
         .buttons(MessageDialogButtons::YesNoCancelCustom(
             texts.save.clone(),
