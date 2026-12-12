@@ -130,6 +130,7 @@ impl Default for Syncing {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
+    pub language: String,
     pub remember_volume: bool,
     pub reopen_last_song: bool,
     pub theme: Theme,
@@ -150,6 +151,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Settings {
         Settings {
+            language: "system".to_string(),
             remember_volume: true,
             reopen_last_song: false,
             theme: Theme::default(),
@@ -211,6 +213,7 @@ mod tests {
         let folder = empty_folder("settings-round-trip");
         let path = folder.join("LiSync").join("settings.json");
         let settings = Settings {
+            language: "pl".to_string(),
             remember_volume: false,
             reopen_last_song: true,
             theme: Theme::Dark,
