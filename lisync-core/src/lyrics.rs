@@ -7,6 +7,7 @@ use similar::{Algorithm, capture_diff_slices};
 
 use crate::error::{Error, Result};
 use crate::settings::HeaderTags;
+use crate::text_file;
 
 const REWIND: Duration = Duration::from_secs(3);
 
@@ -445,10 +446,7 @@ impl Lyrics {
     }
 
     pub fn save_lrc(&self, path: &Path, tags: &HeaderTags, length: Option<Duration>) -> Result<()> {
-        fs::write(path, self.to_lrc_with(tags, length)).map_err(|source| Error::Write {
-            path: path.to_path_buf(),
-            source,
-        })
+        text_file::save(path, &self.to_lrc_with(tags, length))
     }
 }
 

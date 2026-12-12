@@ -6,6 +6,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::error::{Error, Result};
+use crate::text_file;
 
 pub fn load<T: DeserializeOwned>(path: &Path) -> Result<Option<T>> {
     let text = match fs::read_to_string(path) {
@@ -37,9 +38,7 @@ pub fn save<T: Serialize>(path: &Path, value: &T) -> Result<()> {
         path: path.to_path_buf(),
         source,
     })?;
-    let temporary = path.with_extension("json.tmp");
-    fs::write(&temporary, json).map_err(write_error)?;
-    fs::rename(&temporary, path).map_err(write_error)
+    text_file::save(path, &json)
 }
 
 pub fn delete(path: &Path) -> Result<()> {
