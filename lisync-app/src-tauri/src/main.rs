@@ -473,6 +473,13 @@ fn save_session(app: &AppHandle, state: &AppState) -> AppResult<()> {
 }
 
 #[tauri::command]
+fn keep_session(app: AppHandle, state: State<'_, AppState>) {
+    if let Err(error) = save_session(&app, &state) {
+        eprintln!("Error: {error:?}");
+    }
+}
+
+#[tauri::command]
 fn preview_lrc_header(tags: HeaderTags, sample: Details, state: State<'_, AppState>) -> String {
     let lyrics = lock(&state.lyrics);
     if lock(&state.audio).is_some() {
@@ -958,6 +965,7 @@ fn main() -> ExitCode {
             cover,
             open_lyrics,
             reopen_last_song,
+            keep_session,
             preview_lrc_header,
             toggle_pause,
             set_volume,
