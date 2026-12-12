@@ -387,19 +387,23 @@ impl Lyrics {
     }
 
     pub fn fill_details(&mut self, from: &Details) {
-        self.replace_song_details(&Details::default(), from);
+        let current = &self.details;
+        let details = Details {
+            title: song_detail(&current.title, "", &from.title),
+            artist: song_detail(&current.artist, "", &from.artist),
+            album: song_detail(&current.album, "", &from.album),
+            lyricist: song_detail(&current.lyricist, "", &from.lyricist),
+            synced_by: song_detail(&current.synced_by, "", &from.synced_by),
+        };
+        self.set_details(details);
     }
 
     pub fn replace_song_details(&mut self, previous: &Details, new: &Details) {
-        let current = &self.details;
-        let details = Details {
-            title: song_detail(&current.title, &previous.title, &new.title),
-            artist: song_detail(&current.artist, &previous.artist, &new.artist),
-            album: song_detail(&current.album, &previous.album, &new.album),
-            lyricist: song_detail(&current.lyricist, &previous.lyricist, &new.lyricist),
-            synced_by: song_detail(&current.synced_by, &previous.synced_by, &new.synced_by),
-        };
-        self.set_details(details);
+        let synced_by = song_detail(&self.details.synced_by, &previous.synced_by, &new.synced_by);
+        self.set_details(Details {
+            synced_by,
+            ..new.clone()
+        });
     }
 
     pub fn to_lrc(&self) -> String {
@@ -1261,13 +1265,29 @@ mod tests {
     }
 
     #[test]
-    fn another_song_replaces_the_details_of_the_previous_one() {
+    fn another_song_brings_its_own_details() {
         let old = details("Old title", "Old artist", "Old album");
         let mut lyrics = Lyrics::default();
         lyrics.fill_details(&old);
         lyrics.set_details(details("Old title", "Typed artist", "Old album"));
         lyrics.replace_song_details(&old, &details("New title", "New artist", ""));
-        assert!(*lyrics.details() == details("New title", "Typed artist", ""));
+        assert!(*lyrics.details() == details("New title", "New artist", ""));
+    }
+
+    #[test]
+    fn another_song_keeps_a_typed_synced_by() {
+        let old = Details {
+            synced_by: String::from("Me"),
+            ..details("Old title", "", "")
+        };
+        let mut lyrics = Lyrics::default();
+        lyrics.fill_details(&old);
+        lyrics.set_details(Details {
+            synced_by: String::from("Typed"),
+            ..old.clone()
+        });
+        lyrics.replace_song_details(&old, &old);
+        assert_eq!(lyrics.details().synced_by, "Typed");
     }
 
     fn synced_song() -> Lyrics {

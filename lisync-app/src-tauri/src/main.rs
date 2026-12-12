@@ -364,7 +364,11 @@ fn load_song(path: &Path, state: &AppState, settings: &Settings) -> AppResult<So
     };
     let previous = lock(&state.song_details).clone();
     let lyrics = change(state, |lyrics| {
-        lyrics.replace_song_details(&previous, &details)
+        if previous == Details::default() {
+            lyrics.fill_details(&details);
+        } else {
+            lyrics.replace_song_details(&previous, &details);
+        }
     });
     *lock(&state.song_details) = details;
     Ok(SongView {
