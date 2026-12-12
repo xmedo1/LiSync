@@ -125,13 +125,14 @@ export async function call<T>(command: string, args?: Record<string, unknown>): 
   }
 }
 
-export async function openSong(path?: string) {
+export async function openSong(path?: string, offerLrc = true) {
   const breaks = settings.sync.emptyLinesAreBreaks;
-  const song = await call<Song | null>("open_audio", { path, breaks });
+  const song = await call<Song | null>("open_audio", { path, breaks, offerLrc });
   if (song) {
     showSong(song);
   }
 }
+
 function showSong(song: Song) {
   app.song = song.name;
   app.length = song.length;
@@ -224,7 +225,7 @@ export async function openDropped(paths: string[]) {
     return;
   }
   if (song) {
-    await openSong(song);
+    await openSong(song, !lyrics);
   }
   if (lyrics) {
     await openLyrics(lyrics);

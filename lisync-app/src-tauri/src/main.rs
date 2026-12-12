@@ -287,6 +287,7 @@ fn reset_settings(app: AppHandle) -> AppResult<Settings> {
 async fn open_audio(
     path: Option<PathBuf>,
     breaks: bool,
+    offer_lrc: bool,
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> AppResult<Option<SongView>> {
@@ -301,7 +302,8 @@ async fn open_audio(
     let mut song = load_song(&path, &state, &current_settings(&app))?;
     let lrc = path.with_extension("lrc");
     let has_lyrics = !lock(&state.lyrics).lines.is_empty();
-    if !has_lyrics
+    if offer_lrc
+        && !has_lyrics
         && lrc.exists()
         && wants_lrc_next_to_song(&app, &lrc)
         && let Ok(lyrics) = load_lyrics(&lrc, breaks, &state)
