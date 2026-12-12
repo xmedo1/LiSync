@@ -10,9 +10,11 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 lisync-core = { path = "../../lisync-core" }
+log = "0.4.35"
 serde = { version = "1.0.229", features = ["derive"] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2.9.0"
+tauri-plugin-log = "2.10.2"
 tauri-plugin-single-instance = "2.5.5"
 tauri-plugin-window-state = "2.5.1"
 

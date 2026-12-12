@@ -113,8 +113,10 @@ If the settings file gets damaged, LiSync keeps it as `settings.damaged.json` an
 |---|---|---|
 | Settings | `~/.config/LiSync/settings.json` | `%APPDATA%\LiSync\settings.json` |
 | Last song and lyrics, when "Reopen the last song" is on | `~/.config/LiSync/session.json` | `%APPDATA%\LiSync\session.json` |
+| Log, with what went wrong if LiSync crashed | `~/.local/share/io.github.xmedo1.lisync/logs/lisync.log` | `%LOCALAPPDATA%\io.github.xmedo1.lisync\logs\lisync.log` |
 | Window size and position | `~/.config/io.github.xmedo1.lisync/.window-state.json` | `%APPDATA%\io.github.xmedo1.lisync\.window-state.json` |
 
+If LiSync closes by itself, it says so the next time it starts. Please attach `lisync.log` when you report it.
 The LRC file goes next to the song, with the same name (`song.mp3` → `song.lrc`), unless you choose "Ask every time" in the settings.
 
 ## Building

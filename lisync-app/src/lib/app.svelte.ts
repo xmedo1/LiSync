@@ -476,6 +476,10 @@ export async function loadSettings() {
   if (settings.reopenLastSong) {
     await reopenLastSong();
   }
+  const crashLog = await call<string | null>("last_crash");
+  if (crashLog && !app.error) {
+    app.message = t("lastRunCrashed", { path: crashLog });
+  }
   if (loaded?.damaged) {
     app.error = describeDamagedSettings(loaded.damagedCopy);
   }

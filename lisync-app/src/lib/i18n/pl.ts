@@ -60,6 +60,7 @@ export const pl: Messages = {
   settingsDamaged:
     "Plik ustawień był uszkodzony, więc LiSync uruchomił się z domyślnymi ustawieniami.",
   settingsDamagedCopy: "Stary plik zapisano jako {name}.",
+  lastRunCrashed: "LiSync nie zamknął się poprawnie ostatnim razem. Szczegóły są w {path}",
 
   // Dialogs shown by the Rust side
   saveAnywayTitle: "Zapisać mimo to?",

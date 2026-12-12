@@ -51,6 +51,7 @@ export const en = {
   errorUnexpected: "Something went wrong. ({detail})",
   settingsDamaged: "The settings file was damaged, so LiSync started with the default settings.",
   settingsDamagedCopy: "The old file is kept as {name}.",
+  lastRunCrashed: "LiSync didn't close properly last time. Details are in {path}",
 
   // Dialogs shown by the Rust side
   saveAnywayTitle: "Save anyway?",
