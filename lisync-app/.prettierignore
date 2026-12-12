@@ -1,0 +1,5 @@
+package-lock.json
+/static/
+
+# Formatted by rustfmt
+/src-tauri/
