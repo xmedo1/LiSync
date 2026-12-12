@@ -99,8 +99,10 @@ struct FixedTextView {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct SessionView {
     song: Option<SongView>,
+    song_error: Option<AppError>,
     lyrics: LyricsView,
 }
 
@@ -429,9 +431,12 @@ async fn reopen_last_song(
         return Ok(None);
     };
 
-    let song = match &session.audio_path {
-        Some(path) => load_song(path, &state, &current_settings(&app)).ok(),
-        None => None,
+    let (song, song_error) = match &session.audio_path {
+        Some(path) => match load_song(path, &state, &current_settings(&app)) {
+            Ok(song) => (Some(song), None),
+            Err(error) => (None, Some(error)),
+        },
+        None => (None, None),
     };
     let saved = session.saved;
     let mut lyrics = lock(&state.lyrics);
@@ -448,6 +453,7 @@ async fn reopen_last_song(
     history.clear();
     Ok(Some(SessionView {
         song,
+        song_error,
         lyrics: lyrics_view(&lyrics, &history),
     }))
 }

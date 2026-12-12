@@ -164,8 +164,10 @@ export async function closeSong() {
   waveform.loading = false;
 }
 
+type Session = { song: Song | null; songError: unknown; lyrics: Lyrics };
+
 async function reopenLastSong() {
-  const session = await call<{ song: Song | null; lyrics: Lyrics } | null>("reopen_last_song", {
+  const session = await call<Session | null>("reopen_last_song", {
     breaks: settings.sync.emptyLinesAreBreaks,
   });
   if (session) {
@@ -173,6 +175,9 @@ async function reopenLastSong() {
       showSong(session.song);
     }
     showLyrics(session.lyrics);
+    if (session.songError) {
+      app.error = describeError(session.songError);
+    }
   }
 }
 
