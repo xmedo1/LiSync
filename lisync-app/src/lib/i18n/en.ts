@@ -281,7 +281,7 @@ export const en = {
   shortcutsHint: "Click a shortcut, then press the new keys. Esc cancels.",
   resetShortcuts: "Reset all",
   reservedKeys: "{keys} is kept for LiSync itself. Try other keys.",
-  keysTaken: "{keys} was taken from \"{action}\", which now has no shortcut.",
+  keysTaken: '{keys} was taken from "{action}", which now has no shortcut.',
   backTo: "Back to {keys}",
   shortcutFor: "Shortcut for {action}",
   pressKeys: "Press keys...",

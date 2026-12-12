@@ -7,7 +7,13 @@ import { dialogTexts, formatNumber, setLanguage, t } from "#lib/i18n/index.svelt
 import { withKeys } from "#lib/shortcuts.js";
 
 export type Line = { text: string; time: string | null; seconds: number | null; edited: boolean };
-export type Details = { title: string; artist: string; album: string; lyricist: string; syncedBy: string };
+export type Details = {
+  title: string;
+  artist: string;
+  album: string;
+  lyricist: string;
+  syncedBy: string;
+};
 export type Lyrics = {
   lines: Line[];
   next: number;
@@ -17,7 +23,13 @@ export type Lyrics = {
   labelLines: number;
   bracketLines: number;
 };
-type Position = { time: string; seconds: number; line: number | null; paused: boolean; finished: boolean };
+type Position = {
+  time: string;
+  seconds: number;
+  line: number | null;
+  paused: boolean;
+  finished: boolean;
+};
 export type Tab = "text" | "sync" | "preview";
 export type Theme = "system" | "light" | "dark";
 export type Accent = "green" | "blue" | "violet" | "orange" | "rose";
@@ -116,7 +128,10 @@ class Waveform {
 
 export const waveform = new Waveform();
 
-export async function call<T>(command: string, args?: Record<string, unknown>): Promise<T | undefined> {
+export async function call<T>(
+  command: string,
+  args?: Record<string, unknown>,
+): Promise<T | undefined> {
   try {
     return await invoke<T>(command, args);
   } catch (error) {

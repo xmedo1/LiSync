@@ -54,11 +54,7 @@
     class:empty={line.time === null}
     class:edited={line.edited}
     class:early={early[index]}
-    title={early[index]
-      ? t("earlierThanAbove")
-      : line.edited
-        ? t("changedAfterSync")
-        : undefined}
+    title={early[index] ? t("earlierThanAbove") : line.edited ? t("changedAfterSync") : undefined}
   >
     {line.time ?? "--:--.--"}
   </span>
@@ -105,11 +101,7 @@
             {@render stampHint(line)}
           </div>
         {:else}
-          <button
-            class="row"
-            onclick={() => setNext(index)}
-            ondblclick={() => startEditing(index)}
-          >
+          <button class="row" onclick={() => setNext(index)} ondblclick={() => startEditing(index)}>
             {@render numberAndTime(line, index)}
             {#if line.text === ""}
               <span class="text break">♪ {t("instrumentalBreak")}</span>

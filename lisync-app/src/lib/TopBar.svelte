@@ -33,11 +33,7 @@
       <span class="app-name">LiSync</span>
     {/if}
     {#if early > 0}
-      <button
-        class="early"
-        onclick={() => (app.tab = "sync")}
-        title={t("outOfOrderHint")}
-      >
+      <button class="early" onclick={() => (app.tab = "sync")} title={t("outOfOrderHint")}>
         {t("outOfOrder", { count: early })}
       </button>
     {/if}

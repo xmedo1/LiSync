@@ -457,7 +457,7 @@
             <div class="preview">
               <span class="hint">{app.song ? t("previewWithSong") : t("preview")}</span>
               <pre>{#if preview}{preview}{:else}<span class="faint">{t("noHeader")}</span>
-{/if}<span class="faint">[00:12.40]{t("firstLine")}</span></pre>
+                {/if}<span class="faint">[00:12.40]{t("firstLine")}</span></pre>
             </div>
           </div>
 

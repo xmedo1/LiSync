@@ -57,7 +57,8 @@ export const pl: Messages = {
   errorBadSession: "Nie udało się przywrócić ostatniej piosenki. ({detail})",
   errorNoAudioFile: "Najpierw otwórz plik audio.",
   errorUnexpected: "Coś poszło nie tak. ({detail})",
-  settingsDamaged: "Plik ustawień był uszkodzony, więc LiSync uruchomił się z domyślnymi ustawieniami.",
+  settingsDamaged:
+    "Plik ustawień był uszkodzony, więc LiSync uruchomił się z domyślnymi ustawieniami.",
   settingsDamagedCopy: "Stary plik zapisano jako {name}.",
 
   // Dialogs shown by the Rust side
@@ -231,7 +232,8 @@ export const pl: Messages = {
   normalTextSize: "Normalny rozmiar tekstu",
   zoomWaveform: "Przybliżanie przebiegu fali",
   wheel: "Kółko",
-  textFieldKeys: "W polach tekstowych zwykłe klawisze działają jak zawsze: Ctrl+Z, strzałki, Enter.",
+  textFieldKeys:
+    "W polach tekstowych zwykłe klawisze działają jak zawsze: Ctrl+Z, strzałki, Enter.",
   closeShortcuts: "Zamknij skróty",
   changeShortcuts: "Zmień...",
 
@@ -304,7 +306,8 @@ export const pl: Messages = {
   askBeforeReplacing: "Pytaj przed zastąpieniem",
   askBeforeReplacingHint: "Gdy obok piosenki jest już plik .lrc o tej nazwie",
   reactionTime: "Czas reakcji",
-  reactionTimeHint: "O tyle wcześniej ustawiany jest każdy czas, żeby wyrównać szybkość naciśnięcia",
+  reactionTimeHint:
+    "O tyle wcześniej ustawiany jest każdy czas, żeby wyrównać szybkość naciśnięcia",
   seekStep: "Krok przewijania",
   seekStepHint: "Klawisze ← → i przyciski obok Odtwórz",
   nudgeStep: "Krok dokładnego przesuwania",
