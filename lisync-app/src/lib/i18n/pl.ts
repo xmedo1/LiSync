@@ -233,6 +233,7 @@ export const pl: Messages = {
   wheel: "Kółko",
   textFieldKeys: "W polach tekstowych zwykłe klawisze działają jak zawsze: Ctrl+Z, strzałki, Enter.",
   closeShortcuts: "Zamknij skróty",
+  changeShortcuts: "Zmień...",
 
   // Settings
   settingsSections: "Sekcje ustawień",

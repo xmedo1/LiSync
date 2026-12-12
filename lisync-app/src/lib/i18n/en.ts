@@ -199,6 +199,7 @@ export const en = {
   wheel: "Wheel",
   textFieldKeys: "In text fields the usual keys work as always: Ctrl+Z, arrows, Enter.",
   closeShortcuts: "Close shortcuts",
+  changeShortcuts: "Change...",
 
   // Settings
   settingsSections: "Settings sections",
