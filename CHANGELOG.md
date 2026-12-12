@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-12
+
 ### Added
 
 - Polish translation; choose the language in the settings or let LiSync follow the system
@@ -231,7 +233,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - File names that aren't valid UTF-8 no longer crash LiSync.
 
-[Unreleased]: https://github.com/xmedo1/LiSync/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/xmedo1/LiSync/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/xmedo1/LiSync/compare/v0.7.0...v1.0.0
 [0.7.0]: https://github.com/xmedo1/LiSync/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/xmedo1/LiSync/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/xmedo1/LiSync/compare/v0.4.0...v0.5.0
