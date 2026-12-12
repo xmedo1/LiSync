@@ -884,6 +884,13 @@ fn may_lose_changes(app: &AppHandle, state: &AppState) -> AppResult<bool> {
 
 fn main() -> ExitCode {
     let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _folder| {
+            if let Some(window) = app.get_webview_window("main")
+                && let Err(error) = window.unminimize().and_then(|()| window.set_focus())
+            {
+                eprintln!("Error: {error}");
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_window_state::Builder::new()
