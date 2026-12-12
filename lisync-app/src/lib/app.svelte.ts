@@ -333,6 +333,10 @@ export async function finishEditing(text: string) {
   if (index === null) {
     return;
   }
+  if (editingNewLine && text.trim() === "" && !settings.sync.emptyLinesAreBreaks) {
+    await cancelEditing();
+    return;
+  }
   app.editing = null;
   editingNewLine = false;
   if (text.trim() !== app.lyrics.lines[index].text) {
