@@ -73,7 +73,7 @@
     return parts.join(" · ");
   }
 
-  function onFieldChange(event: Event & { currentTarget: HTMLInputElement }, key: keyof Details) {
+  function onFieldInput(event: Event & { currentTarget: HTMLInputElement }, key: keyof Details) {
     setDetails({ ...app.lyrics.details, [key]: event.currentTarget.value });
   }
 </script>
@@ -118,7 +118,7 @@
             spellcheck="false"
             value={app.lyrics.details[field.key]}
             placeholder={field.placeholder && t(field.placeholder)}
-            onchange={(event) => onFieldChange(event, field.key)}
+            oninput={(event) => onFieldInput(event, field.key)}
           />
         </label>
       {:else}

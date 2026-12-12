@@ -394,7 +394,12 @@ export async function removeEmptyLines() {
 }
 
 export async function setDetails(details: Details) {
-  await changeLyrics("set_details", details);
+  app.lyrics.details = details;
+  const updated = await call<Lyrics>("set_details", details);
+  if (updated) {
+    updated.details = app.lyrics.details;
+    app.lyrics = updated;
+  }
 }
 
 export const settings: Settings = $state({

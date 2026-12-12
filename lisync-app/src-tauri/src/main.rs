@@ -160,6 +160,17 @@ fn change(state: &AppState, apply: impl FnOnce(&mut Lyrics)) -> LyricsView {
     lyrics_view(&lyrics, &history)
 }
 
+fn change_by_typing(state: &AppState, apply: impl FnOnce(&mut Lyrics)) -> LyricsView {
+    let mut lyrics = lock(&state.lyrics);
+    let before = lyrics.clone();
+    apply(&mut lyrics);
+    let mut history = lock(&state.history);
+    if *lyrics != before {
+        history.record_typing(before, Instant::now());
+    }
+    lyrics_view(&lyrics, &history)
+}
+
 fn pick_file(app: &AppHandle, filter: &str, extensions: &[&str]) -> AppResult<Option<PathBuf>> {
     let picked = app
         .dialog()
@@ -604,17 +615,12 @@ fn set_time(index: usize, seconds: f64, state: State<'_, AppState>) -> AppResult
 
 #[tauri::command]
 fn set_text(text: String, breaks: bool, state: State<'_, AppState>) -> LyricsView {
-    let mut lyrics = lock(&state.lyrics);
-    let before = lyrics.clone();
-    lyrics.set_text(&text);
-    if !breaks {
-        lyrics.remove_breaks();
-    }
-    let mut history = lock(&state.history);
-    if *lyrics != before {
-        history.record_typing(before, Instant::now());
-    }
-    lyrics_view(&lyrics, &history)
+    change_by_typing(&state, |lyrics| {
+        lyrics.set_text(&text);
+        if !breaks {
+            lyrics.remove_breaks();
+        }
+    })
 }
 
 // Like typed text, but always a step of its own to undo
@@ -664,7 +670,7 @@ fn set_details(
         lyricist,
         synced_by,
     };
-    change(&state, |lyrics| lyrics.set_details(details))
+    change_by_typing(&state, |lyrics| lyrics.set_details(details))
 }
 
 #[tauri::command]
