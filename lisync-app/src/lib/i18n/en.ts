@@ -29,6 +29,8 @@ export const en = {
   slower: "Slower",
   faster: "Faster",
   volume: "Volume",
+  mute: "Mute",
+  unmute: "Unmute",
 
   // Messages
   dismiss: "Dismiss",
