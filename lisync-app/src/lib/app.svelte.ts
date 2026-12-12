@@ -215,7 +215,7 @@ export async function openDropped(paths: string[]) {
   const song = paths.find((path) => AUDIO_EXTENSIONS.includes(extension(path)));
   const lyrics = paths.find((path) => LYRICS_EXTENSIONS.includes(extension(path)));
   if (!song && !lyrics) {
-    app.error = "LiSync opens audio files (MP3, FLAC, OGG, WAV, M4A) and lyrics (TXT, LRC)";
+    app.error = t("wrongDrop");
     return;
   }
   if (song) {
@@ -491,7 +491,7 @@ export async function applyTextSize(size: TextSize) {
     await getCurrentWebview().setZoom(zoom);
     await getCurrentWindow().setMinSize(new LogicalSize(MIN_WIDTH * zoom, MIN_HEIGHT * zoom));
   } catch (error) {
-    app.error = t("wrongDrop");
+    app.error = describeError(error);
   }
 }
 
