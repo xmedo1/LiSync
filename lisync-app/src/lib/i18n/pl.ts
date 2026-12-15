@@ -224,6 +224,7 @@ export const pl: Messages = {
   actionUndo: "Cofnij",
   actionRedo: "Ponów",
   actionSave: "Zapisz LRC",
+  actionFolder: "Pokaż albo ukryj folder",
   actionSettings: "Ustawienia",
   actionHelp: "Skróty klawiszowe",
   groupPlayback: "Odtwarzanie",
@@ -353,6 +354,7 @@ export const pl: Messages = {
   songNoLrc: "Bez LRC",
   lrcNextToSong: "Obok piosenki jest plik LRC",
   txtNextToSong: "Obok piosenki jest plik TXT",
+  showOrHide: "pokaż albo ukryj",
   songCount: {
     one: "{count} piosenka",
     few: "{count} piosenki",

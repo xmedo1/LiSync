@@ -39,6 +39,7 @@
     stamp,
     startEditing,
     stepTextSize,
+    toggleFolder,
     undo,
     unstamp,
     updatePosition,
@@ -140,6 +141,7 @@
     undo: () => undo(),
     redo: () => redo(),
     save: () => save(),
+    folder: () => toggleFolder(),
     settings: () => openSettings(),
     help: () => (app.shortcutsOpen = true),
   };
@@ -167,7 +169,7 @@
       event.target instanceof HTMLTextAreaElement;
     if (typing) {
       const withModifier = event.ctrlKey || event.altKey;
-      const allowed = action === "save" || action === "settings";
+      const allowed = action === "save" || action === "folder" || action === "settings";
       if (!withModifier || !allowed) {
         return;
       }

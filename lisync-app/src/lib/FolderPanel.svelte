@@ -10,11 +10,14 @@
     Search,
     X,
   } from "@lucide/svelte";
+  import { tick } from "svelte";
   import { fade, fly } from "svelte/transition";
   import { SvelteSet } from "svelte/reactivity";
+  import Keys from "#lib/Keys.svelte";
   import Segmented from "#lib/Segmented.svelte";
   import {
     app,
+    call,
     library,
     openFolder,
     openFolderSong,
@@ -22,12 +25,15 @@
     type FolderSong,
   } from "#lib/app.svelte.js";
   import { t } from "#lib/i18n/index.svelte.js";
+  import { keysOf, keysOfEvent } from "#lib/shortcuts.js";
 
   type Filter = "toDo" | "all";
 
   let filter = $state<Filter>("all");
   let query = $state("");
   let top = $state(0);
+  let tree = $state<HTMLElement>();
+  let search = $state<HTMLInputElement>();
   const expanded = new SvelteSet<string>();
 
   const root = $derived(library.folder);
@@ -46,8 +52,43 @@
     if (app.folderOpen) {
       top = document.querySelector("main > header")?.getBoundingClientRect().bottom ?? 0;
       expandToSong();
+      void tick().then(focusSong);
     }
   });
+
+  function focusSong() {
+    const row =
+      tree?.querySelector<HTMLElement>(".current") ?? tree?.querySelector<HTMLElement>(".row");
+    (row ?? search)?.focus();
+  }
+
+  function rowsInTree(): HTMLElement[] {
+    return [...(tree?.querySelectorAll<HTMLElement>(".row") ?? [])];
+  }
+
+  function moveFocus(step: number) {
+    const rows = rowsInTree();
+    const index = rows.findIndex((row) => row === document.activeElement);
+    const next = index === -1 ? (step > 0 ? 0 : rows.length - 1) : index + step;
+    rows[Math.max(0, Math.min(next, rows.length - 1))]?.focus();
+  }
+
+  function openOrClose(right: boolean) {
+    const row = document.activeElement;
+    if (!(row instanceof HTMLElement) || !row.classList.contains("row")) {
+      return;
+    }
+    const path = row.dataset.path ?? "";
+    const isOpen = row.getAttribute("aria-expanded") === "true";
+    if (row.classList.contains("folder") && right !== isOpen && !searching) {
+      toggle(path);
+    } else if (right && isOpen) {
+      moveFocus(1);
+    } else if (!right) {
+      const parent = rowsInTree().find((other) => other.dataset.path === row.dataset.parent);
+      parent?.focus();
+    }
+  }
 
   function contains(folder: Folder, path: string): boolean {
     const separator = path[folder.path.length];
@@ -112,9 +153,29 @@
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    if (app.folderOpen && event.key === "Escape") {
+    if (!app.folderOpen || event.defaultPrevented) {
+      return;
+    }
+    event.stopImmediatePropagation();
+    const keys = keysOfEvent(event);
+    const inSearch = event.target === search;
+    if (event.key === "Escape" || (keys !== null && keys === keysOf("folder"))) {
       event.preventDefault();
       close();
+    } else if (keys !== null && keys === keysOf("playPause") && !inSearch) {
+      event.preventDefault();
+      void call("toggle_pause");
+    } else if (event.key === "ArrowDown" && inSearch) {
+      event.preventDefault();
+      tree?.querySelector<HTMLElement>(".song")?.focus();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      moveFocus(event.key === "ArrowDown" ? 1 : -1);
+    } else if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && !inSearch) {
+      event.preventDefault();
+      openOrClose(event.key === "ArrowRight");
+    } else if (!inSearch && event.key.length === 1 && !event.ctrlKey && !event.altKey) {
+      search?.focus();
     }
   }
 </script>
@@ -124,6 +185,8 @@
     {@const open = searching || expanded.has(sub.path)}
     <button
       class="row folder"
+      data-path={sub.path}
+      data-parent={folder.path}
       style:padding-left="{12 + depth * 18}px"
       aria-expanded={open}
       onclick={() => toggle(sub.path)}
@@ -145,6 +208,8 @@
     {@const current = song.path === app.songPath}
     <button
       class="row song"
+      data-path={song.path}
+      data-parent={folder.path}
       class:current
       class:done={song.status.kind === "done"}
       style:padding-left="{12 + depth * 18}px"
@@ -223,10 +288,15 @@
             />
             <label class="search">
               <Search size={14} />
-              <input type="text" bind:value={query} placeholder={t("searchSongs")} />
+              <input
+                type="text"
+                bind:this={search}
+                bind:value={query}
+                placeholder={t("searchSongs")}
+              />
             </label>
           </div>
-          <div class="tree">
+          <div class="tree" bind:this={tree}>
             {#if shown}
               {@render rows(shown, 0)}
             {:else}
@@ -234,7 +304,10 @@
             {/if}
           </div>
           <footer>
-            <span>{t("songsDone", { done: root.done, total: root.total })}</span>
+            <div class="footer-line">
+              <span>{t("songsDone", { done: root.done, total: root.total })}</span>
+              <span class="keys"><Keys action="folder" /> {t("showOrHide")}</span>
+            </div>
             <div class="bar"><div style:width="{(root.done / root.total) * 100}%"></div></div>
           </footer>
         {/if}
@@ -479,6 +552,19 @@
     border-top: 1px solid var(--border);
     color: var(--muted);
     font-size: 12px;
+  }
+
+  .footer-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .keys {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--faint);
   }
 
   .bar {

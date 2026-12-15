@@ -189,6 +189,7 @@ export const en = {
   actionUndo: "Undo",
   actionRedo: "Redo",
   actionSave: "Save LRC",
+  actionFolder: "Show or hide the folder",
   actionSettings: "Settings",
   actionHelp: "Keyboard shortcuts",
   groupPlayback: "Playback",
@@ -316,5 +317,6 @@ export const en = {
   songNoLrc: "No LRC",
   lrcNextToSong: "An LRC file is next to the song",
   txtNextToSong: "A TXT file is next to the song",
+  showOrHide: "show or hide",
   songCount: { one: "{count} song", other: "{count} songs" },
 };
