@@ -293,4 +293,28 @@ export const en = {
   done: "Done",
   less: "Less",
   more: "More",
+
+  // Folder panel
+  folderPanel: "Folder",
+  closeFolderPanel: "Close the folder panel",
+  chooseFolder: "Choose folder...",
+  changeFolder: "Change...",
+  noFolderOpen: "No folder open",
+  noFolderHint:
+    "Choose a folder with music, and LiSync lists every song in it and its subfolders, with what is left to sync.",
+  dropFolderHint: "or drop a folder anywhere on the window",
+  noSongsInFolder: "There are no songs in this folder or its subfolders.",
+  noMatchingSongs: "No songs match.",
+  folderFilter: "Show songs",
+  toDo: "To do",
+  all: "All",
+  searchSongs: "Search",
+  songsDone: "{done} of {total} done",
+  songOpenNow: "Open now",
+  songSynced: "Synced",
+  songPartlySynced: "Partly synced",
+  songNoLrc: "No LRC",
+  lrcNextToSong: "An LRC file is next to the song",
+  txtNextToSong: "A TXT file is next to the song",
+  songCount: { one: "{count} song", other: "{count} songs" },
 };

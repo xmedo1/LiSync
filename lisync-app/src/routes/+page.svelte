@@ -2,6 +2,7 @@
   import "@fontsource-variable/inter";
   import "@fontsource-variable/jetbrains-mono";
   import "#lib/theme.css";
+  import FolderPanel from "#lib/FolderPanel.svelte";
   import PlayerBar from "#lib/PlayerBar.svelte";
   import PreviewTab from "#lib/PreviewTab.svelte";
   import SettingsDialog from "#lib/SettingsDialog.svelte";
@@ -144,7 +145,7 @@
   };
 
   function onKeyDown(event: KeyboardEvent) {
-    if (document.querySelector("dialog[open]")) {
+    if (document.querySelector("dialog[open]") || app.folderOpen) {
       return;
     }
     if (event.ctrlKey && ["+", "=", "-", "0"].includes(event.key)) {
@@ -205,6 +206,7 @@
   </div>
 </main>
 
+<FolderPanel />
 <ShortcutsDialog />
 <SettingsDialog />
 

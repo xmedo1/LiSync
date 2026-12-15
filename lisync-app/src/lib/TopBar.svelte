@@ -1,15 +1,17 @@
 <script lang="ts">
-  import { Keyboard, Redo2, Save, Settings, Undo2 } from "@lucide/svelte";
+  import { Folder, Keyboard, Redo2, Save, Settings, Undo2 } from "@lucide/svelte";
   import Logo from "#lib/Logo.svelte";
   import SongCard from "#lib/SongCard.svelte";
   import WindowControls from "#lib/WindowControls.svelte";
   import {
     app,
     canSave,
+    library,
     openSettings,
     outOfOrder,
     redo,
     save,
+    toggleFolder,
     undo,
     type Tab,
   } from "#lib/app.svelte.js";
@@ -27,6 +29,19 @@
 <header data-tauri-drag-region="deep">
   <div class="song">
     <Logo size={36} />
+    <button
+      class="folder"
+      class:open={app.folderOpen}
+      onclick={toggleFolder}
+      aria-label={t("folderPanel")}
+      aria-expanded={app.folderOpen}
+      title={t("folderPanel")}
+    >
+      <Folder />
+      {#if library.folder && library.folder.total > 0}
+        <span>{library.folder.done} / {library.folder.total}</span>
+      {/if}
+    </button>
     {#if app.song && app.tab !== "text"}
       <SongCard />
     {:else}
@@ -104,6 +119,27 @@
 </header>
 
 <style>
+  .folder {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .folder :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+
+  .folder.open {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
   header {
     display: grid;
     grid-template-columns: 1fr auto 1fr;

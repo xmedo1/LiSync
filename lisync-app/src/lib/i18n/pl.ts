@@ -330,4 +330,33 @@ export const pl: Messages = {
   done: "Gotowe",
   less: "Mniej",
   more: "Więcej",
+
+  // Folder panel
+  folderPanel: "Folder",
+  closeFolderPanel: "Zamknij panel folderu",
+  chooseFolder: "Wybierz folder...",
+  changeFolder: "Zmień...",
+  noFolderOpen: "Nie otwarto folderu",
+  noFolderHint:
+    "Wybierz folder z muzyką, a LiSync pokaże wszystkie piosenki z niego i z podfolderów oraz to, co zostało do zsynchronizowania.",
+  dropFolderHint: "albo upuść folder w dowolnym miejscu okna",
+  noSongsInFolder: "W tym folderze i jego podfolderach nie ma piosenek.",
+  noMatchingSongs: "Żadna piosenka nie pasuje.",
+  folderFilter: "Pokaż piosenki",
+  toDo: "Do zrobienia",
+  all: "Wszystkie",
+  searchSongs: "Szukaj",
+  songsDone: "Gotowe: {done} z {total}",
+  songOpenNow: "Otwarta teraz",
+  songSynced: "Zsynchronizowana",
+  songPartlySynced: "Częściowo zsynchronizowana",
+  songNoLrc: "Bez LRC",
+  lrcNextToSong: "Obok piosenki jest plik LRC",
+  txtNextToSong: "Obok piosenki jest plik TXT",
+  songCount: {
+    one: "{count} piosenka",
+    few: "{count} piosenki",
+    many: "{count} piosenek",
+    other: "{count} piosenki",
+  },
 };
