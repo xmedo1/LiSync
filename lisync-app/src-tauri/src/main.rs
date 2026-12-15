@@ -114,6 +114,7 @@ struct SessionView {
 
 #[derive(Serialize)]
 struct SongView {
+    path: PathBuf,
     name: String,
     length: Option<String>,
     title: Option<String>,
@@ -470,6 +471,7 @@ fn load_song(path: &Path, state: &AppState, settings: &Settings) -> AppResult<So
     });
     *lock(&state.song_details) = details;
     Ok(SongView {
+        path: path.to_path_buf(),
         name: file_name(path),
         length: length.map(format_time),
         title: tags.title,
