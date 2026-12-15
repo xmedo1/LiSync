@@ -18,7 +18,7 @@ use lisync_core::brackets;
 use lisync_core::error::Error;
 use lisync_core::history::History;
 use lisync_core::json_file;
-use lisync_core::library::AUDIO_EXTENSIONS;
+use lisync_core::library::{AUDIO_EXTENSIONS, Folder, scan};
 use lisync_core::lyrics::{Details, Lyrics, format_time};
 use lisync_core::session::Session;
 use lisync_core::settings::{DEFAULT_VOLUME, HeaderTags, SaveLocation, Settings, TitleBar};
@@ -52,6 +52,7 @@ struct AppState {
     volume: Mutex<f32>,
     texts: Mutex<Texts>,
     crash_log: Mutex<Option<String>>,
+    folder: Mutex<Option<PathBuf>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -211,6 +212,16 @@ fn pick_file(app: &AppHandle, filter: &str, extensions: &[&str]) -> AppResult<Op
     }
 }
 
+fn pick_folder(app: &AppHandle) -> AppResult<Option<PathBuf>> {
+    match file_dialog(app).blocking_pick_folder() {
+        Some(folder) => {
+            let path = folder.into_path().map_err(AppError::unexpected)?;
+            Ok(Some(path))
+        }
+        None => Ok(None),
+    }
+}
+
 #[tauri::command]
 async fn waveform(state: State<'_, AppState>) -> AppResult<Vec<[f32; 2]>> {
     let path = match lock(&state.audio).as_ref() {
@@ -222,6 +233,39 @@ async fn waveform(state: State<'_, AppState>) -> AppResult<Vec<[f32; 2]>> {
         .await
         .map_err(AppError::unexpected)?;
     peaks.map_err(AppError::from)
+}
+
+#[tauri::command]
+async fn open_folder(
+    path: Option<PathBuf>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> AppResult<Option<Folder>> {
+    let path = match path {
+        Some(path) => path,
+        None => match pick_folder(&app)? {
+            Some(path) => path,
+            None => return Ok(None),
+        },
+    };
+    let folder = scan_in_background(path.clone()).await?;
+    *lock(&state.folder) = Some(path);
+    Ok(Some(folder))
+}
+
+#[tauri::command]
+async fn scan_folder(state: State<'_, AppState>) -> AppResult<Option<Folder>> {
+    let Some(path) = lock(&state.folder).clone() else {
+        return Ok(None);
+    };
+    scan_in_background(path).await.map(Some)
+}
+
+async fn scan_in_background(path: PathBuf) -> AppResult<Folder> {
+    let folder = tauri::async_runtime::spawn_blocking(move || scan(&path))
+        .await
+        .map_err(AppError::unexpected)?;
+    folder.map_err(AppError::from)
 }
 
 fn config_file(app: &AppHandle, name: &str) -> AppResult<PathBuf> {
@@ -448,6 +492,7 @@ async fn reopen_last_song(
         None => (None, None),
     };
     let saved = session.saved;
+    *lock(&state.folder) = session.folder.clone();
     let mut lyrics = lock(&state.lyrics);
     *lyrics = session.into_lyrics();
     if !breaks {
@@ -476,7 +521,8 @@ fn save_session(app: &AppHandle, state: &AppState) -> AppResult<()> {
         .as_ref()
         .map(|player| player.path().to_path_buf());
     let saved = !has_unsaved_changes(state);
-    let session = Session::new(audio_path, &lock(&state.lyrics), saved);
+    let folder = lock(&state.folder).clone();
+    let session = Session::new(audio_path, folder, &lock(&state.lyrics), saved);
     json_file::save(&path, &session).map_err(AppError::from)
 }
 
@@ -977,6 +1023,7 @@ fn main() -> ExitCode {
             volume: Mutex::new(DEFAULT_VOLUME),
             texts: Mutex::new(Texts::default()),
             crash_log: Mutex::new(None),
+            folder: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![
             load_settings,
@@ -985,8 +1032,10 @@ fn main() -> ExitCode {
             open_audio,
             close_audio,
             cover,
+            open_folder,
             open_lyrics,
             reopen_last_song,
+            scan_folder,
             keep_session,
             last_crash,
             preview_lrc_header,
