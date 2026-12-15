@@ -20,6 +20,8 @@ pub struct Texts {
     pub close: String,
     pub lrc_found_title: String,
     pub lrc_found_message: String,
+    pub txt_found_title: String,
+    pub txt_found_message: String,
     pub open: String,
     pub not_now: String,
     pub audio_files: String,
@@ -48,6 +50,8 @@ impl Default for Texts {
             lrc_found_title: "Synced lyrics found".to_string(),
             lrc_found_message: "{name} is next to the song. Open its lyrics to fix or finish them?"
                 .to_string(),
+            txt_found_title: "Lyrics found".to_string(),
+            txt_found_message: "{name} is next to the song. Open its lyrics to sync them?".to_string(),
             open: "Open".to_string(),
             not_now: "Not now".to_string(),
             audio_files: "Audio".to_string(),

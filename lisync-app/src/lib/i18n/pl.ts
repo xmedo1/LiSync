@@ -81,6 +81,8 @@ export const pl: Messages = {
     "Tekst nie ma jeszcze czasów, więc nie da się go zapisać do LRC. Po zamknięciu przepadnie.",
   lrcFoundTitle: "Znaleziono zsynchronizowany tekst",
   lrcFoundMessage: "Obok piosenki jest {name}. Otworzyć go, żeby poprawić albo dokończyć tekst?",
+  txtFoundTitle: "Znaleziono tekst",
+  txtFoundMessage: "Obok piosenki jest {name}. Otworzyć go, żeby zsynchronizować tekst?",
   open: "Otwórz",
   notNow: "Nie teraz",
   audioFiles: "Audio",

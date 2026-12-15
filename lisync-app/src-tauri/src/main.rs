@@ -351,24 +351,74 @@ async fn open_audio(
     };
 
     let mut song = load_song(&path, &state, &current_settings(&app))?;
-    let lrc = path.with_extension("lrc");
     let has_lyrics = !lock(&state.lyrics).lines.is_empty();
     if offer_lrc
         && !has_lyrics
-        && lrc.exists()
-        && wants_lrc_next_to_song(&app, &lrc)
-        && let Ok(lyrics) = load_lyrics(&lrc, breaks, &state)
+        && let Some(file) = lyrics_next_to(&path)
+        && wants_lyrics_next_to_song(&app, &file)
+        && let Ok(lyrics) = load_lyrics(&file, breaks, &state)
     {
         song.lyrics = lyrics;
     }
     Ok(Some(song))
 }
 
-fn wants_lrc_next_to_song(app: &AppHandle, lrc: &Path) -> bool {
+#[tauri::command]
+async fn open_folder_song(
+    path: PathBuf,
+    breaks: bool,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> AppResult<Option<SongView>> {
+    if !may_lose_changes(&app, &state)? {
+        return Ok(None);
+    }
+    let mut song = load_song(&path, &state, &current_settings(&app))?;
+    match lyrics_next_to(&path).map(|file| load_lyrics(&file, breaks, &state)) {
+        Some(Ok(_)) => {}
+        Some(Err(error)) => {
+            log::warn!("Could not read the lyrics next to the song: {error:?}");
+            clear_for_another_song(&state);
+        }
+        None => clear_for_another_song(&state),
+    }
+    let lyrics = lock(&state.lyrics);
+    let mut history = lock(&state.history);
+    history.clear();
+    song.lyrics = lyrics_view(&lyrics, &history);
+    Ok(Some(song))
+}
+
+fn clear_for_another_song(state: &AppState) {
+    lock(&state.lyrics).clear();
+    lock(&state.saved_lrc).clear();
+    lock(&state.loaded_text).clear();
+}
+
+fn lyrics_next_to(song: &Path) -> Option<PathBuf> {
+    let lrc = song.with_extension("lrc");
+    let txt = song.with_extension("txt");
+    if lrc.is_file() {
+        Some(lrc)
+    } else if txt.is_file() {
+        Some(txt)
+    } else {
+        None
+    }
+}
+
+fn wants_lyrics_next_to_song(app: &AppHandle, file: &Path) -> bool {
     let texts = texts(app);
-    let message = texts.lrc_found_message.replace("{name}", &file_name(lrc));
-    message_dialog(app, message)
-        .title(texts.lrc_found_title)
+    let is_lrc = file
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("lrc"));
+    let (title, message) = if is_lrc {
+        (texts.lrc_found_title, texts.lrc_found_message)
+    } else {
+        (texts.txt_found_title, texts.txt_found_message)
+    };
+    message_dialog(app, message.replace("{name}", &file_name(file)))
+        .title(title)
         .buttons(MessageDialogButtons::OkCancelCustom(
             texts.open,
             texts.not_now,
@@ -1033,6 +1083,7 @@ fn main() -> ExitCode {
             close_audio,
             cover,
             open_folder,
+            open_folder_song,
             open_lyrics,
             reopen_last_song,
             scan_folder,

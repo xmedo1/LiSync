@@ -48,6 +48,8 @@ const DIALOG_TEXTS: Key[] = [
   "close",
   "lrcFoundTitle",
   "lrcFoundMessage",
+  "txtFoundTitle",
+  "txtFoundMessage",
   "open",
   "notNow",
   "audioFiles",
