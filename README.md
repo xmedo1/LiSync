@@ -28,6 +28,8 @@ LiSync works offline, on your own files. It plays MP3, FLAC, OGG, WAV and M4A.
 
 Download the latest version from [Releases](https://github.com/xmedo1/LiSync/releases):
 
+On Linux, LiSync needs a system from 2024 or newer, such as Ubuntu 24.04, Linux Mint 22, Debian 13 or Fedora 40.
+
 | System | File |
 |---|---|
 | Any Linux | `LiSync_x.y.z_amd64.AppImage`: make it executable (`chmod +x`) and run it |

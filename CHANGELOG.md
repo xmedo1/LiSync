@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The Linux packages are built on Ubuntu 24.04: the AppImage brings a WebKitGTK that still gets security fixes, and Linux from 2024 or newer is needed (glibc 2.39)
+
 ## [1.0.2] - 2026-12-13
 
 ### Fixed
