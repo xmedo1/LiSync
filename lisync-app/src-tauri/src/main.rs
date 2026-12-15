@@ -18,6 +18,7 @@ use lisync_core::brackets;
 use lisync_core::error::Error;
 use lisync_core::history::History;
 use lisync_core::json_file;
+use lisync_core::library::AUDIO_EXTENSIONS;
 use lisync_core::lyrics::{Details, Lyrics, format_time};
 use lisync_core::session::Session;
 use lisync_core::settings::{DEFAULT_VOLUME, HeaderTags, SaveLocation, Settings, TitleBar};
@@ -35,7 +36,6 @@ use tauri_plugin_window_state::StateFlags;
 use crate::error::{AppError, AppResult};
 use crate::texts::Texts;
 
-const AUDIO_EXTENSIONS: [&str; 5] = ["mp3", "flac", "ogg", "wav", "m4a"];
 const SAMPLE_LENGTH: Duration = Duration::from_millis(201_500);
 
 // Commands that need both lock `lyrics` first, so two of them can never wait on each other

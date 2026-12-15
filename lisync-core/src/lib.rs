@@ -3,6 +3,7 @@ pub mod brackets;
 pub mod error;
 pub mod history;
 pub mod json_file;
+pub mod library;
 pub mod lyrics;
 pub mod session;
 pub mod settings;
