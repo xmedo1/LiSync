@@ -20,7 +20,8 @@ Play a song, and press Enter each time a new line of the lyrics starts. LiSync w
 - **Instrumental breaks:** an empty line between verses is a break, which gets a time too.
 - **Song tags:** the title, artist and album are read from the audio file, can be edited, and you choose which go at the top of the LRC file.
 - **Your way:** light and dark themes, five accent colors, three text sizes, shortcuts you can change, English and Polish.
-- **Fix existing LRC files:** open one, and LiSync offers it by itself when it sits next to the song.
+- **Fix existing LRC files:** open one, and LiSync offers it by itself when it sits next to the song, like a TXT file with plain lyrics.
+- **A whole folder:** open a folder of songs, see which are synced, half done or left, and go from one to the next with Ctrl+B.
 
 LiSync works offline, on your own files. It plays MP3, FLAC, OGG, WAV and M4A.
 
@@ -47,7 +48,7 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 
 ## Usage
 
-LiSync starts in the Text tab. Open a song with **Choose file...** or drop it on the window. If an LRC file with the same name is next to the song, LiSync offers to open it. Otherwise load the lyrics with **Load lyrics...**, drop them on the window, or type or paste them into the big text field. The lyrics can be plain text with one lyric line per line, or an LRC file to fix or finish. An empty line between verses is an instrumental break, which can be synced too.
+LiSync starts in the Text tab. Open a song with **Choose file...** or drop it on the window. If an LRC file with the same name is next to the song, LiSync offers to open it, and the same goes for a TXT file. Otherwise load the lyrics with **Load lyrics...**, drop them on the window, or type or paste them into the big text field. The lyrics can be plain text with one lyric line per line, or an LRC file to fix or finish. An empty line between verses is an instrumental break, which can be synced too.
 
 The window has three tabs:
 
@@ -55,11 +56,13 @@ The window has three tabs:
 - **Sync**: give the lines their times. The line with the green frame is the one to stamp next; click any line to make it the next one. The toolbar above the list edits, inserts, splits, joins or deletes that line, plays it up to the next one, and moves its time a little earlier or later, alone or together with every later line.
 - **Preview**: see the synced lyrics like a music player shows them, with the sung line in the middle. Scroll to look around, and click a line to jump to it.
 
+To work through many songs, open a whole folder with **Open folder...** on the song card, the folder button in the top bar, or by dropping it on the window. A panel slides in from the left with every song in the folder and its subfolders. Each song shows whether it is synced, partly synced (and how many lines) or not yet, and whether an LRC or TXT file is next to it; each folder shows how many of its songs are done. **To do** hides the finished songs, and the search looks through every folder. A song picked there opens with its own lyrics: the LRC file next to it, else the TXT file, else none. The top bar shows how many songs are done, and after a save Ctrl+B brings the panel back for the next one.
+
 The waveform and the player at the bottom stay in every tab. Lines earlier than the line above them are marked red on the waveform too. The speed goes from 0.5x to 2x without changing the pitch, every song starts at 1x, and clicking the speed goes back to 1x. The speaker button next to the volume mutes the sound, and clicking it again brings the volume back.
 
 Loading lyrics can be undone like any other change. LiSync asks before closing or loading other lyrics while synced lines aren't saved, before closing while typed lyrics have no times yet (unless LiSync reopens them next time), and before saving lines without a time or out of order.
 
-The keys below are the defaults; every one can be changed in the settings, and **Change...** in the keyboard shortcuts window goes straight there. In text fields the usual keys work as always; of LiSync's shortcuts only Save and Settings work there, and only with Ctrl or Alt.
+The keys below are the defaults; every one can be changed in the settings, and **Change...** in the keyboard shortcuts window goes straight there. In text fields the usual keys work as always; of LiSync's shortcuts only Save, the folder panel and Settings work there, and only with Ctrl or Alt.
 
 | Key or button | Action |
 |---|---|
@@ -69,6 +72,7 @@ The keys below are the defaults; every one can be changed in the settings, and *
 | Ctrl+Z or the undo arrow | undo the last change to the lyrics |
 | Ctrl+Y, Ctrl+Shift+Z or the redo arrow | redo it |
 | Ctrl+S or Save LRC | save the LRC file, next to the song or where you choose (see the settings) |
+| Ctrl+B or the folder button | show or hide the folder panel |
 | Ctrl + / Ctrl − / Ctrl 0 | larger, smaller or normal text |
 | Ctrl+, or the gear button | open the settings |
 | ? or the keyboard button | show every keyboard shortcut |
@@ -89,6 +93,17 @@ In the Sync tab:
 | Alt+← / Alt+→ | move the line's time a little earlier / later |
 | Alt+Shift+← / Alt+Shift+→ | move this and every later time |
 
+In the folder panel:
+
+| Key | Action |
+|---|---|
+| ↑ / ↓ | move through the songs and folders |
+| → / ← | open or close a folder, or go into it / up to the folder around |
+| Enter | open the song |
+| Typing | search |
+| Space | play / pause |
+| Esc or Ctrl+B | close the panel |
+
 | Mouse | Action |
 |---|---|
 | Click or drag on the waveform | move through the song |
@@ -101,7 +116,7 @@ In the Sync tab:
 
 The gear button in the top bar opens the settings:
 
-- **General**: the language (English, Polish or the system's), remember the volume, and reopen the last song and lyrics when LiSync starts.
+- **General**: the language (English, Polish or the system's), remember the volume, and reopen the last song, lyrics and folder when LiSync starts.
 - **Appearance**: the theme (light, dark or the system's), the accent color, the text size, how the waveform is drawn (bars, peaks or a smooth outline) and the title bar (LiSync's own or the system's).
 - **LRC file**: which song tags go at the top of the file, your name for Synced by, how several artists are split and joined, where to save, and whether to ask before replacing a file.
 - **Syncing**: the reaction time taken off every stamp, the seek step, the fine-tune step, and whether empty lines are breaks.
@@ -114,7 +129,7 @@ If the settings file gets damaged, LiSync keeps it as `settings.damaged.json` an
 | | Linux | Windows |
 |---|---|---|
 | Settings | `~/.config/LiSync/settings.json` | `%APPDATA%\LiSync\settings.json` |
-| Last song and lyrics, when "Reopen the last song" is on | `~/.config/LiSync/session.json` | `%APPDATA%\LiSync\session.json` |
+| Last song, lyrics and folder, when "Reopen the last song" is on | `~/.config/LiSync/session.json` | `%APPDATA%\LiSync\session.json` |
 | Log, with what went wrong if LiSync crashed | `~/.local/share/io.github.xmedo1.lisync/logs/lisync.log` | `%LOCALAPPDATA%\io.github.xmedo1.lisync\logs\lisync.log` |
 | Window size and position | `~/.config/io.github.xmedo1.lisync/.window-state.json` | `%APPDATA%\io.github.xmedo1.lisync\.window-state.json` |
 
