@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
 ### Added
 
 - Folder mode: a panel lists every song in a folder and its subfolders, synced, partly synced or not yet; open a folder with **Open folder...**, the folder button in the top bar or by dropping it on the window
@@ -262,7 +264,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - File names that aren't valid UTF-8 no longer crash LiSync.
 
-[Unreleased]: https://github.com/xmedo1/LiSync/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/xmedo1/LiSync/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/xmedo1/LiSync/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/xmedo1/LiSync/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/xmedo1/LiSync/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/xmedo1/LiSync/compare/v0.7.0...v1.0.0
