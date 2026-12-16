@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
+### Added
+
+- Folder mode: a panel lists every song in a folder and its subfolders, synced, partly synced or not yet; open a folder with **Open folder...**, the folder button in the top bar or by dropping it on the window
+- The panel marks songs with an LRC or TXT file next to them, filters out finished songs, searches every folder and works with the keyboard; Ctrl+B shows and hides it
+- A song picked in the panel opens with its own lyrics, and after a save the top bar counts it as done
+- A TXT file next to a song is offered like an LRC file
+- The folder is reopened with the last song
+
 ### Changed
 
 - The Linux packages are built on Ubuntu 24.04: the AppImage brings a WebKitGTK that still gets security fixes, and Linux from 2024 or newer is needed (glibc 2.39)
@@ -254,7 +264,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - File names that aren't valid UTF-8 no longer crash LiSync.
 
-[Unreleased]: https://github.com/xmedo1/LiSync/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/xmedo1/LiSync/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/xmedo1/LiSync/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/xmedo1/LiSync/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/xmedo1/LiSync/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/xmedo1/LiSync/compare/v0.7.0...v1.0.0

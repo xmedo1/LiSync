@@ -8,6 +8,8 @@ use crate::lyrics::{Details, Line, Lyrics};
 #[serde(rename_all = "camelCase")]
 pub struct Session {
     pub audio_path: Option<PathBuf>,
+    #[serde(default)]
+    pub folder: Option<PathBuf>,
     pub saved: bool,
     lines: Vec<Line>,
     details: Details,
@@ -15,9 +17,15 @@ pub struct Session {
 }
 
 impl Session {
-    pub fn new(audio_path: Option<PathBuf>, lyrics: &Lyrics, saved: bool) -> Session {
+    pub fn new(
+        audio_path: Option<PathBuf>,
+        folder: Option<PathBuf>,
+        lyrics: &Lyrics,
+        saved: bool,
+    ) -> Session {
         Session {
             audio_path,
+            folder,
             saved,
             lines: lyrics.lines.clone(),
             details: lyrics.details().clone(),
@@ -45,12 +53,27 @@ mod tests {
             ..Details::default()
         });
 
-        let session = Session::new(Some(PathBuf::from("song.mp3")), &lyrics, true);
+        let session = Session::new(
+            Some(PathBuf::from("song.mp3")),
+            Some(PathBuf::from("Music")),
+            &lyrics,
+            true,
+        );
         let json = serde_json::to_string(&session).unwrap();
         let loaded: Session = serde_json::from_str(&json).unwrap();
 
         assert_eq!(loaded.audio_path, Some(PathBuf::from("song.mp3")));
+        assert_eq!(loaded.folder, Some(PathBuf::from("Music")));
         assert!(loaded.saved);
         assert!(loaded.into_lyrics() == lyrics);
+    }
+
+    #[test]
+    fn a_session_from_before_folders_has_none() {
+        let json = r#"{"audioPath":null,"saved":true,"lines":[],"details":{"title":"","artist":"","album":"","lyricist":"","syncedBy":""},"next":0}"#;
+
+        let loaded: Session = serde_json::from_str(json).unwrap();
+
+        assert_eq!(loaded.folder, None);
     }
 }

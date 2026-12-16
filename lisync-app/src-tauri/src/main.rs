@@ -18,6 +18,7 @@ use lisync_core::brackets;
 use lisync_core::error::Error;
 use lisync_core::history::History;
 use lisync_core::json_file;
+use lisync_core::library::{AUDIO_EXTENSIONS, Folder, scan};
 use lisync_core::lyrics::{Details, Lyrics, format_time};
 use lisync_core::session::Session;
 use lisync_core::settings::{DEFAULT_VOLUME, HeaderTags, SaveLocation, Settings, TitleBar};
@@ -35,7 +36,6 @@ use tauri_plugin_window_state::StateFlags;
 use crate::error::{AppError, AppResult};
 use crate::texts::Texts;
 
-const AUDIO_EXTENSIONS: [&str; 5] = ["mp3", "flac", "ogg", "wav", "m4a"];
 const SAMPLE_LENGTH: Duration = Duration::from_millis(201_500);
 
 // Commands that need both lock `lyrics` first, so two of them can never wait on each other
@@ -52,6 +52,7 @@ struct AppState {
     volume: Mutex<f32>,
     texts: Mutex<Texts>,
     crash_log: Mutex<Option<String>>,
+    folder: Mutex<Option<PathBuf>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -113,6 +114,7 @@ struct SessionView {
 
 #[derive(Serialize)]
 struct SongView {
+    path: PathBuf,
     name: String,
     length: Option<String>,
     title: Option<String>,
@@ -211,6 +213,16 @@ fn pick_file(app: &AppHandle, filter: &str, extensions: &[&str]) -> AppResult<Op
     }
 }
 
+fn pick_folder(app: &AppHandle) -> AppResult<Option<PathBuf>> {
+    match file_dialog(app).blocking_pick_folder() {
+        Some(folder) => {
+            let path = folder.into_path().map_err(AppError::unexpected)?;
+            Ok(Some(path))
+        }
+        None => Ok(None),
+    }
+}
+
 #[tauri::command]
 async fn waveform(state: State<'_, AppState>) -> AppResult<Vec<[f32; 2]>> {
     let path = match lock(&state.audio).as_ref() {
@@ -222,6 +234,39 @@ async fn waveform(state: State<'_, AppState>) -> AppResult<Vec<[f32; 2]>> {
         .await
         .map_err(AppError::unexpected)?;
     peaks.map_err(AppError::from)
+}
+
+#[tauri::command]
+async fn open_folder(
+    path: Option<PathBuf>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> AppResult<Option<Folder>> {
+    let path = match path {
+        Some(path) => path,
+        None => match pick_folder(&app)? {
+            Some(path) => path,
+            None => return Ok(None),
+        },
+    };
+    let folder = scan_in_background(path.clone()).await?;
+    *lock(&state.folder) = Some(path);
+    Ok(Some(folder))
+}
+
+#[tauri::command]
+async fn scan_folder(state: State<'_, AppState>) -> AppResult<Option<Folder>> {
+    let Some(path) = lock(&state.folder).clone() else {
+        return Ok(None);
+    };
+    scan_in_background(path).await.map(Some)
+}
+
+async fn scan_in_background(path: PathBuf) -> AppResult<Folder> {
+    let folder = tauri::async_runtime::spawn_blocking(move || scan(&path))
+        .await
+        .map_err(AppError::unexpected)?;
+    folder.map_err(AppError::from)
 }
 
 fn config_file(app: &AppHandle, name: &str) -> AppResult<PathBuf> {
@@ -307,24 +352,74 @@ async fn open_audio(
     };
 
     let mut song = load_song(&path, &state, &current_settings(&app))?;
-    let lrc = path.with_extension("lrc");
     let has_lyrics = !lock(&state.lyrics).lines.is_empty();
     if offer_lrc
         && !has_lyrics
-        && lrc.exists()
-        && wants_lrc_next_to_song(&app, &lrc)
-        && let Ok(lyrics) = load_lyrics(&lrc, breaks, &state)
+        && let Some(file) = lyrics_next_to(&path)
+        && wants_lyrics_next_to_song(&app, &file)
+        && let Ok(lyrics) = load_lyrics(&file, breaks, &state)
     {
         song.lyrics = lyrics;
     }
     Ok(Some(song))
 }
 
-fn wants_lrc_next_to_song(app: &AppHandle, lrc: &Path) -> bool {
+#[tauri::command]
+async fn open_folder_song(
+    path: PathBuf,
+    breaks: bool,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> AppResult<Option<SongView>> {
+    if !may_lose_changes(&app, &state)? {
+        return Ok(None);
+    }
+    let mut song = load_song(&path, &state, &current_settings(&app))?;
+    match lyrics_next_to(&path).map(|file| load_lyrics(&file, breaks, &state)) {
+        Some(Ok(_)) => {}
+        Some(Err(error)) => {
+            log::warn!("Could not read the lyrics next to the song: {error:?}");
+            clear_for_another_song(&state);
+        }
+        None => clear_for_another_song(&state),
+    }
+    let lyrics = lock(&state.lyrics);
+    let mut history = lock(&state.history);
+    history.clear();
+    song.lyrics = lyrics_view(&lyrics, &history);
+    Ok(Some(song))
+}
+
+fn clear_for_another_song(state: &AppState) {
+    lock(&state.lyrics).clear();
+    lock(&state.saved_lrc).clear();
+    lock(&state.loaded_text).clear();
+}
+
+fn lyrics_next_to(song: &Path) -> Option<PathBuf> {
+    let lrc = song.with_extension("lrc");
+    let txt = song.with_extension("txt");
+    if lrc.is_file() {
+        Some(lrc)
+    } else if txt.is_file() {
+        Some(txt)
+    } else {
+        None
+    }
+}
+
+fn wants_lyrics_next_to_song(app: &AppHandle, file: &Path) -> bool {
     let texts = texts(app);
-    let message = texts.lrc_found_message.replace("{name}", &file_name(lrc));
-    message_dialog(app, message)
-        .title(texts.lrc_found_title)
+    let is_lrc = file
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("lrc"));
+    let (title, message) = if is_lrc {
+        (texts.lrc_found_title, texts.lrc_found_message)
+    } else {
+        (texts.txt_found_title, texts.txt_found_message)
+    };
+    message_dialog(app, message.replace("{name}", &file_name(file)))
+        .title(title)
         .buttons(MessageDialogButtons::OkCancelCustom(
             texts.open,
             texts.not_now,
@@ -376,6 +471,7 @@ fn load_song(path: &Path, state: &AppState, settings: &Settings) -> AppResult<So
     });
     *lock(&state.song_details) = details;
     Ok(SongView {
+        path: path.to_path_buf(),
         name: file_name(path),
         length: length.map(format_time),
         title: tags.title,
@@ -397,8 +493,10 @@ async fn open_lyrics(
         return Ok(None);
     }
     let path = match path {
+        // A dropped file that is neither a song nor lyrics isn't a folder either
+        Some(path) if !path.is_dir() => return Ok(None),
         Some(path) => path,
-        None => match pick_file(&app, &texts(&app).lyrics_files, &["txt", "lrc"])? {
+        None => match pick_folder(&app)? {
             Some(path) => path,
             None => return Ok(None),
         },
@@ -448,6 +546,7 @@ async fn reopen_last_song(
         None => (None, None),
     };
     let saved = session.saved;
+    *lock(&state.folder) = session.folder.clone();
     let mut lyrics = lock(&state.lyrics);
     *lyrics = session.into_lyrics();
     if !breaks {
@@ -476,7 +575,8 @@ fn save_session(app: &AppHandle, state: &AppState) -> AppResult<()> {
         .as_ref()
         .map(|player| player.path().to_path_buf());
     let saved = !has_unsaved_changes(state);
-    let session = Session::new(audio_path, &lock(&state.lyrics), saved);
+    let folder = lock(&state.folder).clone();
+    let session = Session::new(audio_path, folder, &lock(&state.lyrics), saved);
     json_file::save(&path, &session).map_err(AppError::from)
 }
 
@@ -977,6 +1077,7 @@ fn main() -> ExitCode {
             volume: Mutex::new(DEFAULT_VOLUME),
             texts: Mutex::new(Texts::default()),
             crash_log: Mutex::new(None),
+            folder: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![
             load_settings,
@@ -985,8 +1086,11 @@ fn main() -> ExitCode {
             open_audio,
             close_audio,
             cover,
+            open_folder,
+            open_folder_song,
             open_lyrics,
             reopen_last_song,
+            scan_folder,
             keep_session,
             last_crash,
             preview_lrc_header,

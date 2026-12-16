@@ -23,6 +23,7 @@ export type Action =
   | "undo"
   | "redo"
   | "save"
+  | "folder"
   | "settings"
   | "help";
 
@@ -59,6 +60,7 @@ export const ACTIONS: { id: Action; label: Key; keys: string; repeat?: boolean }
   { id: "undo", label: "actionUndo", keys: "Ctrl+Z" },
   { id: "redo", label: "actionRedo", keys: "Ctrl+Shift+Z" },
   { id: "save", label: "actionSave", keys: "Ctrl+S" },
+  { id: "folder", label: "actionFolder", keys: "Ctrl+B" },
   { id: "settings", label: "actionSettings", keys: "Ctrl+Comma" },
   { id: "help", label: "actionHelp", keys: "Shift+Slash" },
 ];
@@ -83,7 +85,7 @@ export const GROUPS: { label: Key; actions: Action[] }[] = [
       "shiftLater",
     ],
   },
-  { label: "groupGeneral", actions: ["undo", "redo", "save", "settings", "help"] },
+  { label: "groupGeneral", actions: ["undo", "redo", "save", "folder", "settings", "help"] },
 ];
 
 const ALIASES: { id: Action; keys: string }[] = [{ id: "redo", keys: "Ctrl+Y" }];

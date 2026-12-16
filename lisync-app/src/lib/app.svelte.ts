@@ -4,7 +4,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { describeDamagedSettings, describeError } from "#lib/errors.js";
 import { dialogTexts, formatNumber, setLanguage, t } from "#lib/i18n/index.svelte.js";
-import { withKeys } from "#lib/shortcuts.js";
+import { keysText, withKeys } from "#lib/shortcuts.js";
 
 export type Line = { text: string; time: string | null; seconds: number | null; edited: boolean };
 export type Details = {
@@ -79,6 +79,7 @@ export type FileInfo = {
 };
 
 type Song = {
+  path: string;
   name: string;
   length: string | null;
   title: string | null;
@@ -88,10 +89,30 @@ type Song = {
   lyrics: Lyrics;
 };
 
+export type SongStatus =
+  { kind: "noLyrics" } | { kind: "partly"; synced: number; total: number } | { kind: "done" };
+export type FolderSong = {
+  path: string;
+  name: string;
+  status: SongStatus;
+  lrc: boolean;
+  txt: boolean;
+};
+export type Folder = {
+  path: string;
+  name: string;
+  folders: Folder[];
+  songs: FolderSong[];
+  done: number;
+  total: number;
+};
+
 export const app = $state({
   tab: "text" as Tab,
   systemFrame: false,
   song: "",
+  songPath: "",
+  folderOpen: false,
   length: null as string | null,
   file: null as FileInfo | null,
   title: null as string | null,
@@ -128,6 +149,12 @@ class Waveform {
 
 export const waveform = new Waveform();
 
+class Library {
+  folder = $state.raw<Folder | null>(null);
+}
+
+export const library = new Library();
+
 export async function call<T>(
   command: string,
   args?: Record<string, unknown>,
@@ -153,6 +180,7 @@ export async function openSong(path?: string, offerLrc = true) {
 }
 
 function showSong(song: Song) {
+  app.songPath = song.path;
   app.song = song.name;
   app.length = song.length;
   app.file = song.file;
@@ -171,6 +199,7 @@ export async function closeSong() {
     showLyrics(lyrics);
   }
   app.song = "";
+  app.songPath = "";
   app.length = null;
   app.file = null;
   app.title = null;
@@ -197,6 +226,38 @@ async function reopenLastSong() {
     if (session.songError) {
       app.error = describeError(session.songError);
     }
+  }
+}
+
+export async function openFolder(path?: string): Promise<boolean> {
+  const folder = await call<Folder | null>("open_folder", { path });
+  if (folder) {
+    library.folder = folder;
+    app.folderOpen = true;
+  }
+  return folder !== null;
+}
+
+export async function scanFolder() {
+  const folder = await call<Folder | null>("scan_folder");
+  if (folder !== undefined) {
+    library.folder = folder;
+  }
+}
+
+export async function openFolderSong(path: string) {
+  const breaks = settings.sync.emptyLinesAreBreaks;
+  const song = await call<Song | null>("open_folder_song", { path, breaks });
+  if (song) {
+    showSong(song);
+    app.folderOpen = false;
+  }
+}
+
+export function toggleFolder() {
+  app.folderOpen = !app.folderOpen;
+  if (app.folderOpen) {
+    void scanFolder();
   }
 }
 
@@ -245,7 +306,9 @@ export async function openDropped(paths: string[]) {
   const song = paths.find((path) => AUDIO_EXTENSIONS.includes(extension(path)));
   const lyrics = paths.find((path) => LYRICS_EXTENSIONS.includes(extension(path)));
   if (!song && !lyrics) {
-    app.error = t("wrongDrop");
+    if (paths.length !== 1 || !(await openFolder(paths[0]))) {
+      app.error = t("wrongDrop");
+    }
     return;
   }
   if (song) {
@@ -475,6 +538,7 @@ export async function loadSettings() {
   setVolume(settings.volume);
   if (settings.reopenLastSong) {
     await reopenLastSong();
+    void scanFolder();
   }
   const crashLog = await call<string | null>("last_crash");
   if (crashLog && !app.error) {
@@ -615,7 +679,10 @@ export async function save() {
     return;
   }
   const path = await call<string | null>("save_lrc");
-  if (path) {
+  if (path && library.folder) {
+    showMessage(t("savedNextSong", { path, keys: keysText("folder") }));
+    void scanFolder();
+  } else if (path) {
     showMessage(t("saved", { path }));
   }
 }

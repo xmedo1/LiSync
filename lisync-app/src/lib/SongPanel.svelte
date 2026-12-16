@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { Music, X } from "@lucide/svelte";
+  import { Folder, Music, X } from "@lucide/svelte";
   import {
     app,
     closeSong,
+    openFolder,
     openSettings,
     openSong,
     setDetails,
@@ -136,7 +137,13 @@
       <span class="heading">{t("loadAudio")}</span>
       <span class="hint">{t("loadAudioHint")}</span>
     </div>
-    <button class="primary choose" onclick={() => openSong()}>{t("chooseFile")}</button>
+    <div class="choices">
+      <button class="primary choose" onclick={() => openSong()}>{t("chooseFile")}</button>
+      <button class="choose open-folder" onclick={() => void openFolder()}>
+        <Folder size={16} />
+        {t("openFolder")}
+      </button>
+    </div>
   </section>
 {/if}
 
@@ -263,10 +270,25 @@
     font-size: 12px;
   }
 
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
   .choose {
     height: 42px;
     padding: 0 20px;
     font-size: 15px;
+  }
+
+  .open-folder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-color: var(--accent);
+    color: var(--accent);
   }
 
   .fields {
