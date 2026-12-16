@@ -41,10 +41,11 @@ export const pl: Messages = {
   // Messages
   dismiss: "Zamknij",
   saved: "Zapisano {path}",
+  savedNextSong: "Zapisano {path}. Następna piosenka: {keys}",
   lyricsCleared: "Tekst wyczyszczony. {undo} przywróci go.",
   wrongDrop: "LiSync otwiera pliki audio (MP3, FLAC, OGG, WAV, M4A) i teksty (TXT, LRC)",
   dropToOpen: "Upuść, aby otworzyć",
-  dropWhat: "Plik audio, tekst (.txt lub .lrc) albo oba",
+  dropWhat: "Plik audio, tekst (.txt lub .lrc), oba albo folder z piosenkami",
   errorFileNotFound: "{name} już nie istnieje. Czy został przeniesiony albo usunięty?",
   errorNoPermission: "LiSync nie ma uprawnień do pliku {name}.",
   errorCantRead: "Nie udało się odczytać pliku {name}. ({detail})",
@@ -104,8 +105,10 @@ export const pl: Messages = {
   allTagsOff: "Wszystkie znaczniki piosenki są wyłączone.",
   tagsOff: "Znaczniki są wyłączone - plik LRC będzie zawierał tylko tekst.",
   loadAudio: "Wczytaj plik audio",
-  loadAudioHint: "MP3, FLAC, OGG, WAV lub M4A - albo upuść go w dowolnym miejscu okna",
+  loadAudioHint:
+    "MP3, FLAC, OGG, WAV lub M4A albo folder z piosenkami - albo upuść je w dowolnym miejscu okna",
   chooseFile: "Wybierz plik...",
+  openFolder: "Otwórz folder...",
   mono: "mono",
   stereo: "stereo",
   channels: {

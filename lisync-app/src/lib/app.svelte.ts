@@ -4,7 +4,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { describeDamagedSettings, describeError } from "#lib/errors.js";
 import { dialogTexts, formatNumber, setLanguage, t } from "#lib/i18n/index.svelte.js";
-import { withKeys } from "#lib/shortcuts.js";
+import { keysText, withKeys } from "#lib/shortcuts.js";
 
 export type Line = { text: string; time: string | null; seconds: number | null; edited: boolean };
 export type Details = {
@@ -229,12 +229,13 @@ async function reopenLastSong() {
   }
 }
 
-export async function openFolder(path?: string) {
+export async function openFolder(path?: string): Promise<boolean> {
   const folder = await call<Folder | null>("open_folder", { path });
   if (folder) {
     library.folder = folder;
     app.folderOpen = true;
   }
+  return folder !== null;
 }
 
 export async function scanFolder() {
@@ -305,7 +306,9 @@ export async function openDropped(paths: string[]) {
   const song = paths.find((path) => AUDIO_EXTENSIONS.includes(extension(path)));
   const lyrics = paths.find((path) => LYRICS_EXTENSIONS.includes(extension(path)));
   if (!song && !lyrics) {
-    app.error = t("wrongDrop");
+    if (paths.length !== 1 || !(await openFolder(paths[0]))) {
+      app.error = t("wrongDrop");
+    }
     return;
   }
   if (song) {
@@ -676,9 +679,11 @@ export async function save() {
     return;
   }
   const path = await call<string | null>("save_lrc");
-  if (path) {
-    showMessage(t("saved", { path }));
+  if (path && library.folder) {
+    showMessage(t("savedNextSong", { path, keys: keysText("folder") }));
     void scanFolder();
+  } else if (path) {
+    showMessage(t("saved", { path }));
   }
 }
 

@@ -493,8 +493,10 @@ async fn open_lyrics(
         return Ok(None);
     }
     let path = match path {
+        // A dropped file that is neither a song nor lyrics isn't a folder either
+        Some(path) if !path.is_dir() => return Ok(None),
         Some(path) => path,
-        None => match pick_file(&app, &texts(&app).lyrics_files, &["txt", "lrc"])? {
+        None => match pick_folder(&app)? {
             Some(path) => path,
             None => return Ok(None),
         },
