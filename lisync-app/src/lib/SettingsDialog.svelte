@@ -1,11 +1,15 @@
 <script lang="ts">
   import { Check, ChevronDown, RotateCcw, X } from "@lucide/svelte";
+  import { getVersion } from "@tauri-apps/api/app";
+  import Logo from "#lib/Logo.svelte";
   import Segmented from "#lib/Segmented.svelte";
   import Stepper from "#lib/Stepper.svelte";
   import Toggle from "#lib/Toggle.svelte";
   import {
     app,
     applyLanguage,
+    checkUpdateNow,
+    openLink,
     previewLrcHeader,
     resetSettings,
     saveSettings,
@@ -14,6 +18,7 @@
     settings,
     type Accent,
     type HeaderTags,
+    type Release,
     type SaveLocation,
     type SettingsSection,
     type TextSize,
@@ -45,6 +50,7 @@
     { id: "lrc", label: "sectionLrc" },
     { id: "sync", label: "sectionSync" },
     { id: "shortcuts", label: "sectionShortcuts" },
+    { id: "about", label: "sectionAbout" },
   ];
 
   const languages = $derived([
@@ -206,6 +212,42 @@
 
   function setRememberVolume(remember: boolean) {
     settings.rememberVolume = remember;
+    void saveSettings();
+  }
+
+  let version = $state("");
+  void getVersion().then((value) => (version = value));
+
+  let update = $state<Release | null | undefined>(undefined);
+  let checking = $state(false);
+  let checkFailed = $state("");
+
+  async function checkNow() {
+    checking = true;
+    checkFailed = "";
+    try {
+      update = await checkUpdateNow();
+    } catch (error) {
+      checkFailed = error instanceof Error ? error.message : String(error);
+    }
+    checking = false;
+  }
+
+  function updateHint(): string {
+    if (checkFailed) {
+      return checkFailed;
+    }
+    if (update === undefined) {
+      return t("checkNowHint");
+    }
+    if (update === null) {
+      return t("upToDate");
+    }
+    return t("updateAvailable", { version: update.version });
+  }
+
+  function setCheckForUpdates(check: boolean) {
+    settings.checkForUpdates = check;
     void saveSettings();
   }
 
@@ -643,6 +685,35 @@
             </section>
           {/each}
           <p class="hint">{t("textFieldKeys")}</p>
+        {:else if app.settingsSection === "about"}
+          <div class="about">
+            <Logo size={56} />
+            <div class="heading">
+              <span class="name">LiSync {version}</span>
+              <span class="hint">{t("aboutText")}</span>
+            </div>
+            <button onclick={() => openLink("repository")}>{t("repository")}</button>
+          </div>
+
+          <div class="row inline">
+            {@render heading(t("checkForUpdates"), t("checkForUpdatesHint"))}
+            <Toggle
+              label={t("checkForUpdates")}
+              checked={settings.checkForUpdates}
+              onchange={setCheckForUpdates}
+            />
+          </div>
+
+          <div class="row inline" class:failed={checkFailed !== ""}>
+            {@render heading(t("checkNow"), updateHint())}
+            {#if update}
+              <button class="primary" onclick={() => openLink("releases")}>{t("download")}</button>
+            {:else}
+              <button disabled={checking} onclick={() => void checkNow()}>
+                {checking ? t("checking") : t("checkNow")}
+              </button>
+            {/if}
+          </div>
         {/if}
       </div>
     </div>
@@ -778,6 +849,20 @@
 
   .row.inline {
     display: flex;
+  }
+
+  .about {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .about .heading {
+    flex: 1;
+  }
+
+  .failed .hint {
+    color: var(--error);
   }
 
   .row.inline .heading {
