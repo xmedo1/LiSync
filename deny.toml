@@ -17,6 +17,10 @@ allow = [
 ]
 confidence-threshold = 0.8
 
+[[licenses.exceptions]]
+crate = "webpki-roots"
+allow = ["CDLA-Permissive-2.0"]
+
 [licenses.private]
 ignore = true
 

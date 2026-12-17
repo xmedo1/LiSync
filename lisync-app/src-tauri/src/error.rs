@@ -17,6 +17,8 @@ pub enum AppError {
     Damaged { path: String, detail: String },
     BadSession { detail: String },
     NoAudioFile,
+    NoConnection { site: String, detail: String },
+    ServerError { site: String, status: u16 },
     Unexpected { detail: String },
 }
 
@@ -26,6 +28,17 @@ impl AppError {
     pub fn unexpected(error: impl Display) -> Self {
         Self::Unexpected {
             detail: error.to_string(),
+        }
+    }
+
+    pub fn online(site: &str, error: ureq::Error) -> Self {
+        let site = site.to_string();
+        match error {
+            ureq::Error::StatusCode(status) => Self::ServerError { site, status },
+            error => Self::NoConnection {
+                site,
+                detail: error.to_string(),
+            },
         }
     }
 
