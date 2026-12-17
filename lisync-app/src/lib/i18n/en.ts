@@ -158,6 +158,7 @@ export const en = {
   changedAfterSync: "Text changed after syncing",
   lineText: "Text of line {number}",
   breakPlaceholder: "Empty: an instrumental break",
+  emptyLineRemoved: "Empty: the line is removed",
   instrumentalBreak: "break",
 
   // Preview and waveform

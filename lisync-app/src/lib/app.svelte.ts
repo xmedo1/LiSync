@@ -421,13 +421,16 @@ export async function finishEditing(text: string) {
   if (index === null) {
     return;
   }
-  if (editingNewLine && text.trim() === "" && !settings.sync.emptyLinesAreBreaks) {
+  const removed = text.trim() === "" && !settings.sync.emptyLinesAreBreaks;
+  if (removed && editingNewLine) {
     await cancelEditing();
     return;
   }
   app.editing = null;
   editingNewLine = false;
-  if (text.trim() !== app.lyrics.lines[index].text) {
+  if (removed) {
+    await changeLyrics("delete_line", { index });
+  } else if (text.trim() !== app.lyrics.lines[index].text) {
     await changeLyrics("edit_line", { index, text });
   }
 }
