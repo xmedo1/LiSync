@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- With "Empty lines are breaks" off, a line emptied while editing is removed, and the line editor no longer calls it a break
+
 ## [1.1.0] - 2026-12-16
 
 ### Added

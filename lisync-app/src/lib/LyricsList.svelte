@@ -5,6 +5,7 @@
     finishEditing,
     outOfOrder,
     setNext,
+    settings,
     splitEditedLine,
     startEditing,
     type Line,
@@ -92,7 +93,9 @@
               class="text"
               spellcheck="false"
               aria-label={t("lineText", { number: index + 1 })}
-              placeholder={t("breakPlaceholder")}
+              placeholder={settings.sync.emptyLinesAreBreaks
+                ? t("breakPlaceholder")
+                : t("emptyLineRemoved")}
               value={line.text}
               use:focus
               onkeydown={onEditKey}

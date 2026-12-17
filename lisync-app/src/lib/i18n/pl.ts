@@ -193,6 +193,7 @@ export const pl: Messages = {
   changedAfterSync: "Tekst zmieniony po synchronizacji",
   lineText: "Tekst linii {number}",
   breakPlaceholder: "Pusta: przerwa instrumentalna",
+  emptyLineRemoved: "Pusta: linia zostanie usunięta",
   instrumentalBreak: "przerwa",
 
   // Preview and waveform
