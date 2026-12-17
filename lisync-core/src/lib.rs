@@ -10,4 +10,5 @@ pub mod settings;
 pub mod stretch;
 pub mod tags;
 pub mod text_file;
+pub mod version;
 pub mod waveform;
