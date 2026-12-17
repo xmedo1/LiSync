@@ -57,6 +57,9 @@ export const pl: Messages = {
   errorDamaged: "Plik {name} jest uszkodzony. ({detail})",
   errorBadSession: "Nie udało się przywrócić ostatniej piosenki. ({detail})",
   errorNoAudioFile: "Najpierw otwórz plik audio.",
+  errorNoConnection:
+    "Nie udało się połączyć z serwisem {site}. Sprawdź połączenie z internetem. ({detail})",
+  errorServer: "Serwis {site} odpowiedział błędem ({status}). Spróbuj później.",
   errorUnexpected: "Coś poszło nie tak. ({detail})",
   settingsDamaged:
     "Plik ustawień był uszkodzony, więc LiSync uruchomił się z domyślnymi ustawieniami.",
@@ -253,6 +256,18 @@ export const pl: Messages = {
   sectionLrc: "Plik LRC",
   sectionSync: "Synchronizacja",
   sectionShortcuts: "Skróty",
+  sectionAbout: "O programie",
+  aboutText:
+    "Synchronizacja tekstów piosenek linijka po linijce. Wolne oprogramowanie na licencji GNU GPL 3.0 lub nowszej.",
+  repository: "Kod źródłowy",
+  checkForUpdates: "Sprawdzaj aktualizacje przy starcie",
+  checkForUpdatesHint: "Pyta GitHuba, czy jest nowsza wersja; nic nie pobiera się samo",
+  checkNow: "Sprawdź teraz",
+  checkNowHint: "Zobacz, czy jest nowsza wersja",
+  checking: "Sprawdzanie...",
+  upToDate: "Masz najnowszą wersję.",
+  updateAvailable: "Jest już LiSync {version}.",
+  download: "Pobierz",
   language: "Język",
   languageHint: "Systemowy: język komputera, a gdy LiSync go nie ma - angielski",
   rememberVolume: "Zapamiętaj głośność",

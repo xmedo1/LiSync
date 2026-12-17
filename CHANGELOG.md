@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- An About section in the settings, with the version and a link to the source code
+- LiSync checks for a newer version at start and says when there is one, with a button to the download page; this can be turned off, and checked by hand in About
+
 ### Fixed
 
 - With "Empty lines are breaks" off, a line emptied while editing is removed, and the line editor no longer calls it a break

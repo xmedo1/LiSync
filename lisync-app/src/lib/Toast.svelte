@@ -5,10 +5,19 @@
   import { t } from "#lib/i18n/index.svelte.js";
 
   const text = $derived(app.error || app.message);
+  const action = $derived(
+    !app.error && app.messageAction?.text === app.message ? app.messageAction : null,
+  );
 
   function dismiss() {
     app.error = "";
     app.message = "";
+    app.messageAction = null;
+  }
+
+  function runAction() {
+    action?.run();
+    dismiss();
   }
 </script>
 
@@ -20,6 +29,9 @@
     transition:fly={{ y: 8, duration: 200 }}
   >
     <span>{text}</span>
+    {#if action}
+      <button class="action" onclick={runAction}>{action.label}</button>
+    {/if}
     <button class="icon" aria-label={t("dismiss")} title={t("dismiss")} onclick={dismiss}>
       <X size={16} />
     </button>
@@ -46,6 +58,13 @@
     border-radius: var(--radius);
     background: var(--surface);
     box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+  }
+
+  .action {
+    flex-shrink: 0;
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
   }
 
   .toast.error {

@@ -36,7 +36,7 @@ export type Accent = "green" | "blue" | "violet" | "orange" | "rose";
 export type TitleBar = "custom" | "system";
 export type TextSize = "small" | "normal" | "large";
 export type WaveformLook = "bars" | "peaks" | "smooth";
-export type SettingsSection = "general" | "appearance" | "lrc" | "sync" | "shortcuts";
+export type SettingsSection = "general" | "appearance" | "lrc" | "sync" | "shortcuts" | "about";
 export type SaveLocation = "nextToSong" | "askEveryTime";
 export type HeaderTags = {
   enabled: boolean;
@@ -53,6 +53,7 @@ export type Settings = {
   language: string;
   rememberVolume: boolean;
   reopenLastSong: boolean;
+  checkForUpdates: boolean;
   theme: Theme;
   accent: Accent;
   titleBar: TitleBar;
@@ -139,6 +140,7 @@ export const app = $state({
   settingsOpen: false,
   settingsSection: "general" as SettingsSection,
   message: "",
+  messageAction: null as { text: string; label: string; run: () => void } | null,
   error: "",
 });
 
@@ -166,9 +168,10 @@ export async function call<T>(
   }
 }
 
-function showMessage(text: string) {
+function showMessage(text: string, action?: { label: string; run: () => void }) {
   app.error = "";
   app.message = text;
+  app.messageAction = action ? { text, ...action } : null;
 }
 
 export async function openSong(path?: string, offerLrc = true) {
@@ -421,16 +424,13 @@ export async function finishEditing(text: string) {
   if (index === null) {
     return;
   }
-  const removed = text.trim() === "" && !settings.sync.emptyLinesAreBreaks;
-  if (removed && editingNewLine) {
+  if (editingNewLine && text.trim() === "" && !settings.sync.emptyLinesAreBreaks) {
     await cancelEditing();
     return;
   }
   app.editing = null;
   editingNewLine = false;
-  if (removed) {
-    await changeLyrics("delete_line", { index });
-  } else if (text.trim() !== app.lyrics.lines[index].text) {
+  if (text.trim() !== app.lyrics.lines[index].text) {
     await changeLyrics("edit_line", { index, text });
   }
 }
@@ -506,6 +506,7 @@ export const settings: Settings = $state({
   language: "system",
   rememberVolume: true,
   reopenLastSong: false,
+  checkForUpdates: true,
   theme: "system",
   accent: "green",
   titleBar: "custom",
@@ -550,6 +551,39 @@ export async function loadSettings() {
   if (loaded?.damaged) {
     app.error = describeDamagedSettings(loaded.damagedCopy);
   }
+  void checkUpdateAtStart();
+}
+
+// Must match `Release` in src-tauri/src/online.rs
+export type Release = { version: string; url: string };
+
+async function checkUpdateAtStart() {
+  if (!settings.checkForUpdates) {
+    return;
+  }
+  try {
+    const release = await invoke<Release | null>("check_update");
+    if (release && !app.message && !app.error) {
+      showMessage(t("updateAvailable", { version: release.version }), {
+        label: t("download"),
+        run: () => openLink("releases"),
+      });
+    }
+  } catch {
+    // Offline or GitHub is down; the next start tries again
+  }
+}
+
+export async function checkUpdateNow(): Promise<Release | null> {
+  try {
+    return await invoke<Release | null>("check_update");
+  } catch (error) {
+    throw new Error(describeError(error), { cause: error });
+  }
+}
+
+export function openLink(link: "repository" | "releases") {
+  void call("open_link", { link });
 }
 
 export function setVolume(volume: number) {
