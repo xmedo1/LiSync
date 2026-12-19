@@ -117,7 +117,7 @@ In the folder panel:
 The gear button in the top bar opens the settings:
 
 - **General**: the language (English, Polish or the system's), remember the volume, and reopen the last song, lyrics and folder when LiSync starts.
-- **Appearance**: the theme (light, dark or the system's), the accent color, the text size, how the waveform is drawn (bars, peaks or a smooth outline) and the title bar (LiSync's own or the system's).
+- **Appearance**: the theme (light, dark or the system's), the accent color, the text size, how the waveform is drawn (bars, peaks or a smooth outline) and the title bar (LiSync's own or the system's). On Windows the window and taskbar icon takes the accent color too; on Linux the desktop shows the icon from LiSync's menu entry, which stays green.
 - **LRC file**: which song tags go at the top of the file, your name for Synced by, how several artists are split and joined, where to save, and whether to ask before replacing a file.
 - **Syncing**: the reaction time taken off every stamp, the seek step, the fine-tune step, and whether empty lines are breaks.
 - **Shortcuts**: change any keyboard shortcut.

@@ -1,7 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { Image } from "@tauri-apps/api/image";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import icon from "../../app-icon.svg?raw";
 import { describeDamagedSettings, describeError } from "#lib/errors.js";
 import { dialogTexts, formatNumber, setLanguage, t } from "#lib/i18n/index.svelte.js";
 import { keysText, withKeys } from "#lib/shortcuts.js";
@@ -631,6 +633,36 @@ export async function applyTextSize(size: TextSize) {
     await getCurrentWindow().setMinSize(new LogicalSize(MIN_WIDTH * zoom, MIN_HEIGHT * zoom));
   } catch (error) {
     app.error = describeError(error);
+  }
+}
+
+const ICON_SIZE = 256;
+export async function applyAccentIcon() {
+  const style = getComputedStyle(document.documentElement);
+  const color = (name: string) => style.getPropertyValue(name).trim();
+  const svg = icon
+    .replaceAll("#34d399", color("--logo-light"))
+    .replaceAll("#047857", color("--logo-dark"))
+    .replaceAll("#064e3b", color("--logo-ink"));
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  try {
+    const picture = new window.Image(ICON_SIZE, ICON_SIZE);
+    picture.src = url;
+    await picture.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = ICON_SIZE;
+    canvas.height = ICON_SIZE;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      return;
+    }
+    context.drawImage(picture, 0, 0, ICON_SIZE, ICON_SIZE);
+    const pixels = context.getImageData(0, 0, ICON_SIZE, ICON_SIZE).data;
+    await getCurrentWindow().setIcon(await Image.new(pixels.buffer, ICON_SIZE, ICON_SIZE));
+  } catch {
+    // Only the icon's color is lost, not worth a message
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }
 

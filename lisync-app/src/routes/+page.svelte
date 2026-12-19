@@ -17,6 +17,7 @@
   import Waveform from "#lib/Waveform.svelte";
   import {
     app,
+    applyAccentIcon,
     applyTextSize,
     call,
     changeSpeed,
@@ -61,6 +62,11 @@
 
   $effect(() => {
     void applyTextSize(settings.textSize);
+  });
+
+  $effect(() => {
+    void settings.accent;
+    void applyAccentIcon();
   });
 
   let dropping = $state(false);
