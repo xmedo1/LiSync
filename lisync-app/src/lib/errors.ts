@@ -11,6 +11,8 @@ type AppError =
   | { kind: "damaged"; path: string; detail: string }
   | { kind: "badSession"; detail: string }
   | { kind: "noAudioFile" }
+  | { kind: "noConnection"; site: string; detail: string }
+  | { kind: "serverError"; site: string; status: number }
   | { kind: "unexpected"; detail: string };
 
 function isAppError(error: unknown): error is AppError {
@@ -44,6 +46,10 @@ export function describeError(error: unknown): string {
       return t("errorBadSession", { detail: error.detail });
     case "noAudioFile":
       return t("errorNoAudioFile");
+    case "noConnection":
+      return t("errorNoConnection", { site: error.site, detail: error.detail });
+    case "serverError":
+      return t("errorServer", { site: error.site, status: error.status });
     case "unexpected":
       return t("errorUnexpected", { detail: error.detail });
   }

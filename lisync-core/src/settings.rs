@@ -133,6 +133,7 @@ pub struct Settings {
     pub language: String,
     pub remember_volume: bool,
     pub reopen_last_song: bool,
+    pub check_for_updates: bool,
     pub theme: Theme,
     pub accent: Accent,
     pub title_bar: TitleBar,
@@ -154,6 +155,7 @@ impl Default for Settings {
             language: "system".to_string(),
             remember_volume: true,
             reopen_last_song: false,
+            check_for_updates: true,
             theme: Theme::default(),
             accent: Accent::default(),
             title_bar: TitleBar::default(),
@@ -216,6 +218,7 @@ mod tests {
             language: "pl".to_string(),
             remember_volume: false,
             reopen_last_song: true,
+            check_for_updates: false,
             theme: Theme::Dark,
             accent: Accent::Rose,
             title_bar: TitleBar::System,
@@ -255,6 +258,7 @@ mod tests {
         let settings: Settings = serde_json::from_str("{}").unwrap();
         assert!(settings.remember_volume);
         assert!(!settings.reopen_last_song);
+        assert!(settings.check_for_updates);
         assert!(settings.theme == Theme::System);
         assert!(settings.accent == Accent::Green);
         assert!(settings.title_bar == TitleBar::Custom);

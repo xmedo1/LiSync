@@ -3,6 +3,7 @@
 
 mod crash_log;
 mod error;
+mod online;
 #[cfg(target_os = "linux")]
 mod realtime;
 mod texts;
@@ -23,17 +24,20 @@ use lisync_core::lyrics::{Details, Lyrics, format_time};
 use lisync_core::session::Session;
 use lisync_core::settings::{DEFAULT_VOLUME, HeaderTags, SaveLocation, Settings, TitleBar};
 use lisync_core::tags::{Cover, FileInfo, read_tags};
+use lisync_core::version::is_newer;
 use lisync_core::waveform::load_peaks;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindowBuilder, WindowEvent, Wry};
 use tauri_plugin_dialog::{
     DialogExt, FileDialogBuilder, MessageDialogBuilder, MessageDialogButtons, MessageDialogKind,
     MessageDialogResult,
 };
+use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_window_state::StateFlags;
 
 use crate::error::{AppError, AppResult};
+use crate::online::{REPOSITORY, Release, VERSION};
 use crate::texts::Texts;
 
 const SAMPLE_LENGTH: Duration = Duration::from_millis(201_500);
@@ -588,6 +592,32 @@ fn keep_session(app: AppHandle, state: State<'_, AppState>) {
     }
 }
 
+#[tauri::command]
+async fn check_update() -> AppResult<Option<Release>> {
+    let release = tauri::async_runtime::spawn_blocking(online::latest_release)
+        .await
+        .map_err(AppError::unexpected)??;
+    Ok(is_newer(&release.version, VERSION).then_some(release))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum Link {
+    Repository,
+    Releases,
+}
+
+#[tauri::command]
+fn open_link(link: Link, app: AppHandle) -> AppResult<()> {
+    let url = match link {
+        Link::Repository => REPOSITORY.to_string(),
+        Link::Releases => format!("{REPOSITORY}/releases/latest"),
+    };
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(AppError::unexpected)
+}
+
 // The log file's path when the last run ended in a crash, once
 #[tauri::command]
 fn last_crash(state: State<'_, AppState>) -> Option<String> {
@@ -1016,6 +1046,7 @@ fn main() -> ExitCode {
         }))
         .plugin(crash_log::plugin())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_state_flags(StateFlags::all() - StateFlags::DECORATIONS - StateFlags::VISIBLE)
@@ -1080,6 +1111,7 @@ fn main() -> ExitCode {
             folder: Mutex::new(None),
         })
         .invoke_handler(tauri::generate_handler![
+            check_update,
             load_settings,
             save_settings,
             reset_settings,
@@ -1087,6 +1119,7 @@ fn main() -> ExitCode {
             close_audio,
             cover,
             open_folder,
+            open_link,
             open_folder_song,
             open_lyrics,
             reopen_last_song,

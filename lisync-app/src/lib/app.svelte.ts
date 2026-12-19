@@ -1,7 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { Image } from "@tauri-apps/api/image";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import icon from "../../app-icon.svg?raw";
 import { describeDamagedSettings, describeError } from "#lib/errors.js";
 import { dialogTexts, formatNumber, setLanguage, t } from "#lib/i18n/index.svelte.js";
 import { keysText, withKeys } from "#lib/shortcuts.js";
@@ -36,7 +38,7 @@ export type Accent = "green" | "blue" | "violet" | "orange" | "rose";
 export type TitleBar = "custom" | "system";
 export type TextSize = "small" | "normal" | "large";
 export type WaveformLook = "bars" | "peaks" | "smooth";
-export type SettingsSection = "general" | "appearance" | "lrc" | "sync" | "shortcuts";
+export type SettingsSection = "general" | "appearance" | "lrc" | "sync" | "shortcuts" | "about";
 export type SaveLocation = "nextToSong" | "askEveryTime";
 export type HeaderTags = {
   enabled: boolean;
@@ -53,6 +55,7 @@ export type Settings = {
   language: string;
   rememberVolume: boolean;
   reopenLastSong: boolean;
+  checkForUpdates: boolean;
   theme: Theme;
   accent: Accent;
   titleBar: TitleBar;
@@ -139,6 +142,7 @@ export const app = $state({
   settingsOpen: false,
   settingsSection: "general" as SettingsSection,
   message: "",
+  messageAction: null as { text: string; label: string; run: () => void } | null,
   error: "",
 });
 
@@ -166,9 +170,10 @@ export async function call<T>(
   }
 }
 
-function showMessage(text: string) {
+function showMessage(text: string, action?: { label: string; run: () => void }) {
   app.error = "";
   app.message = text;
+  app.messageAction = action ? { text, ...action } : null;
 }
 
 export async function openSong(path?: string, offerLrc = true) {
@@ -421,16 +426,13 @@ export async function finishEditing(text: string) {
   if (index === null) {
     return;
   }
-  const removed = text.trim() === "" && !settings.sync.emptyLinesAreBreaks;
-  if (removed && editingNewLine) {
+  if (editingNewLine && text.trim() === "" && !settings.sync.emptyLinesAreBreaks) {
     await cancelEditing();
     return;
   }
   app.editing = null;
   editingNewLine = false;
-  if (removed) {
-    await changeLyrics("delete_line", { index });
-  } else if (text.trim() !== app.lyrics.lines[index].text) {
+  if (text.trim() !== app.lyrics.lines[index].text) {
     await changeLyrics("edit_line", { index, text });
   }
 }
@@ -506,6 +508,7 @@ export const settings: Settings = $state({
   language: "system",
   rememberVolume: true,
   reopenLastSong: false,
+  checkForUpdates: true,
   theme: "system",
   accent: "green",
   titleBar: "custom",
@@ -550,6 +553,39 @@ export async function loadSettings() {
   if (loaded?.damaged) {
     app.error = describeDamagedSettings(loaded.damagedCopy);
   }
+  void checkUpdateAtStart();
+}
+
+// Must match `Release` in src-tauri/src/online.rs
+export type Release = { version: string; url: string };
+
+async function checkUpdateAtStart() {
+  if (!settings.checkForUpdates) {
+    return;
+  }
+  try {
+    const release = await invoke<Release | null>("check_update");
+    if (release && !app.message && !app.error) {
+      showMessage(t("updateAvailable", { version: release.version }), {
+        label: t("download"),
+        run: () => openLink("releases"),
+      });
+    }
+  } catch {
+    // Offline or GitHub is down; the next start tries again
+  }
+}
+
+export async function checkUpdateNow(): Promise<Release | null> {
+  try {
+    return await invoke<Release | null>("check_update");
+  } catch (error) {
+    throw new Error(describeError(error), { cause: error });
+  }
+}
+
+export function openLink(link: "repository" | "releases") {
+  void call("open_link", { link });
 }
 
 export function setVolume(volume: number) {
@@ -597,6 +633,36 @@ export async function applyTextSize(size: TextSize) {
     await getCurrentWindow().setMinSize(new LogicalSize(MIN_WIDTH * zoom, MIN_HEIGHT * zoom));
   } catch (error) {
     app.error = describeError(error);
+  }
+}
+
+const ICON_SIZE = 256;
+export async function applyAccentIcon() {
+  const style = getComputedStyle(document.documentElement);
+  const color = (name: string) => style.getPropertyValue(name).trim();
+  const svg = icon
+    .replaceAll("#34d399", color("--logo-light"))
+    .replaceAll("#047857", color("--logo-dark"))
+    .replaceAll("#064e3b", color("--logo-ink"));
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  try {
+    const picture = new window.Image(ICON_SIZE, ICON_SIZE);
+    picture.src = url;
+    await picture.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = ICON_SIZE;
+    canvas.height = ICON_SIZE;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      return;
+    }
+    context.drawImage(picture, 0, 0, ICON_SIZE, ICON_SIZE);
+    const pixels = context.getImageData(0, 0, ICON_SIZE, ICON_SIZE).data;
+    await getCurrentWindow().setIcon(await Image.new(pixels.buffer, ICON_SIZE, ICON_SIZE));
+  } catch {
+    // Only the icon's color is lost, not worth a message
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }
 
