@@ -10,6 +10,7 @@
     "core:window:allow-toggle-maximize",
     "core:window:allow-close",
     "core:window:allow-set-min-size",
+    "core:window:allow-set-icon",
     "core:webview:allow-set-webview-zoom"
   ]
 }
