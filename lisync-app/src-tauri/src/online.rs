@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use lisync_core::lrclib::Record;
 use serde::{Deserialize, Serialize};
 use ureq::Agent;
 
@@ -10,6 +11,7 @@ use crate::error::{AppError, AppResult};
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const REPOSITORY: &str = "https://github.com/xmedo1/LiSync";
 const LATEST_RELEASE: &str = "https://api.github.com/repos/xmedo1/LiSync/releases/latest";
+const LRCLIB_SEARCH: &str = "https://lrclib.net/api/search";
 
 #[derive(Deserialize)]
 struct GithubRelease {
@@ -46,4 +48,19 @@ pub fn latest_release() -> AppResult<Release> {
         version: release.tag_name.trim_start_matches('v').to_string(),
         url: release.html_url,
     })
+}
+
+// At most 20 results, as LRCLIB has no further pages
+pub fn search_lrclib(title: &str, artist: &str) -> AppResult<Vec<Record>> {
+    let site = "LRCLIB";
+    let mut request = agent().get(LRCLIB_SEARCH).query("track_name", title);
+    if !artist.trim().is_empty() {
+        request = request.query("artist_name", artist);
+    }
+    request
+        .call()
+        .map_err(|error| AppError::online(site, error))?
+        .body_mut()
+        .read_json()
+        .map_err(|error| AppError::online(site, error))
 }

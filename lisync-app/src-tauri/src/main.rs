@@ -20,6 +20,7 @@ use lisync_core::error::Error;
 use lisync_core::history::History;
 use lisync_core::json_file;
 use lisync_core::library::{AUDIO_EXTENSIONS, Folder, scan};
+use lisync_core::lrclib::{Found, rank};
 use lisync_core::lyrics::{Details, Lyrics, format_time};
 use lisync_core::session::Session;
 use lisync_core::settings::{DEFAULT_VOLUME, HeaderTags, SaveLocation, Settings, TitleBar};
@@ -510,7 +511,10 @@ async fn open_lyrics(
 }
 
 fn load_lyrics(path: &Path, breaks: bool, state: &AppState) -> AppResult<LyricsView> {
-    let mut loaded = Lyrics::load(path)?;
+    Ok(use_lyrics(Lyrics::load(path)?, breaks, state))
+}
+
+fn use_lyrics(mut loaded: Lyrics, breaks: bool, state: &AppState) -> LyricsView {
     if !breaks {
         loaded.remove_breaks();
     }
@@ -520,7 +524,7 @@ fn load_lyrics(path: &Path, breaks: bool, state: &AppState) -> AppResult<LyricsV
     let view = change(state, |lyrics| *lyrics = loaded);
     *lock(&state.saved_lrc) = saved_lrc;
     *lock(&state.loaded_text) = loaded_text;
-    Ok(view)
+    view
 }
 
 fn text_of(lyrics: &Lyrics) -> String {
@@ -590,6 +594,35 @@ fn keep_session(app: AppHandle, state: State<'_, AppState>) {
     if let Err(error) = save_session(&app, &state) {
         log::error!("Could not save the session: {error:?}");
     }
+}
+
+#[tauri::command]
+async fn search_lrclib(
+    title: String,
+    artist: String,
+    state: State<'_, AppState>,
+) -> AppResult<Vec<Found>> {
+    let song_seconds = lock(&state.song_length).map(|length| length.as_secs_f64());
+    let records =
+        tauri::async_runtime::spawn_blocking(move || online::search_lrclib(&title, &artist))
+            .await
+            .map_err(AppError::unexpected)??;
+    Ok(rank(records, song_seconds))
+}
+
+#[tauri::command]
+fn use_found_lyrics(
+    text: String,
+    synced: bool,
+    breaks: bool,
+    state: State<'_, AppState>,
+) -> LyricsView {
+    let lyrics = if synced {
+        Lyrics::from_lrc(&text)
+    } else {
+        Lyrics::from_text(&text)
+    };
+    use_lyrics(lyrics, breaks, &state)
 }
 
 #[tauri::command]
@@ -1112,6 +1145,8 @@ fn main() -> ExitCode {
         })
         .invoke_handler(tauri::generate_handler![
             check_update,
+            search_lrclib,
+            use_found_lyrics,
             load_settings,
             save_settings,
             reset_settings,
