@@ -15,6 +15,8 @@ type AppError =
   | { kind: "serverError"; site: string; status: number }
   | { kind: "unexpected"; detail: string };
 
+const TOO_MANY_REQUESTS = 429;
+
 function isAppError(error: unknown): error is AppError {
   return typeof error === "object" && error !== null && "kind" in error;
 }
@@ -49,6 +51,9 @@ export function describeError(error: unknown): string {
     case "noConnection":
       return t("errorNoConnection", { site: error.site, detail: error.detail });
     case "serverError":
+      if (error.status === TOO_MANY_REQUESTS) {
+        return t("errorTooManyRequests", { site: error.site });
+      }
       return t("errorServer", { site: error.site, status: error.status });
     case "unexpected":
       return t("errorUnexpected", { detail: error.detail });

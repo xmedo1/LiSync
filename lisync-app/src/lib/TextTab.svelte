@@ -106,6 +106,9 @@
     <button onclick={clearLyrics} disabled={total === 0} title={t("clearHint")}>
       {t("clear")}
     </button>
+    <button onclick={() => (app.lrclibOpen = true)} title={t("searchLrclibHint")}>
+      {t("searchLrclib")}
+    </button>
     <button onclick={() => openLyrics()} title={t("loadLyricsHint")}>
       {t("loadLyrics")}
     </button>

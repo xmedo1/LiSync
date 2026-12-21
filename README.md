@@ -22,8 +22,9 @@ Play a song, and press Enter each time a new line of the lyrics starts. LiSync w
 - **Your way:** light and dark themes, five accent colors, three text sizes, shortcuts you can change, English and Polish.
 - **Fix existing LRC files:** open one, and LiSync offers it by itself when it sits next to the song, like a TXT file with plain lyrics.
 - **A whole folder:** open a folder of songs, see which are synced, half done or left, and go from one to the next with Ctrl+B.
+- **Lyrics from LRCLIB:** search [LRCLIB](https://lrclib.net) by the song's title and artist, see which results are as long as your song, and take their plain or already synced lyrics.
 
-LiSync works offline, on your own files. The only time it goes online is to check for a newer version at start, which you can turn off in the settings. It plays MP3, FLAC, OGG, WAV and M4A.
+LiSync works offline, on your own files. It goes online only when you search LRCLIB, and to check for a newer version at start, which you can turn off in the settings. It plays MP3, FLAC, OGG, WAV and M4A.
 
 ## Install
 
@@ -197,7 +198,7 @@ lisync-app/
 
 ## Built with
 
-[Tauri](https://tauri.app) · [Svelte](https://svelte.dev) · [rodio](https://github.com/RustAudio/rodio) · [Symphonia](https://github.com/pdeljanov/Symphonia) · [lofty](https://github.com/Serial-ATA/lofty-rs) · [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) · [Lucide](https://lucide.dev) icons · [Inter](https://rsms.me/inter/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) fonts
+[Tauri](https://tauri.app) · [Svelte](https://svelte.dev) · [rodio](https://github.com/RustAudio/rodio) · [Symphonia](https://github.com/pdeljanov/Symphonia) · [lofty](https://github.com/Serial-ATA/lofty-rs) · [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) · [Lucide](https://lucide.dev) icons · lyrics from [LRCLIB](https://lrclib.net) · [Inter](https://rsms.me/inter/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) fonts
 
 ## License
 

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Search LRCLIB...** on the Text tab finds lyrics on [LRCLIB](https://lrclib.net) by the song's title and artist; results as long as the song come first, and their plain or synced lyrics replace the current ones, with Ctrl+Z to undo
 - On Windows the window and taskbar icon follows the accent color
 - An About section in the settings, with the version and a link to the source code
 - LiSync checks for a newer version at start and says when there is one, with a button to the download page; this can be turned off, and checked by hand in About

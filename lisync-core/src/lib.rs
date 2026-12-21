@@ -4,6 +4,7 @@ pub mod error;
 pub mod history;
 pub mod json_file;
 pub mod library;
+pub mod lrclib;
 pub mod lyrics;
 pub mod session;
 pub mod settings;

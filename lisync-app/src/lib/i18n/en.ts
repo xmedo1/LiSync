@@ -51,6 +51,7 @@ export const en = {
   errorNoAudioFile: "Open an audio file first.",
   errorNoConnection: "Could not reach {site}. Check the internet connection. ({detail})",
   errorServer: "{site} answered with an error ({status}). Try again later.",
+  errorTooManyRequests: "Too many searches on {site} at once. Wait a minute and try again.",
   errorUnexpected: "Something went wrong. ({detail})",
   settingsDamaged: "The settings file was damaged, so LiSync started with the default settings.",
   settingsDamagedCopy: "The old file is kept as {name}.",
@@ -117,6 +118,8 @@ export const en = {
   removeEmptyLinesHint: "Takes out the breaks between verses, with their times",
   clear: "Clear",
   clearHint: "Remove all lines",
+  searchLrclib: "Search LRCLIB...",
+  searchLrclibHint: "Find the lyrics for this song on lrclib.net",
   loadLyrics: "Load lyrics...",
   loadLyricsHint: "Plain text (.txt), or an LRC file synced before",
   bracketWarning: "Lines with square brackets: {count}. Players may read them as LRC tags.",
@@ -125,7 +128,7 @@ export const en = {
   removeLabelsHint: "Lines like [Chorus] are taken out",
   toParentheses: "Change [ ] to ( )",
   lyricsPlaceholder:
-    "Paste or type the lyrics here...\n\nAn empty line between verses is a break, which you can sync too.",
+    "Paste or type the lyrics here, or find them with Search LRCLIB...\n\nAn empty line between verses is a break, which you can sync too.",
 
   // Sync tab
   syncedOfTotal: "{synced} / {total} synced",
@@ -337,4 +340,30 @@ export const en = {
   txtNextToSong: "A TXT file is next to the song",
   showOrHide: "show or hide",
   songCount: { one: "{count} song", other: "{count} songs" },
+
+  // LRCLIB search
+  lrclibTitle: "Search LRCLIB",
+  closeLrclib: "Close the LRCLIB search",
+  search: "Search",
+  typeTitle: "Type the song's title and press Search.",
+  searchingLrclib: "Searching LRCLIB...",
+  lrclibFailed: "Could not search LRCLIB",
+  restKeepsWorking: "The rest of LiSync keeps working.",
+  tryAgain: "Try again",
+  nothingFound: "Nothing found",
+  nothingFoundHint:
+    "Check the spelling, or try with the title alone. Tags often add things like “(Remastered)” or “feat.”",
+  searchTitleOnly: "Search the title only",
+  resultCount: { one: "{count} result", other: "{count} results" },
+  songIsLong: "your song is {length}",
+  sameLength: "Same length",
+  syncedLyrics: "Synced",
+  plainLyrics: "Plain",
+  instrumental: "Instrumental",
+  previewKind: "Lyrics to preview",
+  instrumentalNoLyrics: "An instrumental, without lyrics.",
+  fromLrclib: "from lrclib.net",
+  replacesLyrics: "Replaces the lyrics now in LiSync. Ctrl+Z brings them back.",
+  useSynced: "Use synced",
+  useLyrics: "Use lyrics",
 };
