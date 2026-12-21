@@ -139,6 +139,7 @@ export const app = $state({
   finished: false,
   speed: 1,
   shortcutsOpen: false,
+  lrclibOpen: false,
   settingsOpen: false,
   settingsSection: "general" as SettingsSection,
   message: "",
@@ -586,6 +587,35 @@ export async function checkUpdateNow(): Promise<Release | null> {
 
 export function openLink(link: "repository" | "releases") {
   void call("open_link", { link });
+}
+
+// Must match `Found` in lisync-core/src/lrclib.rs
+export type Found = {
+  id: number;
+  title: string;
+  artist: string;
+  album: string;
+  seconds: number | null;
+  difference: number | null;
+  sameLength: boolean;
+  instrumental: boolean;
+  plain: string | null;
+  synced: string | null;
+};
+
+export async function searchLrclib(title: string, artist: string): Promise<Found[]> {
+  try {
+    return await invoke<Found[]>("search_lrclib", { title, artist });
+  } catch (error) {
+    throw new Error(describeError(error), { cause: error });
+  }
+}
+
+export async function useFoundLyrics(text: string, synced: boolean) {
+  const breaks = settings.sync.emptyLinesAreBreaks;
+  if (await changeLyrics("use_found_lyrics", { text, synced, breaks })) {
+    app.lrclibOpen = false;
+  }
 }
 
 export function setVolume(volume: number) {

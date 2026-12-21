@@ -60,6 +60,8 @@ export const pl: Messages = {
   errorNoConnection:
     "Nie udało się połączyć z serwisem {site}. Sprawdź połączenie z internetem. ({detail})",
   errorServer: "Serwis {site} odpowiedział błędem ({status}). Spróbuj później.",
+  errorTooManyRequests:
+    "Za dużo wyszukiwań naraz w serwisie {site}. Odczekaj minutę i spróbuj jeszcze raz.",
   errorUnexpected: "Coś poszło nie tak. ({detail})",
   settingsDamaged:
     "Plik ustawień był uszkodzony, więc LiSync uruchomił się z domyślnymi ustawieniami.",
@@ -152,6 +154,8 @@ export const pl: Messages = {
   removeEmptyLinesHint: "Usuwa przerwy między zwrotkami, razem z ich czasami",
   clear: "Wyczyść",
   clearHint: "Usuń wszystkie linie",
+  searchLrclib: "Szukaj w LRCLIB...",
+  searchLrclibHint: "Znajdź tekst tej piosenki w lrclib.net",
   loadLyrics: "Wczytaj tekst...",
   loadLyricsHint: "Zwykły tekst (.txt) albo zsynchronizowany wcześniej plik LRC",
   bracketWarning:
@@ -161,7 +165,7 @@ export const pl: Messages = {
   removeLabelsHint: "Linie typu [Chorus] zostaną usunięte",
   toParentheses: "Zmień [ ] na ( )",
   lyricsPlaceholder:
-    "Wklej albo wpisz tutaj tekst piosenki...\n\nPusta linia między zwrotkami to przerwa, którą też można zsynchronizować.",
+    "Wklej albo wpisz tutaj tekst piosenki albo znajdź go przez Szukaj w LRCLIB...\n\nPusta linia między zwrotkami to przerwa, którą też można zsynchronizować.",
 
   // Sync tab
   syncedOfTotal: "Zsynchronizowano: {synced} / {total}",
@@ -380,4 +384,35 @@ export const pl: Messages = {
     many: "{count} piosenek",
     other: "{count} piosenki",
   },
+
+  // LRCLIB search
+  lrclibTitle: "Szukaj w LRCLIB",
+  closeLrclib: "Zamknij wyszukiwanie w LRCLIB",
+  search: "Szukaj",
+  typeTitle: "Wpisz tytuł piosenki i kliknij Szukaj.",
+  searchingLrclib: "Szukam w LRCLIB...",
+  lrclibFailed: "Nie udało się przeszukać LRCLIB",
+  restKeepsWorking: "Reszta LiSync działa normalnie.",
+  tryAgain: "Spróbuj jeszcze raz",
+  nothingFound: "Nic nie znaleziono",
+  nothingFoundHint:
+    "Sprawdź pisownię albo spróbuj z samym tytułem. Tagi często dodają rzeczy w rodzaju „(Remastered)” albo „feat.”",
+  searchTitleOnly: "Szukaj tylko po tytule",
+  resultCount: {
+    one: "{count} wynik",
+    few: "{count} wyniki",
+    many: "{count} wyników",
+    other: "{count} wyniku",
+  },
+  songIsLong: "twoja piosenka trwa {length}",
+  sameLength: "Ta sama długość",
+  syncedLyrics: "Zsynchronizowany",
+  plainLyrics: "Zwykły",
+  instrumental: "Instrumentalny",
+  previewKind: "Wersja tekstu w podglądzie",
+  instrumentalNoLyrics: "Utwór instrumentalny, bez tekstu.",
+  fromLrclib: "z lrclib.net",
+  replacesLyrics: "Zastępuje tekst, który jest teraz w LiSync. Ctrl+Z go przywraca.",
+  useSynced: "Użyj zsynchronizowanego",
+  useLyrics: "Użyj tekstu",
 };
